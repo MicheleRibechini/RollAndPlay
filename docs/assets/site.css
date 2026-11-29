@@ -54,8 +54,8 @@ li::marker{color:var(--accent)}
 .home-body{padding:0 0 34px}
 .sec-h{display:flex;align-items:baseline;gap:14px;margin:0;font:700 clamp(1.35rem,5vw,1.85rem)/1.2 "Cinzel Decorative",serif}
 .sec-h>span:last-child{flex:1}
-.home-sec>summary .sec-h::after{content:"+";font:400 1.5rem/1 "Cormorant Garamond",serif;color:var(--accent)}
-.home-sec[open]>summary .sec-h::after{content:"\2212"}
+.home-sec>summary .sec-h::after{content:"";display:inline-block;flex:none;width:.55rem;height:.55rem;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:translateY(-.25rem) rotate(45deg);transition:transform .2s}
+.home-sec[open]>summary .sec-h::after{transform:translateY(.05rem) rotate(-135deg)}
 .home-sec>summary::after,.home-sec[open]>summary::after{content:none}
 .sec-lead{margin:0 0 16px;font:italic 500 1.2rem/1.35 "Cormorant Garamond",serif;color:var(--ink-soft)}
 details.sub>summary h3.sub-h{margin:0}
@@ -131,11 +131,11 @@ details.top{border-top:1px solid var(--line)}
 details.top:last-of-type{border-bottom:1px solid var(--line)}
 details.top>summary{display:flex;align-items:baseline;gap:14px;padding:18px 4px}
 .top-h{font:700 clamp(1.35rem,5vw,1.85rem)/1.2 "Cinzel Decorative",serif;flex:1}
-details.top>summary::after,details.sub>summary::after{content:"+";font:400 1.5rem/1 "Cormorant Garamond",serif;color:var(--accent)}
-details[open]>summary::after{content:"\2212"}
+details.top>summary::after,details.sub>summary::after{content:"";display:inline-block;flex:none;width:.5rem;height:.5rem;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:translateY(-.2rem) rotate(45deg);transition:transform .2s}
+details.top[open]>summary::after,details.sub[open]>summary::after{transform:translateY(.05rem) rotate(-135deg)}
 .top-body{padding:0 4px 28px}
-details.sub{border-left:2px solid var(--line);margin:10px 0;padding-left:14px;transition:border-color .2s}
-details.sub[open]{border-left-color:var(--accent)}
+details.sub{margin:10px 0}
+.sub-num{color:var(--accent);margin-right:.6em}
 details.sub>summary{display:flex;align-items:baseline;gap:10px;padding:8px 0}
 .sub-h{font:700 1.36rem/1.25 "Cormorant Garamond",serif;flex:1}
 .sub-body{padding:2px 0 12px}

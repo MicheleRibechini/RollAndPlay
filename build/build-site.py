@@ -173,6 +173,14 @@ def render_table(rows_raw):
     return t + "</tbody></table></div>"
 
 
+def sub_title(title):
+    """Titolo di sottosezione: un numero di tappa iniziale ("4. La Sorte") va in colore accento."""
+    m = re.match(r"^(\d+)\.\s+(.*)$", title)
+    if m:
+        return f"<span class='sub-num'>{m.group(1)}</span>{inline(m.group(2))}"
+    return inline(title)
+
+
 def render_callout(lines):
     content = [re.sub(r"^>\s?", "", x) for x in lines]
     kind, title = "note", ""
@@ -181,7 +189,12 @@ def render_callout(lines):
         kind, title = m.group(1).lower(), m.group(2)
         content = content[1:]
     head = f"<div class='callout-title'>{inline(title)}</div>" if title else ""
-    return f"<aside class='callout callout-{esc(kind)}'>{head}{render_blocks(content)}</aside>"
+    if kind == "scroll":
+        # esempi di gioco: ogni battuta e ogni azione va su una riga sua, come in Obsidian
+        body = "".join(f"<p>{inline(x.strip())}</p>" for x in content if x.strip())
+    else:
+        body = render_blocks(content)
+    return f"<aside class='callout callout-{esc(kind)}'>{head}{body}</aside>"
 
 
 def render_blocks(lines):
@@ -593,7 +606,7 @@ class Site:
             return self.placeholder(ui, placeholder_text)
         out = render_blocks(lines)
         for sub in subs:
-            out += (f"<details class='sub' id='{slug(sub['title'])}' open><summary><h3 class='sub-h'>{inline(sub['title'])}</h3>"
+            out += (f"<details class='sub' id='{slug(sub['title'])}' open><summary><h3 class='sub-h'>{sub_title(sub['title'])}</h3>"
                     f"</summary><div class='sub-body'>{render_blocks(sub['lines'])}</div></details>")
         return out
 
@@ -669,7 +682,7 @@ class Site:
             for sub in sec["subs"]:
                 inner = creation.step(sub) if is_creation and creation else render_blocks(sub["lines"])
                 out_sub = (f"<details class='sub' id='{slug(sub['title'])}'><summary><span class='sub-h'>"
-                           f"{inline(sub['title'])}</span></summary><div class='sub-body'>{inner}</div></details>")
+                           f"{sub_title(sub['title'])}</span></summary><div class='sub-body'>{inner}</div></details>")
                 body += out_sub
             if not body:
                 body = self.placeholder(ui, ph["setting_section"])
