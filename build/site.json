@@ -1,9 +1,47 @@
 {
-  "languages": ["it"],
+  "languages": [
+    "it"
+  ],
   "default_language": "it",
   "contacts": [
-    {"label": "Email dell'autore", "url": "", "placeholder": true},
-    {"label": "Buy Me a Coffee", "url": "", "placeholder": true}
+    {
+      "label": "Email",
+      "text": "micheleribechini@hotmail.com",
+      "url": "mailto:micheleribechini@hotmail.com"
+    },
+    {
+      "label": "Buy Me a Coffee",
+      "status": "WIP"
+    }
   ],
-  "creation_disabled": ["maestro"]
+  "creation_disabled": [
+    "maestro"
+  ],
+  "settings": [
+    {
+      "code": "drustvar",
+      "image": {
+        "file": "drustvar.jpg",
+        "ai": true
+      }
+    },
+    {
+      "code": "arplagenn",
+      "upcoming": true,
+      "image": {
+        "file": "arplagenn.jpg",
+        "ai": true,
+        "position": "center 30%"
+      }
+    },
+    {
+      "code": "elysion",
+      "upcoming": true,
+      "image": {
+        "file": "elysion.jpg",
+        "ai": true,
+        "position": "center 55%"
+      }
+    }
+  ]
 }

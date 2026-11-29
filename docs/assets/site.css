@@ -7,14 +7,15 @@
 /* ---------- base */
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:64px}
-body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.6 "Source Sans 3",system-ui,sans-serif;
+body{margin:0;overflow-x:clip;background:var(--paper);color:var(--ink);font:400 17px/1.6 "Nunito Sans",system-ui,sans-serif;
   background-image:radial-gradient(ellipse at top,var(--glow),transparent 60%),radial-gradient(ellipse at bottom,var(--shade),transparent 70%);
   background-attachment:fixed}
 .wrap{max-width:780px;margin:0 auto;padding:8px 16px 80px}
 a{color:var(--accent)}
 p{margin:.6em 0}
-strong{font-weight:600}
-em{font-style:italic;color:var(--ink-soft)}
+strong{font-weight:700;color:var(--accent)}
+em{font-style:italic;color:var(--accent)}
+.sheet strong,.sheet em{color:inherit}
 code{font-size:.92em;background:var(--card);padding:0 .25em}
 h3,h4{font:700 1.36rem/1.25 "Cormorant Garamond",serif;margin:1.2em 0 .3em}
 h4{font-size:1.18rem}
@@ -29,7 +30,7 @@ li::marker{color:var(--accent)}
 .topbar .links{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none}
 .topbar .links::-webkit-scrollbar{display:none}
 .topbar a{flex:none;padding:6px 10px;color:var(--ink-soft);text-decoration:none;
-  font:600 .78rem/1 "Source Sans 3",sans-serif;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+  font:600 .78rem/1 "Nunito Sans",sans-serif;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
 .topbar a:hover{color:var(--accent)}
 .topbar a.rules{color:var(--accent)}
 .theme-toggle{flex:none;margin-left:auto;width:36px;height:36px;padding:0;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;
@@ -38,39 +39,78 @@ li::marker{color:var(--accent)}
 
 /* ---------- intestazione */
 .masthead{text-align:center;padding:40px 0 34px}
-.masthead .kicker{font:600 .78rem/1 "Source Sans 3",sans-serif;letter-spacing:.35em;text-transform:uppercase;color:var(--ink-soft)}
+.masthead.has-image{margin:0 -16px;padding:56px 16px 44px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--paper) 60%,transparent),var(--paper)),var(--hero) center/cover no-repeat}
+.masthead .kicker{font:600 .78rem/1 "Nunito Sans",sans-serif;letter-spacing:.35em;text-transform:uppercase;color:var(--ink-soft)}
 .masthead h1{font:700 clamp(2.4rem,9vw,4rem)/1.05 "Cinzel Decorative",serif;margin:.25em 0 .1em;letter-spacing:.02em}
 .masthead .sub{font:italic 500 1.2rem/1.3 "Cormorant Garamond",serif;color:var(--ink-soft)}
 .ornament{display:flex;align-items:center;gap:12px;justify-content:center;color:var(--accent);margin:18px auto 0;max-width:340px}
 .ornament::before,.ornament::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--ink-soft),transparent)}
 
-/* ---------- sezioni della home */
-.home-sec{border-top:1px solid var(--line);padding:26px 4px 34px}
+/* ---------- sezioni della home: richiudibili, aperte all'inizio */
+.home-sec{border-top:1px solid var(--line);padding:0 4px}
 .home-sec:last-of-type{border-bottom:1px solid var(--line)}
-.sec-h{display:flex;align-items:baseline;gap:14px;margin:0 0 14px;font:700 clamp(1.35rem,5vw,1.85rem)/1.2 "Cinzel Decorative",serif}
+.home-sec>summary{padding:22px 0}
+.home-body{padding:0 0 34px}
+.sec-h{display:flex;align-items:baseline;gap:14px;margin:0;font:700 clamp(1.35rem,5vw,1.85rem)/1.2 "Cinzel Decorative",serif}
+.sec-h>span:last-child{flex:1}
+.home-sec>summary .sec-h::after{content:"+";font:400 1.5rem/1 "Cormorant Garamond",serif;color:var(--accent)}
+.home-sec[open]>summary .sec-h::after{content:"\2212"}
+.home-sec>summary::after,.home-sec[open]>summary::after{content:none}
+.sec-lead{margin:0 0 16px;font:italic 500 1.2rem/1.35 "Cormorant Garamond",serif;color:var(--ink-soft)}
+details.sub>summary h3.sub-h{margin:0}
 .num{font:700 .95rem/1 "Cormorant Garamond",serif;color:var(--accent);min-width:2.2em;letter-spacing:.08em}
 
+/* ---------- carosello dei setting: a tutta larghezza, la prima scheda allineata alla colonna */
+.carousel{--gutter:max(20px,calc((100vw - 780px)/2 + 20px));margin-inline:calc(50% - 50vw)}
+.carousel-track{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;
+  padding:4px var(--gutter) 12px;scroll-padding-inline:var(--gutter);scrollbar-width:thin;scrollbar-color:var(--accent-soft) transparent}
+.carousel-track>.setting-card{flex:0 0 min(84%,320px);scroll-snap-align:start;display:flex;flex-direction:column}
+.carousel-track>.setting-card .card-body{flex:1;display:flex;flex-direction:column}
+.carousel-track>.setting-card .card-cta{margin-top:auto}
+.carousel-nav{display:flex;justify-content:flex-end;gap:8px;margin-top:4px;padding-inline:var(--gutter)}
+.carousel.no-scroll .carousel-nav{display:none}
+.carousel-btn{width:36px;height:36px;padding:0;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;
+  background:var(--card);color:var(--accent);font:400 1.5rem/1 "Cormorant Garamond",serif;cursor:pointer}
+.carousel-btn:hover:not(:disabled){border-color:var(--accent)}
+.carousel-btn:disabled{opacity:.35;cursor:default}
+
 /* ---------- schede dei setting */
-.settings{display:grid;gap:16px}
 .setting-card{display:block;background:var(--card);border:1px solid var(--line);border-radius:3px;overflow:hidden;
   color:inherit;text-decoration:none;transition:border-color .15s,box-shadow .15s}
 .setting-card:hover{border-color:var(--accent);box-shadow:0 8px 22px -14px var(--shade)}
 .setting-card figure{margin:0;position:relative;aspect-ratio:16/7;background:var(--paper-2);border-bottom:1px solid var(--line)}
 .setting-card svg{display:block;width:100%;height:100%}
 .setting-card figcaption{position:absolute;right:8px;bottom:6px;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft)}
+.setting-card figure{overflow:hidden}
+.setting-card img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+.setting-card .has-img figcaption{right:0;bottom:0;padding:2px 8px;background:color-mix(in srgb,var(--paper) 78%,transparent)}
+.setting-card.is-locked{cursor:not-allowed}
+.setting-card.is-locked:hover{border-color:var(--line);box-shadow:none}
+.setting-card.is-locked img{filter:grayscale(.5)}
+.setting-card.is-locked figure::after{content:"";position:absolute;inset:0;background:rgba(8,8,10,.6)}
+.setting-card.is-locked figure::before{content:"";position:absolute;z-index:1;left:50%;top:50%;width:30px;height:30px;transform:translate(-50%,-50%);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f2ede4' stroke-width='1.8' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='1.5'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center/contain no-repeat}
+.setting-card figcaption{z-index:2}
+.setting-card.is-locked figure:not(.has-img) figcaption{color:#f2ede4}
+.setting-card.is-locked .card-name{opacity:.7}
+.setting-card.is-locked .card-cta{align-self:flex-start;color:var(--ink-soft);border:1px dashed var(--line);border-radius:2px;padding:4px 8px}
 .card-body{padding:14px 16px 16px}
 .card-name{display:block;font:700 1.6rem/1.15 "Cinzel Decorative",serif}
 .card-desc{margin:.4em 0 .6em;color:var(--ink-soft)}
-.card-cta{font:600 .78rem/1 "Source Sans 3",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.card-cta{font:600 .78rem/1 "Nunito Sans",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
 
-/* ---------- contatti */
+/* ---------- contatti e crediti */
 .contacts{list-style:none;padding:0}
 .contacts li{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.contact-label{font:700 1.14rem/1.2 "Cormorant Garamond",serif;min-width:8.5em}
+.image-credits{margin:24px 4px 0;font-size:.82rem;color:var(--ink-soft)}
+.image-credits a{color:inherit}
 
 /* ---------- segnaposto e materiale di prova */
 .placeholder{margin:12px 0;padding:10px 14px;border:1px dashed var(--accent-soft);border-radius:3px;color:var(--ink-soft)}
 .placeholder p{margin:.2em 0}
-.ph-label,.tag{display:inline-block;font:600 .68rem/1.4 "Source Sans 3",sans-serif;letter-spacing:.12em;text-transform:uppercase;
+.ph-label,.tag{display:inline-block;font:600 .68rem/1.4 "Nunito Sans",sans-serif;letter-spacing:.12em;text-transform:uppercase;
   color:var(--accent);border:1px solid var(--accent-soft);border-radius:2px;padding:0 6px}
 .test-note{margin:0 0 18px;text-align:center}
 
@@ -113,7 +153,7 @@ details.sub>summary{display:flex;align-items:baseline;gap:10px;padding:8px 0}
 .option-desc{margin:6px 0 0 28px;font-size:.96rem;color:var(--ink-soft)}
 .subchoice{margin:10px 0 0 28px;display:none;cursor:default}
 .option:has(> .option-head input:checked) .subchoice{display:block}
-.sub-title{font:600 .78rem/1 "Source Sans 3",sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin:6px 0}
+.sub-title{font:600 .78rem/1 "Nunito Sans",sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin:6px 0}
 .form-opt{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:start;padding:8px 0;border-top:1px dashed var(--line);cursor:pointer}
 .form-opt input{margin-top:4px}
 .form-name{font:700 1.12rem/1.3 "Cormorant Garamond",serif}
@@ -131,11 +171,11 @@ select,input[type=text],textarea{font:inherit;color:var(--ink);background:var(--
 .sheet h3{margin:0 0 10px;font:700 1.3rem/1.2 "Cinzel Decorative",serif;color:var(--sheet-text)}
 .sheet dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}
 .sheet dt{font:700 1.06rem/1.4 "Cormorant Garamond",serif;color:var(--sheet-label)}
-.sheet dt small{display:block;font:400 .72rem/1 "Source Sans 3",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:color-mix(in srgb,var(--sheet-text) 60%,transparent)}
+.sheet dt small{display:block;font:400 .72rem/1 "Nunito Sans",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:color-mix(in srgb,var(--sheet-text) 60%,transparent)}
 .sheet dd{margin:0}
 .sheet dd.empty{color:color-mix(in srgb,var(--sheet-text) 50%,transparent);font-style:italic}
 .sheet-actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
-.sheet button{font:600 .95rem/1 "Source Sans 3",sans-serif;padding:10px 14px;border-radius:2px;border:1px solid var(--sheet-label);background:var(--sheet-label);color:var(--sheet);cursor:pointer}
+.sheet button{font:600 .95rem/1 "Nunito Sans",sans-serif;padding:10px 14px;border-radius:2px;border:1px solid var(--sheet-label);background:var(--sheet-label);color:var(--sheet);cursor:pointer}
 .sheet button.ghost{background:transparent;color:var(--sheet-text);border-color:color-mix(in srgb,var(--sheet-text) 35%,transparent)}
 .sheet-msg{min-height:1.2em;font-size:.85rem;color:var(--sheet-label);margin:8px 0 0}
 

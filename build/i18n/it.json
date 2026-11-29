@@ -5,11 +5,20 @@
     "home_title": "Roll & Play",
     "home_subtitle": "Gioco di ruolo a narrazione condivisa",
     "nav_intro": "Introduzione",
-    "nav_settings": "Setting",
+    "nav_settings": "Ambientazioni",
+    "settings_lead": "Esplora e scegli un'ambientazione in cui giocare.",
     "nav_play": "Come si gioca",
     "nav_contacts": "Contatti",
     "setting_subtitle": "Manuale di campagna",
     "open_setting": "Apri il manuale",
+    "coming_soon": "In arrivo",
+    "carousel_label": "Ambientazioni disponibili e in arrivo",
+    "carousel_prev": "Ambientazione precedente",
+    "carousel_next": "Ambientazione successiva",
+    "image_credits": "Immagini",
+    "image_ai_caption": "Immagine AI, segnaposto",
+    "image_ai_credit": "immagine generata con AI",
+    "image_ai_license": "segnaposto temporaneo, da sostituire prima della versione finale",
     "back_home": "Home",
     "rules_link": "Come si gioca",
     "theme_toggle": "Cambia tema chiaro o scuro",
@@ -45,7 +54,26 @@
     "setting_description": "Descrizione breve del setting, scritta per incuriosire. Fonte ancora da decidere.",
     "setting_section": "Contenuto del manuale del setting, ancora vuoto."
   },
-  "placeholder_sections": ["Setting", "Creazione dell'Eroe", "Regole speciali"],
+  "settings": {
+    "drustvar": {
+      "image_alt": "Notturno su un fiume: palazzi gotici, ciminiere fumanti, un dirigibile e passanti sotto i lampioni."
+    },
+    "arplagenn": {
+      "name": "ArPlagenn",
+      "description": "Europa, 1348: la peste nera massacra il continente. In questo mondo i popoli celtici sono, di fatto, mezzelfi, e la magia esiste, anche se rara. Dark fantasy storico.",
+      "image_alt": "Un gruppo di mezzelfi in mantelli medievali, con lancia, spada e balestra, davanti a rovine di pietra e a un castello su una collina."
+    },
+    "elysion": {
+      "name": "Elysion",
+      "description": "Fantascienza solarpunk postapocalittica. Vivi in una società utopica ispirata all'antica Grecia, che deve tenersi in equilibrio tra lusso e hybris per non fare la fine dei suoi predecessori.",
+      "image_alt": "Città bianca sul mare tra cipressi, pannelli solari e pale eoliche; due figure in chitone la guardano da un prato."
+    }
+  },
+  "placeholder_sections": [
+    "Setting",
+    "Creazione dell'Eroe",
+    "Regole speciali"
+  ],
   "manual_sections": {
     "intro": "Introduzione",
     "play": "Come si gioca"

@@ -402,6 +402,9 @@ class Site:
         if not self.palette["dark"]:
             warn("RNP-THEME: palette scura non definita, il tema scuro usa la chiara.")
         self.settings = self.find_settings()
+        self.warned = set()
+        self.cards = self.load_cards()
+        self.card_by_code = {c["code"]: c for c in self.cards}
 
     # ---------- sorgenti
 
@@ -444,7 +447,7 @@ class Site:
 <script>try{{var t=localStorage.getItem("rnp-theme");if(t)document.documentElement.dataset.theme=t}}catch(e){{}}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Nunito+Sans:ital,wght@0,400;0,600;0,700;1,400;1,700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{root}assets/site.css">{f'<style>{extra_css}</style>' if extra_css else ''}
 </head>
 <body>
@@ -462,9 +465,10 @@ class Site:
 """
 
     @staticmethod
-    def masthead(title, subtitle, kicker=""):
+    def masthead(title, subtitle, kicker="", image=None):
         k = f"<div class='kicker'>{esc(kicker)}</div>" if kicker else ""
-        return (f"<header class='masthead'>{k}"
+        bg = f" has-image' style=\"--hero:url('{image}')\"" if image else "'"
+        return (f"<header class='masthead{bg}>{k}"
                 f"<h1>{esc(title)}</h1><div class='sub'>{esc(subtitle)}</div>"
                 f"<div class='ornament' aria-hidden='true'>✠</div></header>")
 
@@ -478,6 +482,95 @@ class Site:
                 "<text x='80' y='41' text-anchor='middle' font-size='14' style='fill:var(--accent)'>✠</text></svg>"
                 f"<figcaption>{esc(ui['image_placeholder'])}</figcaption></figure>")
 
+    # ---------- schede dei setting: un solo elenco per home, pagine e immagini
+
+    def warn_once(self, msg):
+        if msg not in self.warned:
+            self.warned.add(msg)
+            warn(msg)
+
+    def load_cards(self):
+        """Schede in ordine: prima quelle elencate in site.json, poi i setting del vault non elencati.
+        Pubblicata = ha un MANUAL nel vault. In arrivo = "upcoming" in site.json, senza pagina."""
+        by_code = {s["code"]: s for s in self.settings}
+        cards, listed = [], set()
+        for entry in self.config.get("settings", []):
+            code = entry["code"]
+            listed.add(code)
+            if entry.get("upcoming"):
+                setting = None
+            elif code in by_code:
+                setting = by_code[code]
+            else:
+                warn(f"site.json: '{code}' non ha un MANUAL nel vault e non è upcoming, scheda ignorata.")
+                continue
+            cards.append({"code": code, "setting": setting, "image": self.check_image(code, entry.get("image"))})
+        cards += [{"code": c, "setting": s, "image": None} for c, s in by_code.items() if c not in listed]
+        return cards
+
+    @staticmethod
+    def check_image(code, img):
+        """L'immagine vale solo se il suo file esiste in build/assets/img/."""
+        if img and not (HERE / "assets" / "img" / img["file"]).exists():
+            warn(f"immagine di {code}: manca build/assets/img/{img['file']}, uso il segnaposto.")
+            return None
+        return img
+
+    def image_texts(self, L, code, img):
+        """Didascalia, credito (HTML) e licenza nella lingua L, o None se fonte e licenza mancano."""
+        ui, t = L["ui"], L.get("settings", {}).get(code, {})
+        if img.get("ai"):
+            return ui["image_ai_caption"], esc(ui["image_ai_credit"]), ui["image_ai_license"]
+        if not (t.get("image_credit") and t.get("image_license")):
+            self.warn_once(f"immagine di {code} ({L['lang']}): fonte e licenza non dichiarate, uso il segnaposto.")
+            return None
+        who = (f"<a href='{esc(img['source'])}'>{esc(t['image_credit'])}</a>" if img.get("source")
+               else esc(t["image_credit"]))
+        return t.get("image_caption", t["image_credit"]), who, t["image_license"]
+
+    def published_image(self, L, card):
+        """L'immagine della scheda con i suoi testi, solo se si può pubblicare."""
+        img = card["image"]
+        texts = self.image_texts(L, card["code"], img) if img else None
+        return (img, texts) if texts else (None, None)
+
+    def figure(self, L, card, root):
+        img, texts = self.published_image(L, card)
+        if not img:
+            return self.image_placeholder(L["ui"])
+        alt = L.get("settings", {}).get(card["code"], {}).get("image_alt", "")
+        pos = f" style='object-position:{esc(img['position'])}'" if img.get("position") else ""
+        return (f"<figure class='has-img'><img src='{root}assets/img/{esc(img['file'])}' alt='{esc(alt)}'"
+                f" loading='lazy' decoding='async'{pos}><figcaption>{esc(texts[0])}</figcaption></figure>")
+
+    def card_html(self, L, card, root):
+        """Una scheda: link alla pagina se il setting è pubblicato, bloccata se è in arrivo."""
+        ui, ph = L["ui"], L["placeholders"]
+        s, t = card["setting"], L.get("settings", {}).get(card["code"], {})
+        if s:
+            _, name, desc = self.setting_info(L, s)
+            tag = f" <span class='tag'>{esc(ui['test_label'])}</span>" if s["test"] else ""
+            desc = (f"{desc}{tag}" if desc else
+                    f"<span class='ph-label'>{esc(ui['placeholder_label'])}</span> {esc(ph['setting_description'])}")
+            tag_open, tag_close, cta = f"<a class='setting-card' href='{card['code']}/'>", "</a>", ui["open_setting"]
+        else:
+            name = t.get("name", card["code"].capitalize())
+            desc = esc(t["description"]) if t.get("description") else (
+                f"<span class='ph-label'>{esc(ui['placeholder_label'])}</span> {esc(ph['setting_description'])}")
+            tag_open, tag_close, cta = "<div class='setting-card is-locked' aria-disabled='true'>", "</div>", ui["coming_soon"]
+        return (f"{tag_open}{self.figure(L, card, root)}<div class='card-body'><span class='card-name'>{esc(name)}</span>"
+                f"<p class='card-desc'>{desc}</p><span class='card-cta'>{esc(cta)}</span></div>{tag_close}"), name
+
+    def credits(self, L, named_cards):
+        """Fonte e licenza di ogni immagine pubblicata nella pagina: coppie (nome, scheda)."""
+        groups = {}  # stesso credito e stessa licenza: un'unica voce con tutti i nomi
+        for name, card in named_cards:
+            img, texts = self.published_image(L, card)
+            if img:
+                groups.setdefault((texts[1], texts[2]), []).append(esc(name))
+        items = [f"{', '.join(names)}: {who} ({esc(lic)})" for (who, lic), names in groups.items()]
+        return f"<p class='image-credits'>{esc(L['ui']['image_credits'])}: {'; '.join(items)}.</p>" if items else ""
+
     def setting_info(self, L, s):
         """Nome dal # del MANUAL, descrizione dal paragrafo di apertura prima del primo ##."""
         page = parse_page(read_text(s["manual"]))
@@ -487,12 +580,13 @@ class Site:
         return page, name, desc
 
     def manual_block(self, ui, lines, subs, placeholder_text):
-        """Corpo di una sezione ## di RNP-MANUAL in home: sottosezioni ### come titoli."""
+        """Corpo di una sezione ## di RNP-MANUAL in home: sottosezioni ### apribili, aperte all'inizio."""
         if is_empty(lines) and not subs:
             return self.placeholder(ui, placeholder_text)
         out = render_blocks(lines)
         for sub in subs:
-            out += f"<h3>{inline(sub['title'])}</h3>" + render_blocks(sub["lines"])
+            out += (f"<details class='sub' id='{slug(sub['title'])}' open><summary><h3 class='sub-h'>{inline(sub['title'])}</h3>"
+                    f"</summary><div class='sub-body'>{render_blocks(sub['lines'])}</div></details>")
         return out
 
     # ---------- home
@@ -514,33 +608,37 @@ class Site:
             sec = found[key]
             return self.manual_block(ui, sec["intro"] if sec else [], sec["subs"] if sec else [], ph[key])
 
-        cards = []
-        for s in self.settings:
-            _, name, desc = self.setting_info(L, s)
-            tag = f" <span class='tag'>{esc(ui['test_label'])}</span>" if s["test"] else ""
-            d = (f"<p class='card-desc'>{desc}{tag}</p>" if desc else
-                 f"<p class='card-desc'><span class='ph-label'>{esc(ui['placeholder_label'])}</span> "
-                 f"{esc(ph['setting_description'])}</p>")
-            cards.append(f"<a class='setting-card' href='{s['code']}/'>{self.image_placeholder(ui)}"
-                         f"<div class='card-body'><span class='card-name'>{esc(name)}</span>{d}"
-                         f"<span class='card-cta'>{esc(ui['open_setting'])}</span></div></a>")
+        rendered = [self.card_html(L, c, root) + (c,) for c in self.cards]
+        cards = [html for html, _, _ in rendered]
+        carousel = (f"<div class='carousel'><div class='carousel-track' tabindex='0' role='region'"
+                    f" aria-label='{esc(ui['carousel_label'])}'>{''.join(cards)}</div>"
+                    f"<div class='carousel-nav'>"
+                    f"<button type='button' class='carousel-btn prev' aria-label='{esc(ui['carousel_prev'])}'>&#8249;</button>"
+                    f"<button type='button' class='carousel-btn next' aria-label='{esc(ui['carousel_next'])}'>&#8250;</button>"
+                    f"</div></div>")
 
         contacts = []
         for c in self.config["contacts"]:
+            label = f"<span class='contact-label'>{esc(c['label'])}</span>"
             if c.get("url"):
-                contacts.append(f"<li><a href='{esc(c['url'])}'>{esc(c['label'])}</a></li>")
+                value = f"<a href='{esc(c['url'])}'>{esc(c.get('text', c['label']))}</a>"
             else:
-                contacts.append(f"<li>{esc(c['label'])}</li>")
+                value = esc(c.get("text", ""))
+            status = f" <span class='tag'>{esc(c['status'])}</span>" if c.get("status") else ""
+            contacts.append(f"<li>{label}{' ' + value if value else ''}{status}</li>")
         contacts_html = self.placeholder(ui, ph["contacts"]) if any(c.get("placeholder") for c in self.config["contacts"]) else ""
         contacts_html += f"<ul class='contacts'>{''.join(contacts)}</ul>"
 
         parts = [("intro", ui["nav_intro"], block("intro")),
-                 ("settings", ui["nav_settings"], f"<div class='settings'>{''.join(cards)}</div>"),
+                 ("settings", ui["nav_settings"], f"<p class='sec-lead'>{esc(ui['settings_lead'])}</p>{carousel}"),
                  ("play", ui["nav_play"], block("play")),
                  ("contacts", ui["nav_contacts"], contacts_html)]
-        main = "".join(f"<section class='home-sec' id='{k}'><h2 class='sec-h'><span class='num'>{roman(i)}</span>"
-                       f"<span>{esc(t)}</span></h2>{body}</section>" for i, (k, t, body) in enumerate(parts, 1))
+        # sezioni richiudibili e indipendenti, aperte all'inizio: la home resta una pagina da scorrere
+        main = "".join(f"<details class='home-sec' id='{k}' open><summary><h2 class='sec-h'><span class='num'>{roman(i)}</span>"
+                       f"<span>{esc(t)}</span></h2></summary><div class='home-body'>{body}</div></details>"
+                       for i, (k, t, body) in enumerate(parts, 1))
         topbar = "<div class='links'>" + "".join(f"<a href='#{k}'>{esc(t)}</a>" for k, t, _ in parts) + "</div>"
+        main += self.credits(L, [(name, c) for _, name, c in rendered])
         header = self.masthead(ui["home_title"], ui["home_subtitle"])
         return self.shell(L, root, ui["home_title"], topbar, header, main)
 
@@ -574,8 +672,11 @@ class Site:
         lead = render_blocks(page["intro"])
         note = (f"<p class='test-note'><span class='tag'>{esc(ui['test_label'])}</span> {esc(ui['test_note'])}</p>"
                 if s["test"] else "")
-        header = self.masthead(name, ui["setting_subtitle"], ui["brand"]) + note
-        main = (f"<div class='lead'>{lead}</div>" if lead else "") + "\n".join(out)
+        card = self.card_by_code[s["code"]]
+        img, _ = self.published_image(L, card)
+        hero = f"{root}assets/img/{img['file']}" if img else None
+        header = self.masthead(name, ui["setting_subtitle"], ui["brand"], hero) + note
+        main = (f"<div class='lead'>{lead}</div>" if lead else "") + "\n".join(out) + self.credits(L, [(name, card)])
         topbar = (f"<div class='links'><a href='{root}'>{esc(ui['back_home'])}</a>"
                   f"<a class='rules' href='{root}#play'>{esc(ui['rules_link'])}</a></div>")
         data = None
@@ -598,6 +699,15 @@ class Site:
         self.write("assets/site.css", palette_css(self.palette) + "\n" + self.css)
         self.write("assets/site.js", self.js)
         self.write(".nojekyll", "")
+        langs = [self.lang(lc) for lc in self.config["languages"]]
+        for card in self.cards:
+            # si copia solo un'immagine pubblicabile: un file in docs/ è già online
+            if any(self.published_image(L, card)[0] for L in langs):
+                f = card["image"]["file"]
+                dst = self.out / "assets" / "img" / f
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                dst.write_bytes((HERE / "assets" / "img" / f).read_bytes())
+                print("scritto", f"assets/img/{f}")
         for lc in self.config["languages"]:
             L = self.lang(lc)
             base = "" if lc == self.config["default_language"] else f"{lc}/"

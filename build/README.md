@@ -12,7 +12,7 @@ python build/build-site.py --vault "C:\Users\miche\Documents\RedEnso\Roll&Play"
 - `--out`: cartella di uscita. Di norma `docs/`, accanto a `build/`.
 - `--manual SETTING=FILE`: usa `FILE` al posto del MANUAL di quel setting. Serve per il materiale di prova, e la pagina lo dichiara con un avviso.
 
-Lo script riscrive `docs/index.html`, `docs/<setting>/index.html` e `docs/assets/`. Non cancella niente: un setting tolto dal vault va eliminato a mano da `docs/`.
+Lo script riscrive `docs/index.html`, `docs/<setting>/index.html` e `docs/assets/`, immagini dei setting comprese. Non cancella niente: un setting tolto dal vault va eliminato a mano da `docs/`.
 
 ## Cosa legge
 
@@ -23,8 +23,25 @@ Lo script riscrive `docs/index.html`, `docs/<setting>/index.html` e `docs/assets
 ## File
 
 - `build-site.py`: lo script.
-- `site.json`: lingue attive, contatti della home, codici delle opzioni non selezionabili in creazione.
-- `i18n/<lingua>.json`: tutti i testi dell'interfaccia, i testi segnaposto, le frasi che lo script riconosce nei MANUAL e la tabella che dà a ogni termine un codice indipendente dalla lingua.
+- `site.json`: solo dati che non dipendono dalla lingua. Lingue attive, contatti della home (con un'etichetta di stato facoltativa, `status`), codici delle opzioni non selezionabili in creazione, elenco dei setting (`settings`, vedi sotto).
+- `assets/img/`: i file delle immagini dei setting.
+- `i18n/<lingua>.json`: tutti i testi dell'interfaccia, i testi segnaposto, i testi delle schede dei setting (`settings`, vedi sotto), le frasi che lo script riconosce nei MANUAL e la tabella che dà a ogni termine un codice indipendente dalla lingua.
+
+## Schede dei setting
+
+Un setting si gestisce in tre punti, sempre con lo stesso codice (il nome della cartella nel vault, in minuscolo).
+
+1. **`site.json` → `settings`:** l'elenco, nell'ordine del carosello. Ogni voce ha `code`, `upcoming: true` se il setting è in arrivo (scheda bloccata, nessuna pagina) e, se c'è, `image`:
+   - `file`: il nome del file in `assets/img/`;
+   - `position`: facoltativo, il punto da tenere nel ritaglio 16:7 (`object-position` CSS, per esempio `center 30%`);
+   - `ai: true` per un'immagine generata con AI, ammessa solo come segnaposto: didascalia e crediti li scrive la build;
+   - `source`: per un'immagine non AI, il link alla fonte.
+2. **`i18n/<lingua>.json` → `settings`:** i testi di ogni setting. `image_alt` (testo alternativo) per tutti; `name` e `description` solo per un setting in arrivo, perché un setting pubblicato li prende dal suo MANUAL; per un'immagine non AI, `image_credit` (autore, titolo, anno), `image_license` ed eventualmente `image_caption`, la didascalia breve sull'immagine.
+3. **`assets/img/`:** il file. Formato consigliato: JPEG, qualità 80, al massimo 1600 px di larghezza per un setting pubblicato (fa anche da sfondo all'intestazione della sua pagina) e 1000 px per uno in arrivo.
+
+Un setting del vault che manca in `settings` compare comunque, in fondo al carosello e senza immagine. Una voce che non ha un MANUAL nel vault e non è `upcoming` viene ignorata con un avviso.
+
+Un'immagine senza file, o non AI e senza credito e licenza, non si pubblica: la build avvisa, mostra il segnaposto e non copia il file in `docs/`, perché un file in `docs/` è già online. Quando un setting in arrivo ottiene il suo MANUAL, basta togliere `upcoming` e, da `i18n`, `name` e `description`.
 - `assets/site.css`, `assets/site.js`: CSS e JavaScript comuni a tutte le pagine. Il CSS usa solo le variabili dei THEME.
 
 ## Lingue

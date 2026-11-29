@@ -31,7 +31,30 @@
     el.scrollIntoView();
   }
   addEventListener("hashchange", openHash);
+  // un link interno riapre la sezione anche se l'indirizzo non cambia
+  $$("a[href^='#']").forEach(a => a.addEventListener("click", () => {
+    if (location.hash === a.hash) openHash();
+  }));
   openHash();
+
+  // ---------- carosello dei setting: frecce attive solo se c'è da scorrere
+  $$(".carousel").forEach(c => {
+    const track = $(".carousel-track", c), prev = $(".prev", c), next = $(".next", c);
+    const step = () => { const k = track.firstElementChild; return k ? k.getBoundingClientRect().width + 16 : track.clientWidth; };
+    function update(){
+      const max = track.scrollWidth - track.clientWidth;
+      c.classList.toggle("no-scroll", max <= 1);
+      prev.disabled = track.scrollLeft <= 1;
+      next.disabled = track.scrollLeft >= max - 1;
+    }
+    prev.addEventListener("click", () => track.scrollBy({left: -step(), behavior: "smooth"}));
+    next.addEventListener("click", () => track.scrollBy({left: step(), behavior: "smooth"}));
+    track.addEventListener("scroll", update, {passive: true});
+    addEventListener("resize", update);
+    const sec = c.closest("details");
+    if (sec) sec.addEventListener("toggle", update);
+    update();
+  });
 
   // ---------- creazione interattiva
   const C = RNP.creation;
