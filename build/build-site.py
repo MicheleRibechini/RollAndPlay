@@ -5,6 +5,7 @@ Legge i MANUAL e i THEME dal vault e genera tutto il sito in docs/.
 Uso e opzioni: vedi build/README.md.
 """
 import argparse
+import datetime
 import html
 import json
 import re
@@ -397,6 +398,13 @@ class Site:
         self.css = read_text(HERE / "assets" / "site.css")
         self.js = read_text(HERE / "assets" / "site.js")
         self.palette = read_palette(self.vault / "system" / "RNP-THEME.md")
+        # versione della build, ora di Roma (RNP-PROTOCOL, Versioning); senza tzdata usa l'ora locale
+        try:
+            from zoneinfo import ZoneInfo
+            now = datetime.datetime.now(ZoneInfo("Europe/Rome"))
+        except Exception:
+            now = datetime.datetime.now()
+        self.version = now.strftime("%Y_%m_%d-%H%M%S")
         if not self.palette["light"]:
             sys.exit("RNP-THEME: palette chiara non trovata.")
         if not self.palette["dark"]:
@@ -457,7 +465,7 @@ class Site:
 <main>
 {main}
 </main>
-<footer>{esc(ui['footer'])}</footer>
+<footer>{esc(ui['footer'])}<br><small class='version'>{esc(ui['version'])} {self.version}</small></footer>
 </div>
 {data_js}<script src="{root}assets/site.js"></script>
 </body>
@@ -598,10 +606,12 @@ class Site:
         manual = parse_page(read_text(self.vault / "system" / "RNP-MANUAL.md"))
         found = {"intro": None, "play": None}
         for sec in manual["sections"]:
+            # il titolo può chiudersi con un punto interrogativo ("Come si gioca?")
+            t = sec["title"].rstrip(" ?")
             for key, title in L["manual_sections"].items():
-                if sec["title"] == title:
+                if t == title:
                     found[key] = sec
-            if sec["title"] not in L["manual_sections"].values():
+            if t not in L["manual_sections"].values():
                 warn(f"RNP-MANUAL: sezione '{sec['title']}' non prevista in home, ignorata.")
 
         def block(key):
