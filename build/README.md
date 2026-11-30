@@ -38,7 +38,7 @@ Un setting si gestisce in tre punti, sempre con lo stesso codice (il nome della 
    - `ai: true` per un'immagine generata con AI, ammessa solo come segnaposto: didascalia e crediti li scrive la build;
    - `source`: per un'immagine non AI, il link alla fonte.
 2. **`i18n/<lingua>.json` → `settings`:** i testi di ogni setting. `image_alt` (testo alternativo) per tutti; `name` e `description` solo per un setting in arrivo, perché un setting pubblicato li prende dal suo MANUAL; per un'immagine non AI, `image_credit` (autore, titolo, anno), `image_license` ed eventualmente `image_caption`, la didascalia breve sull'immagine.
-3. **`assets/img/`:** il file. Formato consigliato: JPEG, qualità 80, al massimo 1600 px di larghezza per un setting pubblicato (fa anche da sfondo all'intestazione della sua pagina) e 1000 px per uno in arrivo.
+3. **`assets/img/`:** il file. Formato consigliato: JPEG, qualità 80, 1920 px di larghezza per un setting pubblicato, perché fa da sfondo a tutta larghezza all'intestazione della sua pagina (oltre i 1920 px di finestra l'immagine sfuma ai lati) e 1000 px per uno in arrivo.
 
 Un setting del vault che manca in `settings` compare comunque, in fondo al carosello e senza immagine. Una voce che non ha un MANUAL nel vault e non è `upcoming` viene ignorata con un avviso.
 
