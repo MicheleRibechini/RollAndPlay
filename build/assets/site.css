@@ -231,6 +231,7 @@ footer{text-align:center;color:var(--ink-soft);font:italic 500 1rem "Cormorant G
 .nucleus strong{color:var(--ink)}
 .nucleus table{font-size:.88rem}
 .nucleus th,.nucleus td{padding:4px 8px}
+.nucleus th{white-space:nowrap}
 .nb:not(.nb-wide) td,.nb:not(.nb-wide) th{white-space:nowrap;padding:3px 6px}
 .nb:not(.nb-wide) table{font-size:.8rem}
 .nb:not(.nb-wide) th{font-size:.95rem}
