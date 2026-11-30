@@ -30,7 +30,6 @@
     "image_placeholder": "Immagine segnaposto",
     "footer": "Che il Mondo vi resista.",
     "version": "Versione",
-    "sheet_title": "La tua scheda",
     "copy_sheet": "Copia scheda",
     "reset_sheet": "Azzera",
     "sheet_copied": "Scheda copiata.",
@@ -42,12 +41,27 @@
     "form_title": "Scegli la forma",
     "beast": "Bestia",
     "only_experience": "solo con l'Esperienza",
+    "hero_sheet_title": "La tua scheda",
+    "hero_sheet_name": "Nome",
+    "hero_sheet_goal": "Obiettivo",
     "hero_name": "Nome dell'Eroe",
     "hero_name_placeholder": "Come si chiama?",
     "hero_goal": "Obiettivo",
     "hero_goal_placeholder": "Cosa vuole cambiare del Mondo?",
-    "sheet_name": "Nome",
-    "sheet_goal": "Obiettivo"
+    "new_hero": "Crea un altro Eroe",
+    "hero_saved": "Eroe salvato: ora puoi crearne un altro.",
+    "saved_heroes": "Gli altri Eroi",
+    "open_hero": "Apri",
+    "delete_hero": "Elimina",
+    "unnamed_hero": "Eroe senza nome",
+    "squad_sheet_title": "La scheda della Squadra",
+    "squad_sheet_name": "Nome",
+    "squad_sheet_goal": "Obiettivo comune",
+    "squad_name": "Nome della Squadra",
+    "squad_name_placeholder": "Come si chiama il gruppo?",
+    "squad_goal": "Obiettivo comune",
+    "squad_goal_placeholder": "Cosa volete cambiare del Mondo, insieme?",
+    "squad_heroes": "Eroi"
   },
   "placeholders": {
     "intro": "Qui andranno l'introduzione al sistema e la sua filosofia, uguali per tutti i setting. Fonte: RNP-MANUAL, ancora vuoto.",
@@ -55,7 +69,8 @@
     "narrator": "Qui andrà il capitolo per chi fa il Narratore. Fonte: RNP-MANUAL, ancora vuoto.",
     "contacts": "Contatti dell'autore e link di supporto: indirizzi ancora da definire.",
     "setting_description": "Descrizione breve del setting, scritta per incuriosire. Fonte ancora da decidere.",
-    "setting_section": "Contenuto del manuale del setting, ancora vuoto."
+    "setting_section": "Contenuto del manuale del setting, ancora vuoto.",
+    "squad_section": "Qui andrà la creazione della Squadra: nome, Obiettivo comune e Tratti scelti da una lista fatta per questa ambientazione."
   },
   "settings": {
     "drustvar": {
@@ -90,7 +105,8 @@
     "examples_open": "per esempio",
     "list_split": ",\\s*|\\s+o\\s+|\\s+e\\s+",
     "beasts": "^Bestie conosciute:\\s*(.+?)\\.?$",
-    "nucleus": "Il gioco in una pagina"
+    "nucleus": "Il gioco in una pagina",
+    "squad_section": "Squadra"
   },
   "terms": {
     "Natura": "nature",

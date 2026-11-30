@@ -51,7 +51,17 @@ L'italiano va nella radice di `docs/`, ogni altra lingua in `docs/<lingua>/`. Pe
 
 ## Scheda salvata
 
-Si salva nel browser con la chiave `rnp-sheet-<setting>`, come codici e non come testo, quindi resta valida se cambia la lingua. Le schede del vecchio sito (`drustvar-scheda-v1`) non si recuperano.
+Si salva nel browser come codici e non come testo, quindi resta valida se cambia la lingua. Tre chiavi per setting:
+
+- `rnp-sheet-<setting>`: l'Eroe in modifica;
+- `rnp-heroes-<setting>`: gli altri Eroi, salvati con "Crea un altro Eroe";
+- `rnp-sheet-<setting>-squad`: la Squadra.
+
+Le schede del vecchio sito (`drustvar-scheda-v1`) non si recuperano.
+
+## Più creazioni nella stessa pagina
+
+Ogni sezione `##` del MANUAL che inizia con `parse.creation_prefix` ("Creazione") è una creazione. Se il titolo contiene `parse.squad_section` ("Squadra") è quella della Squadra, altrimenti quella dell'Eroe; una sola per tipo. Nell'HTML la sezione porta `data-creation="hero"` o `"squad"`, e i nomi dei gruppi di scelte hanno lo stesso prefisso (`hero-nature`, `squad-...`), così le due creazioni non si disturbano. Le liste delle categorie sono condivise: un Tratto della Squadra con un parametro `(Classe)` usa la lista delle Classi dell'Eroe. Se la sezione della Squadra c'è ma non ha passi, la build mette il segnaposto `placeholders.squad_section`.
 
 ## Controllo in locale
 

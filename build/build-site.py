@@ -308,24 +308,37 @@ def palette_css(pal, selector_light=":root", selector_dark=':root[data-theme="da
 # =====================================================================
 
 class Creation:
-    """Trasforma la sezione di creazione in opzioni con codici indipendenti dalla lingua."""
+    """Trasforma una sezione di creazione in opzioni con codici indipendenti dalla lingua.
 
-    def __init__(self, section, lang, disabled_codes):
+    Una pagina può avere più creazioni: quella dell'Eroe (kind "hero") e quella della Squadra
+    (kind "squad"), ognuna con un suo identificativo (cid) che separa campi, scelte e scheda.
+    Le liste delle categorie sono condivise tra le creazioni della pagina, così un Tratto della
+    Squadra può avere come parametro una categoria dell'Eroe, per esempio (Classe).
+    """
+
+    def __init__(self, section, lang, disabled_codes, kind="hero", shared_lists=None):
         self.sec = section
+        self.kind = kind
+        self.cid = kind
         self.P = {k: re.compile(v) for k, v in lang["parse"].items()
                   if k not in ("creation_prefix", "examples_open")}
         self.open_word = lang["parse"]["examples_open"]
         self.terms = lang["terms"]
         self.ui = lang["ui"]
+        self.t = lambda key: self.ui[f"{kind}_{key}"]   # testi che cambiano tra Eroe e Squadra
         self.disabled = set(disabled_codes)
-        self.meta = [{"key": "name", "label": self.ui["sheet_name"], "type": ""},
-                     {"key": "goal", "label": self.ui["sheet_goal"], "type": ""}]
+        self.meta = [{"key": "name", "label": self.t("sheet_name"), "type": ""},
+                     {"key": "goal", "label": self.t("sheet_goal"), "type": ""}]
         self.labels = {}          # "namespace/codice" -> etichetta
-        self.lists = {}           # parola della categoria -> [(codice, nome)]
+        self.lists = shared_lists if shared_lists is not None else {}  # categoria -> [(codice, nome)]
         for sub in section["subs"]:
             m = self.P["step"].match(sub["title"])
             if m:
                 self.lists[m.group(2)] = [(self.code(base), base) for _, base, _, _ in self.names(sub)]
+
+    def rname(self, cat):
+        """Nome del gruppo di radio: diverso per ogni creazione della pagina."""
+        return f"{self.cid}-{cat}"
 
     def code(self, word):
         return self.terms.get(word, slug(word))
@@ -383,7 +396,7 @@ class Creation:
                         extra.append(ex)
                 text = " ".join([cdesc] + extra)
                 forms.append(
-                    f"<div class='form-opt'><input type='radio' name='{cat}-form' value='{fcode}'"
+                    f"<div class='form-opt'><input type='radio' name='{self.rname(cat)}-form' value='{fcode}'"
                     f" aria-label='{esc(cparam or cfull)}'>"
                     f"<span class='form-name'>{esc(cparam or cfull)}</span>"
                     f"<span class='form-desc'>{inline(text)}</span>{beast}</div>")
@@ -406,7 +419,7 @@ class Creation:
         dis = " disabled" if disabled else ""
         badge = f"<span class='badge'>{esc(ui['only_experience'])}</span>" if disabled else ""
         return (f"<div class='option{' is-disabled' if disabled else ''}' data-cat='{cat}'>"
-                f"<div class='option-head'><input type='radio' name='{cat}' value='{code}'"
+                f"<div class='option-head'><input type='radio' name='{self.rname(cat)}' value='{code}'"
                 f" aria-label='{esc(full)}'{dis}>"
                 f"<span class='option-name'>{esc(full)}</span>{badge}</div>"
                 f"<div class='option-desc'>{inline(desc)}</div>{sub_html}</div>")
@@ -414,11 +427,12 @@ class Creation:
     def step(self, sub):
         ui = self.ui
         if self.P["step_zero"].match(sub["title"]):
+            c, t = self.cid, self.t
             return render_blocks(sub["lines"]) + (
-                f"<div class='field'><label for='hero-name'>{esc(ui['hero_name'])}</label>"
-                f"<input id='hero-name' type='text' data-field='name' placeholder='{esc(ui['hero_name_placeholder'])}'></div>"
-                f"<div class='field'><label for='hero-goal'>{esc(ui['hero_goal'])}</label>"
-                f"<textarea id='hero-goal' rows='2' data-field='goal' placeholder='{esc(ui['hero_goal_placeholder'])}'></textarea></div>")
+                f"<div class='field'><label for='{c}-name'>{esc(t('name'))}</label>"
+                f"<input id='{c}-name' type='text' data-field='name' placeholder='{esc(t('name_placeholder'))}'></div>"
+                f"<div class='field'><label for='{c}-goal'>{esc(t('goal'))}</label>"
+                f"<textarea id='{c}-goal' rows='2' data-field='goal' placeholder='{esc(t('goal_placeholder'))}'></textarea></div>")
         m = self.P["step"].match(sub["title"])
         if not m:
             return render_blocks(sub["lines"])
@@ -435,15 +449,24 @@ class Creation:
         return "".join(out)
 
     def sheet(self):
+        """Scheda riepilogativa. Per l'Eroe anche il tasto per crearne un altro e l'elenco degli
+        Eroi già creati nel browser (RNP-SITE, Funzioni del viewer)."""
         ui = self.ui
-        return (f"<section class='sheet' id='sheet' aria-live='polite'><h3>{esc(ui['sheet_title'])}</h3>"
-                f"<dl id='sheet-list'></dl><div class='sheet-actions'>"
-                f"<button type='button' id='copy-sheet'>{esc(ui['copy_sheet'])}</button>"
-                f"<button type='button' id='reset-sheet' class='ghost'>{esc(ui['reset_sheet'])}</button></div>"
-                f"<p class='sheet-msg' id='sheet-msg'></p></section>")
+        new = (f"<button type='button' class='new-hero'>{esc(ui['new_hero'])}</button>"
+               if self.kind == "hero" else "")
+        saved = (f"<section class='saved-heroes' hidden><h4>{esc(ui['saved_heroes'])}</h4>"
+                 f"<ul class='saved-list'></ul></section>" if self.kind == "hero" else "")
+        return (f"<section class='sheet' id='{self.cid}-sheet' aria-live='polite'><h3>{esc(self.t('sheet_title'))}</h3>"
+                f"<dl class='sheet-list'></dl><div class='sheet-actions'>{new}"
+                f"<button type='button' class='copy-sheet'>{esc(ui['copy_sheet'])}</button>"
+                f"<button type='button' class='reset-sheet ghost'>{esc(ui['reset_sheet'])}</button></div>"
+                f"<p class='sheet-msg'></p>{saved}</section>")
 
     def data(self, storage_key):
-        return {"key": storage_key, "meta": self.meta, "labels": self.labels}
+        d = {"id": self.cid, "kind": self.kind, "key": storage_key, "meta": self.meta, "labels": self.labels}
+        if self.kind == "hero":
+            d["list_key"] = storage_key.replace("rnp-sheet-", "rnp-heroes-", 1)
+        return d
 
 
 # =====================================================================
@@ -734,22 +757,34 @@ class Site:
         root = self.prefix(L["lang"], 1)
         page, name, _ = self.setting_info(L, s)
         sections = page["sections"] or [{"title": t, "intro": [], "subs": []} for t in L["placeholder_sections"]]
-        creation, out = None, []
+        creations, lists, out = [], {}, []
+        squad_re = re.compile(L["parse"]["squad_section"])
         for i, sec in enumerate(sections, 1):
-            is_creation = sec["title"].startswith(L["parse"]["creation_prefix"])
-            if is_creation and sec["subs"]:
-                creation = Creation(sec, L, self.config["creation_disabled"])
+            creation = None
+            if sec["title"].startswith(L["parse"]["creation_prefix"]):
+                kind = "squad" if squad_re.search(sec["title"]) else "hero"
+                if any(c.kind == kind for c in creations):
+                    warn(f"{s['code']}: più di una sezione di creazione '{kind}', uso solo la prima.")
+                elif sec["subs"]:
+                    creation = Creation(sec, L, self.config["creation_disabled"], kind, lists)
+                    creations.append(creation)
+                elif kind == "squad":
+                    # titolo già nel MANUAL, lista non ancora scritta: segnaposto dedicato
+                    sec = dict(sec, placeholder=ph["squad_section"])
             body = render_blocks(sec["intro"])
             for sub in sec["subs"]:
-                inner = creation.step(sub) if is_creation and creation else render_blocks(sub["lines"])
+                inner = creation.step(sub) if creation else render_blocks(sub["lines"])
                 out_sub = (f"<details class='sub' id='{slug(sub['title'])}'><summary><span class='sub-h'>"
                            f"{sub_title(sub['title'])}</span></summary><div class='sub-body'>{inner}</div></details>")
                 body += out_sub
+            if creation:
+                body += creation.sheet()
+            elif sec.get("placeholder"):
+                body += self.placeholder(ui, sec["placeholder"])
             if not body:
                 body = self.placeholder(ui, ph["setting_section"])
-            if is_creation and creation:
-                body += creation.sheet()
-            out.append(f"<details class='top' name='sezioni' id='{slug(sec['title'])}'>"
+            attr = f" data-creation='{creation.cid}'" if creation else ""
+            out.append(f"<details class='top' name='sezioni' id='{slug(sec['title'])}'{attr}>"
                        f"<summary><span class='num'>{roman(i)}</span><span class='top-h'>{inline(sec['title'])}</span>"
                        f"</summary><div class='top-body'>{body}</div></details>")
 
@@ -764,10 +799,13 @@ class Site:
         topbar = (f"<div class='links'><a href='{root}'>{esc(ui['back_home'])}</a>"
                   f"<a class='rules' href='{root}#play'>{esc(ui['rules_link'])}</a></div>")
         data = None
-        if creation:
-            keys = ["to_choose", "sheet_copied", "sheet_copy_failed"]
+        if creations:
+            keys = ["to_choose", "sheet_copied", "sheet_copy_failed", "open_hero", "delete_hero",
+                    "unnamed_hero", "squad_heroes", "hero_saved"]
+            # chiave della scheda dell'Eroe invariata, così le schede già salvate restano valide
             data = {"ui": {k: ui[k] for k in keys},
-                    "creation": creation.data(f"rnp-sheet-{s['code']}")}
+                    "creations": [c.data(f"rnp-sheet-{s['code']}" + ("" if c.kind == "hero" else f"-{c.kind}"))
+                                  for c in creations]}
         extra_css = palette_css(read_palette(s["theme"]))
         return self.shell(L, root, f"{name} · {ui['brand']}", topbar, header, main, extra_css, data)
 
