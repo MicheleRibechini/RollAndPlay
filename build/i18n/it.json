@@ -8,6 +8,7 @@
     "nav_settings": "Ambientazioni",
     "settings_lead": "Esplora e scegli un'ambientazione in cui giocare.",
     "nav_play": "Come si gioca",
+    "nav_narrator": "Narratore",
     "nav_contacts": "Contatti",
     "setting_subtitle": "Manuale di campagna",
     "open_setting": "Apri il manuale",
@@ -51,6 +52,7 @@
   "placeholders": {
     "intro": "Qui andranno l'introduzione al sistema e la sua filosofia, uguali per tutti i setting. Fonte: RNP-MANUAL, ancora vuoto.",
     "play": "Qui andranno le regole generali, valide per ogni setting. Fonte: RNP-MANUAL, ancora vuoto.",
+    "narrator": "Qui andrà il capitolo per chi fa il Narratore. Fonte: RNP-MANUAL, ancora vuoto.",
     "contacts": "Contatti dell'autore e link di supporto: indirizzi ancora da definire.",
     "setting_description": "Descrizione breve del setting, scritta per incuriosire. Fonte ancora da decidere.",
     "setting_section": "Contenuto del manuale del setting, ancora vuoto."
@@ -77,7 +79,8 @@
   ],
   "manual_sections": {
     "intro": "Introduzione",
-    "play": "Come si gioca"
+    "play": "Come si gioca",
+    "narrator": "Narratore"
   },
   "parse": {
     "creation_prefix": "Creazione",
@@ -86,7 +89,8 @@
     "examples": "a scelta(?:, per esempio| tra)\\s+(.+?)\\.\\s*$",
     "examples_open": "per esempio",
     "list_split": ",\\s*|\\s+o\\s+|\\s+e\\s+",
-    "beasts": "^Bestie conosciute:\\s*(.+?)\\.?$"
+    "beasts": "^Bestie conosciute:\\s*(.+?)\\.?$",
+    "nucleus": "Il gioco in una pagina"
   },
   "terms": {
     "Natura": "nature",

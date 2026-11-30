@@ -186,3 +186,47 @@ footer{text-align:center;color:var(--ink-soft);font:italic 500 1rem "Cormorant G
   .sheet dl{grid-template-columns:1fr}
   .sheet dt{margin-top:6px}
 }
+
+/* ---------- il gioco in una pagina: compendio a colonne, oltre la colonna di testo (RNP-SITE, RNP-THEME) */
+.nucleus{--nw:min(calc(100vw - 32px),1600px);width:var(--nw);margin:8px 0 0 calc(50% - var(--nw)/2);
+  display:grid;gap:28px;justify-content:center;grid-template-columns:repeat(auto-fit,minmax(min(100%,720px),1fr))}
+.np{min-width:0;width:100%;max-width:980px;justify-self:center}
+.np-h{display:flex;align-items:baseline;gap:10px;padding:0 2px 6px;margin-bottom:14px;border-bottom:3px solid var(--accent)}
+.np-h .num{min-width:0}
+.np-title{font:700 1.25rem/1.2 "Cormorant Garamond",serif;color:var(--accent)}
+.np-body{columns:2 300px;column-gap:20px}
+.nb{break-inside:avoid;margin:0 0 18px}
+.nb-wide{column-span:all;padding:12px 16px 10px;background:var(--card);border:2px solid var(--accent);border-radius:6px}
+.nb-h{margin:0 0 8px;padding-bottom:4px;border-bottom:1px solid var(--line);font:700 1.32rem/1.2 "Cormorant Garamond",serif;color:var(--accent)}
+.nb-wide .nb-h{border:0;font:700 1.5rem/1.1 "Cinzel Decorative",serif}
+.nb p{margin:.4em 0}
+.nucleus{font-size:.94rem;line-height:1.5}
+.nucleus strong{color:var(--ink)}
+.nucleus table{font-size:.88rem}
+.nucleus th,.nucleus td{padding:4px 8px}
+.nb:not(.nb-wide) td,.nb:not(.nb-wide) th{white-space:nowrap;padding:3px 6px}
+.nb:not(.nb-wide) table{font-size:.8rem}
+.nb:not(.nb-wide) th{font-size:.95rem}
+.nb-wide table{table-layout:fixed}
+.nb-wide th,.nb-wide td{text-align:center}
+.nb-wide th:first-child,.nb-wide td:first-child{text-align:left;width:5.5em;font:700 1rem/1.2 "Cormorant Garamond",serif;background:var(--paper-2)}
+.nb-wide .table-wrap{margin:6px 0 10px}
+/* passi numerati come nel vademecum */
+.nb>ol{list-style:none;counter-reset:np;padding:0;margin:.4em 0}
+.nb>ol>li{counter-increment:np;position:relative;margin:6px 0;padding:6px 10px 6px 38px;background:var(--card);border:1px solid var(--line);border-radius:6px}
+.nb>ol:has(>li:nth-child(6)){list-style:decimal;padding-left:1.4em}
+.nb>ol:has(>li:nth-child(6))>li{padding:0;background:none;border:0;margin:.35em 0}
+.nb>ol:has(>li:nth-child(6))>li::before{content:none}
+.nb>ol>li::before{content:counter(np);position:absolute;left:9px;top:7px;width:20px;height:20px;border-radius:50%;
+  background:var(--accent);color:var(--paper);font:700 .75rem/20px "Nunito Sans",sans-serif;text-align:center}
+/* riquadri evidenziati */
+.nucleus .callout{margin:10px 0;padding:8px 12px;border:1.5px solid var(--accent);border-left-width:1.5px;border-radius:6px}
+.nucleus .callout ol{padding-left:1.2em}
+.nucleus .callout p{margin:.25em 0}
+@media (max-width:520px){
+  .nucleus{--nw:calc(100vw - 20px)}
+  .nb-wide{padding:10px 8px}
+  .nb-wide th:first-child,.nb-wide td:first-child{width:4.4em}
+  .nb-wide th,.nb-wide td{padding:4px 2px;font-size:.7rem;hyphens:auto;overflow-wrap:anywhere}
+  .nb-wide th:first-child,.nb-wide td:first-child{font-size:.8rem}
+}

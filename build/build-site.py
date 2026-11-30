@@ -162,14 +162,27 @@ def render_list(items, ordered=False):
     return "".join(out)
 
 
-def render_table(rows_raw):
+def table_rows(rows_raw):
     rows = [[c.strip() for c in r.strip().strip("|").split("|")] for r in rows_raw]
-    rows = [r for r in rows if not all(re.fullmatch(r":?-+:?", c) for c in r)]
+    return [r for r in rows if not all(re.fullmatch(r":?-+:?", c) for c in r)]
+
+
+def render_table(rows_raw, merge=False):
+    """Tabella markdown. Con merge, le celle vicine uguali e non vuote di una riga si uniscono."""
+    rows = table_rows(rows_raw)
     head, body = rows[0], rows[1:]
     t = "<div class='table-wrap'><table><thead><tr>"
     t += "".join(f"<th>{inline(c)}</th>" for c in head) + "</tr></thead><tbody>"
     for r in body:
-        t += "<tr>" + "".join(f"<td>{inline(c)}</td>" for c in r) + "</tr>"
+        cells, i = [], 0
+        while i < len(r):
+            j = i + 1
+            while merge and r[i] and j < len(r) and r[j] == r[i]:
+                j += 1
+            span = f" colspan='{j - i}'" if j - i > 1 else ""
+            cells.append(f"<td{span}>{inline(r[i])}</td>")
+            i = j
+        t += "<tr>" + "".join(cells) + "</tr>"
     return t + "</tbody></table></div>"
 
 
@@ -181,7 +194,7 @@ def sub_title(title):
     return inline(title)
 
 
-def render_callout(lines):
+def render_callout(lines, merge=False):
     content = [re.sub(r"^>\s?", "", x) for x in lines]
     kind, title = "note", ""
     m = re.match(r"\[!(\w+)\]\s*(.*)", content[0])
@@ -193,11 +206,11 @@ def render_callout(lines):
         # esempi di gioco: ogni battuta e ogni azione va su una riga sua, come in Obsidian
         body = "".join(f"<p>{inline(x.strip())}</p>" for x in content if x.strip())
     else:
-        body = render_blocks(content)
+        body = render_blocks(content, merge)
     return f"<aside class='callout callout-{esc(kind)}'>{head}{body}</aside>"
 
 
-def render_blocks(lines):
+def render_blocks(lines, merge=False):
     out = []
     for kind, bl in blocks(lines):
         if kind == "p":
@@ -210,10 +223,42 @@ def render_blocks(lines):
             items = [{"text": re.sub(r"^\d+\. ", "", x), "extra": [], "children": []} for x in bl]
             out.append(render_list(items, ordered=True))
         elif kind == "table":
-            out.append(render_table(bl))
+            out.append(render_table(bl, merge))
         elif kind == "callout":
-            out.append(render_callout(bl))
+            out.append(render_callout(bl, merge))
     return "".join(out)
+
+
+def render_nucleus(lines):
+    """Il gioco in una pagina: pagine (####) divise in riquadri (#####), impaginate a colonne.
+
+    Un riquadro con una tabella di più di quattro colonne prende tutta la larghezza della pagina.
+    Nelle tabelle le celle uguali vicine si uniscono. Vedi RNP-SITE, Il gioco in una pagina.
+    """
+    pages, cur = [], None
+    for ln in lines:
+        if ln.startswith("#### "):
+            cur = {"title": ln[5:].strip(), "boxes": [{"title": "", "lines": []}]}
+            pages.append(cur)
+        elif ln.startswith("##### ") and cur:
+            cur["boxes"].append({"title": ln[6:].strip(), "lines": []})
+        elif cur:
+            cur["boxes"][-1]["lines"].append(ln)
+    if not pages:
+        return render_blocks(lines)
+    out = []
+    for n, pg in enumerate(pages, 1):
+        boxes = []
+        for b in pg["boxes"]:
+            if not b["title"] and is_empty(b["lines"]):
+                continue
+            wide = any(kind == "table" and len(table_rows(bl)[0]) > 4 for kind, bl in blocks(b["lines"]))
+            head = f"<h5 class='nb-h'>{inline(b['title'])}</h5>" if b["title"] else ""
+            boxes.append(f"<section class='nb{' nb-wide' if wide else ''}'>{head}{render_blocks(b['lines'], merge=True)}</section>")
+        out.append(f"<article class='np'><header class='np-h'><span class='num'>{roman(n)}</span>"
+                   f"<span class='np-title'>{inline(pg['title'])}</span></header>"
+                   f"<div class='np-body'>{''.join(boxes)}</div></article>")
+    return f"<div class='nucleus'>{''.join(out)}</div>"
 
 
 # =====================================================================
@@ -600,24 +645,27 @@ class Site:
         desc = inline(" ".join(x.strip() for x in para)) if para else None
         return page, name, desc
 
-    def manual_block(self, ui, lines, subs, placeholder_text):
-        """Corpo di una sezione ## di RNP-MANUAL in home: sottosezioni ### apribili, aperte all'inizio."""
+    def manual_block(self, ui, lines, subs, placeholder_text, nucleus_title=None):
+        """Corpo di una sezione ## di RNP-MANUAL in home: sottosezioni ### apribili, aperte all'inizio.
+        La sottosezione del gioco in una pagina ha una resa sua (render_nucleus)."""
         if is_empty(lines) and not subs:
             return self.placeholder(ui, placeholder_text)
         out = render_blocks(lines)
         for sub in subs:
-            out += (f"<details class='sub' id='{slug(sub['title'])}' open><summary><h3 class='sub-h'>{sub_title(sub['title'])}</h3>"
-                    f"</summary><div class='sub-body'>{render_blocks(sub['lines'])}</div></details>")
+            special = nucleus_title and sub["title"] == nucleus_title
+            body = render_nucleus(sub["lines"]) if special else render_blocks(sub["lines"])
+            out += (f"<details class='sub{' sub-nucleus' if special else ''}' id='{slug(sub['title'])}' open><summary><h3 class='sub-h'>{sub_title(sub['title'])}</h3>"
+                    f"</summary><div class='sub-body'>{body}</div></details>")
         return out
 
     # ---------- home
 
     def home(self, L):
-        """Home a scorrimento: introduzione, setting, come si gioca, contatti."""
+        """Home a scorrimento: introduzione, setting, come si gioca, Narratore, contatti."""
         ui, ph = L["ui"], L["placeholders"]
         root = self.prefix(L["lang"], 0)
         manual = parse_page(read_text(self.vault / "system" / "RNP-MANUAL.md"))
-        found = {"intro": None, "play": None}
+        found = {k: None for k in L["manual_sections"]}
         for sec in manual["sections"]:
             # il titolo può chiudersi con un punto interrogativo ("Come si gioca?")
             t = sec["title"].rstrip(" ?")
@@ -629,7 +677,8 @@ class Site:
 
         def block(key):
             sec = found[key]
-            return self.manual_block(ui, sec["intro"] if sec else [], sec["subs"] if sec else [], ph[key])
+            return self.manual_block(ui, sec["intro"] if sec else [], sec["subs"] if sec else [], ph[key],
+                                     L["parse"].get("nucleus"))
 
         rendered = [self.card_html(L, c, root) + (c,) for c in self.cards]
         cards = [html for html, _, _ in rendered]
@@ -655,6 +704,7 @@ class Site:
         parts = [("intro", ui["nav_intro"], block("intro")),
                  ("settings", ui["nav_settings"], f"<p class='sec-lead'>{esc(ui['settings_lead'])}</p>{carousel}"),
                  ("play", ui["nav_play"], block("play")),
+                 ("narrator", ui["nav_narrator"], block("narrator")),
                  ("contacts", ui["nav_contacts"], contacts_html)]
         # sezioni richiudibili e indipendenti, aperte all'inizio: la home resta una pagina da scorrere
         main = "".join(f"<details class='home-sec' id='{k}' open><summary><h2 class='sec-h'><span class='num'>{roman(i)}</span>"
