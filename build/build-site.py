@@ -451,7 +451,7 @@ class Creation:
 # =====================================================================
 
 class Site:
-    def __init__(self, vault, out, manual_overrides):
+    def __init__(self, vault, out, manual_overrides, bump=False):
         self.vault = Path(vault)
         self.out = Path(out)
         self.overrides = manual_overrides
@@ -465,7 +465,15 @@ class Site:
             now = datetime.datetime.now(ZoneInfo("Europe/Rome"))
         except Exception:
             now = datetime.datetime.now()
-        self.version = now.strftime("%Y_%m_%d-%H%M%S")
+        self.version = now.strftime("%y%m%d-%H%M%S")
+        # numero di versione X.Y da site.json; con --bump sale di 1 nella seconda cifra (RNP-PROTOCOL, Versioning)
+        self.release = str(self.config.get("version", "0.1"))
+        if bump:
+            major, minor = self.release.split(".")
+            self.release = f"{major}.{int(minor) + 1}"
+            self.config["version"] = self.release
+            (HERE / "site.json").write_text(json.dumps(self.config, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
+            print("versione", self.release)
         if not self.palette["light"]:
             sys.exit("RNP-THEME: palette chiara non trovata.")
         if not self.palette["dark"]:
@@ -526,7 +534,7 @@ class Site:
 <main>
 {main}
 </main>
-<footer>{esc(ui['footer'])}<br><small class='version'>{esc(ui['version'])} {self.version}</small></footer>
+<footer>{esc(ui['footer'])}<br><small class='version'>{esc(ui['version'])} {esc(self.release)}<br>{self.version}</small></footer>
 </div>
 {data_js}<script src="{root}assets/site.js"></script>
 </body>
@@ -798,9 +806,11 @@ def main():
     ap.add_argument("--out", default=str(HERE.parent / "docs"), help="cartella di uscita (default: docs/)")
     ap.add_argument("--manual", action="append", default=[], metavar="SETTING=FILE",
                     help="usa FILE come MANUAL del setting (materiale di prova)")
+    ap.add_argument("--bump", action="store_true",
+                    help="alza il numero di versione in site.json (build da pubblicare)")
     a = ap.parse_args()
     overrides = dict(x.split("=", 1) for x in a.manual)
-    Site(a.vault, a.out, overrides).build()
+    Site(a.vault, a.out, overrides, a.bump).build()
 
 
 if __name__ == "__main__":

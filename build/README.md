@@ -10,6 +10,7 @@ python build/build-site.py --vault "C:\Users\miche\Documents\RedEnso\Roll&Play"
 
 - `--vault`: la cartella `Roll&Play` del vault. Obbligatorio.
 - `--out`: cartella di uscita. Di norma `docs/`, accanto a `build/`.
+- `--bump`: alza di 1 la seconda cifra del numero di versione in `site.json` (0.10, 0.11...). Si usa solo per la build da pubblicare; il footer mostra "Versione X.Y" e il momento della build, `YYMMDD-HHMMSS` (RNP-PROTOCOL, Versioning).
 - `--manual SETTING=FILE`: usa `FILE` al posto del MANUAL di quel setting. Serve per il materiale di prova, e la pagina lo dichiara con un avviso.
 
 Lo script riscrive `docs/index.html`, `docs/<setting>/index.html` e `docs/assets/`, immagini dei setting comprese. Non cancella niente: un setting tolto dal vault va eliminato a mano da `docs/`.
