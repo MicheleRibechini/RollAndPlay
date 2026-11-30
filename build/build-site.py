@@ -171,7 +171,10 @@ def render_table(rows_raw, merge=False):
     """Tabella markdown. Con merge, le celle vicine uguali e non vuote di una riga si uniscono."""
     rows = table_rows(rows_raw)
     head, body = rows[0], rows[1:]
-    t = "<div class='table-wrap'><table><thead><tr>"
+    # una tabella larga esce dalla colonna di testo e scorre in orizzontale (RNP-SITE, Principi);
+    # nel gioco in una pagina (merge) le tabelle seguono le regole del compendio
+    wide = " tw-wide" if not merge and len(head) > 4 else ""
+    t = f"<div class='table-wrap{wide}'><table><thead><tr>"
     t += "".join(f"<th>{inline(c)}</th>" for c in head) + "</tr></thead><tbody>"
     for r in body:
         cells, i = [], 0
