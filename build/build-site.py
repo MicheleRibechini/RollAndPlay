@@ -431,8 +431,11 @@ class Creation:
             return render_blocks(sub["lines"]) + (
                 f"<div class='field'><label for='{c}-name'>{esc(t('name'))}</label>"
                 f"<input id='{c}-name' type='text' data-field='name' placeholder='{esc(t('name_placeholder'))}'></div>"
-                f"<div class='field'><label for='{c}-goal'>{esc(t('goal'))}</label>"
-                f"<textarea id='{c}-goal' rows='2' data-field='goal' placeholder='{esc(t('goal_placeholder'))}'></textarea></div>")
+                # Obiettivi: una riga per Obiettivo, con + per aggiungerne e × per toglierne (RNP-SITE)
+                f"<div class='field goals'><label for='{c}-goal'>{esc(t('goal'))}</label>"
+                f"<div class='goal-row'><input id='{c}-goal' type='text' data-goal placeholder='{esc(t('goal_placeholder'))}'>"
+                f"<button type='button' class='goal-del' aria-label='{esc(ui['goal_remove'])}' title='{esc(ui['goal_remove'])}'>×</button></div>"
+                f"<button type='button' class='goal-add'>+ {esc(ui['goal_add'])}</button></div>")
         m = self.P["step"].match(sub["title"])
         if not m:
             return render_blocks(sub["lines"])

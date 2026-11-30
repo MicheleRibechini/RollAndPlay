@@ -57,112 +57,230 @@
   });
 
   // ---------- creazione interattiva
-  const C = RNP.creation;
-  if (!C) return;
+  // Una pagina può avere più creazioni (Eroe e Squadra), ognuna nella sua sezione [data-creation].
+  const CS = RNP.creations || [];
+  if (!CS.length) return;
   const UI = RNP.ui;
-  const META = C.meta, LABELS = C.labels;
+  const all = {};
 
-  function load(){ try { return JSON.parse(localStorage.getItem(C.key)) || {}; } catch(e){ return {}; } }
-  function save(st){ try { localStorage.setItem(C.key, JSON.stringify(st)); } catch(e){} }
+  function makeCreation(C){
+    const box = document.querySelector(`[data-creation="${C.id}"]`);
+    if (!box) return null;
+    const META = C.meta, LABELS = C.labels;
+    const rn = cat => `${C.id}-${cat}`;
+    const q = s => $(s, box), qq = s => $$(s, box);
 
-  // le selezioni attive di una scheda: escluse quelle dentro una forma non scelta
-  function activeSelects(box, cat){
-    return $$(`select[data-sub="${cat}"]`, box).filter(s => {
-      const f = s.closest(".form-opt");
-      return !f || f.querySelector("input[type=radio]").checked;
-    });
-  }
+    function load(){ try { return JSON.parse(localStorage.getItem(C.key)) || {}; } catch(e){ return {}; } }
 
-  function readState(){
-    const st = {v: 2, picks: {}};
-    $$("[data-field]").forEach(el => st[el.dataset.field] = el.value);
-    META.forEach(m => {
-      if (!m.type) return;
-      const r = $(`input[name="${m.key}"]:checked`);
-      if (!r) return;
-      const box = r.closest(".option");
-      const e = {code: r.value, sub: {}, other: {}};
-      const f = $(`input[name="${m.key}-form"]:checked`, box);
-      if (f) e.form = f.value;
-      activeSelects(box, m.key).forEach(s => {
-        const k = s.dataset.key;
-        if (s.value === "__other") {
-          const o = $(`input[data-other="${m.key}"][data-key="${k}"]`, box);
-          if (o && o.value) e.other[k] = o.value;
-        } else if (s.value) e.sub[k] = s.value;
-      });
-      st.picks[m.key] = e;
-    });
-    return st;
-  }
-
-  function labelOf(cat, e){
-    if (!e) return "";
-    const box = $(`input[name="${cat}"][value="${e.code}"]`)?.closest(".option");
-    const subLabel = k => {
-      const s = box && $(`select[data-sub="${cat}"][data-key="${k}"]`, box);
-      return s ? (LABELS[`${s.dataset.ns}/${e.sub[k]}`] || e.sub[k]) : e.sub[k];
-    };
-    const extras = Object.keys(e.sub || {}).map(subLabel).concat(Object.values(e.other || {}));
-    if (e.form) {
-      const t = LABELS[`${cat}/${e.code}/${e.form}`] || e.form;
-      return extras.length ? `${t} · ${extras.join(", ")}` : t;
+    // Obiettivi: una riga per Obiettivo; le schede salvate prima avevano un solo campo "goal"
+    const goalsOf = st => (st.goals || (st.goal ? [st.goal] : [])).map(g => (g || "").trim()).filter(Boolean);
+    const goalBox = q(".goals");
+    const goalTpl = goalBox && $(".goal-row", goalBox).cloneNode(true);
+    function goalRows(){ return goalBox ? $$(".goal-row", goalBox) : []; }
+    function addGoal(value){
+      const row = goalTpl.cloneNode(true), inp = $("input", row);
+      inp.removeAttribute("id"); inp.value = value || "";
+      $(".goal-add", goalBox).before(row);
+      return inp;
     }
-    const base = LABELS[`${cat}/${e.code}`] || e.code;
-    const plain = base.replace(/\s*\(.*\)$/, "");
-    return extras.length ? `${plain} (${extras.join(", ")})` : base;
-  }
-
-  function valueOf(m, st){ return m.type ? labelOf(m.key, st.picks[m.key]) : (st[m.key] || ""); }
-
-  function renderSheet(st){
-    const dl = $("#sheet-list"); if (!dl) return;
-    dl.innerHTML = "";
-    META.forEach(m => {
-      const dt = document.createElement("dt");
-      dt.textContent = m.label;
-      if (m.type) { const sm = document.createElement("small"); sm.textContent = m.type; dt.append(sm); }
-      const dd = document.createElement("dd");
-      const v = valueOf(m, st);
-      dd.textContent = v || UI.to_choose;
-      if (!v) dd.className = "empty";
-      dl.append(dt, dd);
-    });
-  }
-
-  function update(){
-    $$("select[data-sub]").forEach(s => {
-      const o = $(`input[data-other="${s.dataset.sub}"][data-key="${s.dataset.key}"]`, s.closest(".subchoice"));
-      if (o) o.hidden = s.value !== "__other";
-    });
-    const st = readState(); save(st); renderSheet(st);
-  }
-
-  function restore(){
-    const st = load();
-    if (st.v !== 2) return;
-    $$("[data-field]").forEach(el => { if (st[el.dataset.field]) el.value = st[el.dataset.field]; });
-    META.forEach(m => {
-      const e = st.picks && st.picks[m.key]; if (!m.type || !e) return;
-      const r = $(`input[name="${m.key}"][value="${e.code}"]`); if (!r || r.disabled) return;
-      r.checked = true;
-      const box = r.closest(".option");
-      if (e.form) { const f = $(`input[name="${m.key}-form"][value="${e.form}"]`, box); if (f) f.checked = true; }
-      $$(`select[data-sub="${m.key}"]`, box).forEach(s => {
-        const k = s.dataset.key;
-        if (e.sub && e.sub[k] && [...s.options].some(o => o.value === e.sub[k])) s.value = e.sub[k];
-        else if (e.other && e.other[k]) {
-          s.value = "__other";
-          const o = $(`input[data-other="${m.key}"][data-key="${k}"]`, box); if (o) o.value = e.other[k];
-        }
+    function setGoals(list){
+      if (!goalBox) return;
+      goalRows().forEach(r => r.remove());
+      (list.length ? list : [""]).forEach((g, i) => {
+        const inp = addGoal(g);
+        if (i === 0) inp.id = $("input", goalTpl).id;   // il primo resta collegato all'etichetta
       });
+    }
+    function save(st){ try { localStorage.setItem(C.key, JSON.stringify(st)); } catch(e){} }
+
+    // le selezioni attive di una scelta: escluse quelle dentro una forma non scelta
+    function activeSelects(opt, cat){
+      return $$(`select[data-sub="${cat}"]`, opt).filter(s => {
+        const f = s.closest(".form-opt");
+        return !f || f.querySelector("input[type=radio]").checked;
+      });
+    }
+
+    function readState(){
+      const st = {v: 2, picks: {}};
+      qq("[data-field]").forEach(el => st[el.dataset.field] = el.value);
+      st.goals = goalRows().map(r => $("input", r).value);
+      META.forEach(m => {
+        if (!m.type) return;
+        const r = q(`input[name="${rn(m.key)}"]:checked`);
+        if (!r) return;
+        const opt = r.closest(".option");
+        const e = {code: r.value, sub: {}, other: {}};
+        const f = $(`input[name="${rn(m.key)}-form"]:checked`, opt);
+        if (f) e.form = f.value;
+        activeSelects(opt, m.key).forEach(s => {
+          const k = s.dataset.key;
+          if (s.value === "__other") {
+            const o = $(`input[data-other="${m.key}"][data-key="${k}"]`, opt);
+            if (o && o.value) e.other[k] = o.value;
+          } else if (s.value) e.sub[k] = s.value;
+        });
+        st.picks[m.key] = e;
+      });
+      return st;
+    }
+
+    function isEmpty(st){
+      return !st || (!(st.name || "").trim() && !goalsOf(st).length && !Object.keys(st.picks || {}).length);
+    }
+
+    function labelOf(cat, e){
+      if (!e) return "";
+      const opt = q(`input[name="${rn(cat)}"][value="${e.code}"]`)?.closest(".option");
+      const subLabel = k => {
+        const s = opt && $(`select[data-sub="${cat}"][data-key="${k}"]`, opt);
+        return s ? (LABELS[`${s.dataset.ns}/${e.sub[k]}`] || e.sub[k]) : e.sub[k];
+      };
+      const extras = Object.keys(e.sub || {}).map(subLabel).concat(Object.values(e.other || {}));
+      if (e.form) {
+        const t = LABELS[`${cat}/${e.code}/${e.form}`] || e.form;
+        return extras.length ? `${t} · ${extras.join(", ")}` : t;
+      }
+      const base = LABELS[`${cat}/${e.code}`] || e.code;
+      const plain = base.replace(/\s*\(.*\)$/, "");
+      return extras.length ? `${plain} (${extras.join(", ")})` : base;
+    }
+
+    function valueOf(m, st){
+      if (m.type) return labelOf(m.key, (st.picks || {})[m.key]);
+      return m.key === "goal" ? goalsOf(st).join("\n") : (st[m.key] || "");
+    }
+
+    // righe della scheda: quelle della creazione, più gli Eroi nella scheda della Squadra
+    function rows(st){
+      const r = META.map(m => ({label: m.label, type: m.type, value: valueOf(m, st)}));
+      if (C.kind === "squad" && all.hero) r.splice(2, 0, {label: UI.squad_heroes, type: "", value: all.hero.heroNames().join(", ")});
+      return r;
+    }
+
+    function renderSheet(st){
+      const dl = q(".sheet-list"); if (!dl) return;
+      dl.innerHTML = "";
+      rows(st).forEach(row => {
+        const dt = document.createElement("dt");
+        dt.textContent = row.label;
+        if (row.type) { const sm = document.createElement("small"); sm.textContent = row.type; dt.append(sm); }
+        const dd = document.createElement("dd");
+        dd.textContent = row.value || UI.to_choose;
+        if (!row.value) dd.className = "empty";
+        dl.append(dt, dd);
+      });
+    }
+
+    function clearForm(){
+      qq(".top-body input[type=radio]").forEach(r => r.checked = false);
+      qq("select[data-sub]").forEach(s => s.value = "");
+      qq("[data-field],[data-other]").forEach(i => i.value = "");
+      setGoals([]);
+    }
+
+    function apply(st){
+      clearForm();
+      if (!st || st.v !== 2) return;
+      qq("[data-field]").forEach(el => { if (st[el.dataset.field]) el.value = st[el.dataset.field]; });
+      setGoals(goalsOf(st));
+      META.forEach(m => {
+        const e = st.picks && st.picks[m.key]; if (!m.type || !e) return;
+        const r = q(`input[name="${rn(m.key)}"][value="${e.code}"]`); if (!r || r.disabled) return;
+        r.checked = true;
+        const opt = r.closest(".option");
+        if (e.form) { const f = $(`input[name="${rn(m.key)}-form"][value="${e.form}"]`, opt); if (f) f.checked = true; }
+        $$(`select[data-sub="${m.key}"]`, opt).forEach(s => {
+          const k = s.dataset.key;
+          if (e.sub && e.sub[k] && [...s.options].some(o => o.value === e.sub[k])) s.value = e.sub[k];
+          else if (e.other && e.other[k]) {
+            s.value = "__other";
+            const o = $(`input[data-other="${m.key}"][data-key="${k}"]`, opt); if (o) o.value = e.other[k];
+          }
+        });
+      });
+    }
+
+    function update(){
+      qq("select[data-sub]").forEach(s => {
+        const o = $(`input[data-other="${s.dataset.sub}"][data-key="${s.dataset.key}"]`, s.closest(".subchoice"));
+        if (o) o.hidden = s.value !== "__other";
+      });
+      const st = readState(); save(st); renderSheet(st);
+      if (C.kind === "hero") { renderSaved(); all.squad && all.squad.refresh(); }
+    }
+
+    // ---------- altri Eroi: salvati nel browser, uno si modifica alla volta (solo per l'Eroe)
+    function loadList(){ try { return JSON.parse(localStorage.getItem(C.list_key)) || []; } catch(e){ return []; } }
+    function saveList(l){ try { localStorage.setItem(C.list_key, JSON.stringify(l)); } catch(e){} }
+    const nameOf = st => (st.name || "").trim() || UI.unnamed_hero;
+    const summary = st => META.filter(m => m.type).slice(0, 3).map(m => valueOf(m, st)).filter(Boolean).join(" · ");
+
+    function heroNames(){
+      const cur = readState();
+      return loadList().map(nameOf).concat(isEmpty(cur) ? [] : [nameOf(cur)]);
+    }
+
+    function renderSaved(){
+      const sec = q(".saved-heroes"); if (!sec) return;
+      const ul = $(".saved-list", sec), list = loadList();
+      ul.innerHTML = "";
+      list.forEach((st, i) => {
+        const li = document.createElement("li");
+        const txt = document.createElement("div");
+        const b = document.createElement("strong"); b.textContent = nameOf(st);
+        const sm = document.createElement("small"); sm.textContent = summary(st);
+        txt.append(b, sm);
+        const open = document.createElement("button"); open.type = "button"; open.textContent = UI.open_hero;
+        open.addEventListener("click", () => {
+          // l'Eroe aperto prende il posto di quello in modifica, che torna nell'elenco
+          const l = loadList(), cur = readState(), pick = l.splice(i, 1)[0];
+          if (!isEmpty(cur)) l.push(cur);
+          saveList(l); apply(pick); update(); msg("");
+        });
+        const del = document.createElement("button"); del.type = "button"; del.className = "ghost"; del.textContent = UI.delete_hero;
+        del.addEventListener("click", () => { const l = loadList(); l.splice(i, 1); saveList(l); update(); });
+        li.append(txt, open, del);
+        ul.append(li);
+      });
+      sec.hidden = !list.length;
+    }
+
+    const msg = t => { const m = q(".sheet-msg"); if (m) m.textContent = t; };
+
+    q(".copy-sheet")?.addEventListener("click", async () => {
+      const txt = rows(readState()).map(r => `${r.label}${r.type ? " (" + r.type + ")" : ""}: ${(r.value || "-").replace(/\n/g, "; ")}`).join("\n");
+      try { await navigator.clipboard.writeText(txt); msg(UI.sheet_copied); }
+      catch(e){ msg(UI.sheet_copy_failed); }
     });
+    goalBox?.addEventListener("click", e => {
+      if (e.target.closest(".goal-add")) { addGoal("").focus(); update(); }
+      const del = e.target.closest(".goal-del");
+      if (del) {
+        const row = del.closest(".goal-row");
+        if (goalRows().length > 1) row.remove(); else $("input", row).value = "";
+        update();
+      }
+    });
+    q(".reset-sheet")?.addEventListener("click", () => { clearForm(); msg(""); update(); });
+    q(".new-hero")?.addEventListener("click", () => {
+      const cur = readState();
+      if (!isEmpty(cur)) { const l = loadList(); l.push(cur); saveList(l); }
+      clearForm(); update(); msg(UI.hero_saved);
+      const first = q("details.sub"); if (first) { first.open = true; first.scrollIntoView({behavior: "smooth"}); }
+    });
+
+    return {kind: C.kind, box, update, heroNames, refresh(){ renderSheet(readState()); },
+            init(){ apply(load()); update(); }};
   }
+
+  CS.forEach(C => { const c = makeCreation(C); if (c) all[C.kind] = c; });
+  const ofBox = el => { const b = el.closest("[data-creation]"); return b && all[CS.find(C => C.id === b.dataset.creation)?.kind]; };
 
   // clic su tutta la scheda dell'opzione per sceglierla, di nuovo per toglierla
   let pressed = null;
   function radioFor(target){
-    if (target.closest("select, textarea, input[type=text], option")) return null;
+    if (target.closest("select, textarea, input[type=text], option, button")) return null;
     const form = target.closest(".form-opt");
     if (form) return form.querySelector("input[type=radio]");
     if (target.closest(".subchoice")) return null;
@@ -181,25 +299,11 @@
     if (!r.checked && !r.name.endsWith("-form")) {
       r.closest(".option").querySelectorAll(".form-opt input[type=radio]").forEach(f => f.checked = false);
     }
-    update();
+    ofBox(r)?.update();
   });
-  document.addEventListener("change", e => { if (e.target.matches("select[data-sub]")) update(); });
-  document.addEventListener("input", e => { if (e.target.matches("[data-field],[data-other]")) update(); });
+  document.addEventListener("change", e => { if (e.target.matches("select[data-sub]")) ofBox(e.target)?.update(); });
+  document.addEventListener("input", e => { if (e.target.matches("[data-field],[data-other],[data-goal]")) ofBox(e.target)?.update(); });
 
-  $("#copy-sheet")?.addEventListener("click", async () => {
-    const st = readState();
-    const txt = META.map(m => `${m.label}${m.type ? " (" + m.type + ")" : ""}: ${valueOf(m, st) || "-"}`).join("\n");
-    const msg = $("#sheet-msg");
-    try { await navigator.clipboard.writeText(txt); msg.textContent = UI.sheet_copied; }
-    catch(e){ msg.textContent = UI.sheet_copy_failed; }
-  });
-  $("#reset-sheet")?.addEventListener("click", () => {
-    $$(".top-body input[type=radio]").forEach(r => r.checked = false);
-    $$("select[data-sub]").forEach(s => s.value = "");
-    $$("[data-field],[data-other]").forEach(i => i.value = "");
-    $("#sheet-msg").textContent = "";
-    update();
-  });
-
-  restore(); update();
+  // prima l'Eroe, così la scheda della Squadra trova già i nomi
+  ["hero", "squad"].forEach(k => all[k] && all[k].init());
 })();

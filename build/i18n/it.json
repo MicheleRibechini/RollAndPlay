@@ -43,11 +43,13 @@
     "only_experience": "solo con l'Esperienza",
     "hero_sheet_title": "La tua scheda",
     "hero_sheet_name": "Nome",
-    "hero_sheet_goal": "Obiettivo",
+    "hero_sheet_goal": "Obiettivi",
     "hero_name": "Nome dell'Eroe",
     "hero_name_placeholder": "Come si chiama?",
-    "hero_goal": "Obiettivo",
+    "hero_goal": "Obiettivi",
     "hero_goal_placeholder": "Cosa vuole cambiare del Mondo?",
+    "goal_add": "Aggiungi un Obiettivo",
+    "goal_remove": "Togli questo Obiettivo",
     "new_hero": "Crea un altro Eroe",
     "hero_saved": "Eroe salvato: ora puoi crearne un altro.",
     "saved_heroes": "Gli altri Eroi",
@@ -56,10 +58,10 @@
     "unnamed_hero": "Eroe senza nome",
     "squad_sheet_title": "La scheda della Squadra",
     "squad_sheet_name": "Nome",
-    "squad_sheet_goal": "Obiettivo comune",
+    "squad_sheet_goal": "Obiettivi comuni",
     "squad_name": "Nome della Squadra",
     "squad_name_placeholder": "Come si chiama il gruppo?",
-    "squad_goal": "Obiettivo comune",
+    "squad_goal": "Obiettivi comuni",
     "squad_goal_placeholder": "Cosa volete cambiare del Mondo, insieme?",
     "squad_heroes": "Eroi"
   },
@@ -122,6 +124,10 @@
     "Ambito": "field",
     "Disciplina": "discipline",
     "Provenienza": "origin",
-    "Bestia": "beast"
+    "Bestia": "beast",
+    "Facciata": "front",
+    "Covo": "hideout",
+    "Risorsa": "asset",
+    "Macchia": "stain"
   }
 }
