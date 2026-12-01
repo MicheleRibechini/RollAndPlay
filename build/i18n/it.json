@@ -108,7 +108,8 @@
     "list_split": ",\\s*|\\s+o\\s+|\\s+e\\s+",
     "beasts": "^Bestie conosciute:\\s*(.+?)\\.?$",
     "nucleus": "Il gioco in una pagina",
-    "squad_section": "Squadra"
+    "squad_section": "Squadra",
+    "read_here": "^Leggi qui\\b"
   },
   "terms": {
     "Natura": "nature",

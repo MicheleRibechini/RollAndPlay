@@ -18,6 +18,7 @@ Lo script riscrive `docs/index.html`, `docs/<setting>/index.html` e `docs/assets
 ## Cosa legge
 
 - `system/RNP-MANUAL.md`: le sezioni `## Introduzione`, `## Come si gioca` e `## Narratore` della home. La sottosezione il cui titolo è `parse.nucleus` nei testi dell'interfaccia ("Il gioco in una pagina") ha la resa a colonne descritta in `RNP-SITE.md`: `####` per le pagine, `#####` per i riquadri.
+- In tutti i MANUAL, fuori dal gioco in una pagina: i titoli `####` diventano titoli interni apribili; un titolo `#####` diventa un titoletto laterale, che vale fino al titolo successivo; il primo paragrafo di una sottosezione `###` che corrisponde a `parse.read_here` ("Leggi qui...") diventa il sottotitolo del titolo.
 - `settings/<nome>/<NOME>-MANUAL.md`: ogni cartella con un MANUAL è un setting e ha una pagina in `docs/<nome>/`.
 - `system/RNP-THEME.md` e i THEME dei setting: solo le tabelle di palette, sotto i titoli `### Tema chiaro` e `### Tema scuro`. Le variabili finiscono in testa a `docs/assets/site.css`.
 

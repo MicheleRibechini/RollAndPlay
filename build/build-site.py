@@ -108,12 +108,15 @@ def parse_items(block_lines):
 
 
 def blocks(lines):
-    """Raggruppa le righe in blocchi: p, h4, ul, ol, table, callout."""
+    """Raggruppa le righe in blocchi: p, h4, h5, ul, ol, table, callout."""
     res, i, L = [], 0, lines
-    starts = r"^(\s*- |\d+\. |\||>|#### )"
+    starts = r"^(\s*- |\d+\. |\||>|#{4,5} )"
     while i < len(L):
         ln = L[i]
         if not ln.strip():
+            i += 1
+        elif ln.startswith("##### "):
+            res.append(("h5", [ln[6:].strip()]))
             i += 1
         elif ln.startswith("#### "):
             res.append(("h4", [ln[5:].strip()]))
@@ -214,12 +217,18 @@ def render_callout(lines, merge=False):
 
 
 def render_blocks(lines, merge=False):
+    return render_blocks_list(blocks(lines), merge)
+
+
+def render_blocks_list(blist, merge=False):
     out = []
-    for kind, bl in blocks(lines):
+    for kind, bl in blist:
         if kind == "p":
             out.append(f"<p>{inline(' '.join(x.strip() for x in bl))}</p>")
         elif kind == "h4":
             out.append(f"<h4>{inline(bl[0])}</h4>")
+        elif kind == "h5":
+            out.append(f"<h5>{inline(bl[0])}</h5>")
         elif kind == "ul":
             out.append(render_list(parse_items(bl)))
         elif kind == "ol":
@@ -230,6 +239,65 @@ def render_blocks(lines, merge=False):
         elif kind == "callout":
             out.append(render_callout(bl, merge))
     return "".join(out)
+
+
+def render_prose(blist):
+    """Blocchi di testo nella colonna, con il titoletto laterale (#####): il titoletto sta
+    nello spazio a sinistra della colonna e una linea accompagna i blocchi che lo seguono,
+    fino al titolo successivo (RNP-SITE, Formato dei MANUAL; RNP-THEME, Impaginazione)."""
+    out, side = [], None
+
+    def close():
+        if side:
+            title, inner = side
+            out.append(f"<div class='side-block'><h5 class='side-h'>{inline(title)}</h5>"
+                       f"<div class='side-body'>{''.join(inner)}</div></div>")
+
+    for kind, bl in blist:
+        if kind == "h5":
+            close()
+            side = (bl[0], [])
+            continue
+        html_ = render_blocks_list([(kind, bl)])
+        (side[1] if side else out).append(html_)
+    close()
+    return f"<div class='prose'>{''.join(out)}</div>" if out else ""
+
+
+def render_body(lines):
+    """Corpo di una sezione o sottosezione: testo nella colonna e titoli interni (####)
+    apribili e chiudibili, aperti all'inizio."""
+    groups, cur = [], {"title": None, "blocks": []}
+    for kind, bl in blocks(lines):
+        if kind == "h4":
+            groups.append(cur)
+            cur = {"title": bl[0], "blocks": []}
+        else:
+            cur["blocks"].append((kind, bl))
+    groups.append(cur)
+    out = []
+    for g in groups:
+        body = render_prose(g["blocks"])
+        if g["title"] is None:
+            out.append(body)
+        else:
+            out.append(f"<details class='h4' open><summary><h4>{inline(g['title'])}</h4></summary>{body}</details>")
+    return "".join(out)
+
+
+def prose(html_):
+    return f"<div class='prose'>{html_}</div>" if html_ else ""
+
+
+def split_lead(lines, pattern):
+    """Riga "Leggi qui se..." in testa a una sottosezione: diventa il sottotitolo del titolo."""
+    i = next((k for k, ln in enumerate(lines) if ln.strip()), None)
+    if i is None or not pattern or not re.match(pattern, lines[i].strip()):
+        return None, lines
+    j = i
+    while j < len(lines) and lines[j].strip():
+        j += 1
+    return " ".join(x.strip() for x in lines[i:j]), lines[:i] + lines[j:]
 
 
 def render_nucleus(lines):
@@ -682,17 +750,25 @@ class Site:
         desc = inline(" ".join(x.strip() for x in para)) if para else None
         return page, name, desc
 
-    def manual_block(self, ui, lines, subs, placeholder_text, nucleus_title=None):
+    @staticmethod
+    def sub_summary(title, lead, tag="h3"):
+        """Titolo di una sottosezione apribile, con l'eventuale riga "Leggi qui" come sottotitolo."""
+        lead_html = f"<p class='sub-lead'>{inline(lead)}</p>" if lead else ""
+        return (f"<summary><div class='sub-titles'><{tag} class='sub-h'>{sub_title(title)}</{tag}>{lead_html}</div>"
+                f"</summary>")
+
+    def manual_block(self, ui, lines, subs, placeholder_text, nucleus_title=None, lead_re=None):
         """Corpo di una sezione ## di RNP-MANUAL in home: sottosezioni ### apribili, aperte all'inizio.
         La sottosezione del gioco in una pagina ha una resa sua (render_nucleus)."""
         if is_empty(lines) and not subs:
-            return self.placeholder(ui, placeholder_text)
-        out = render_blocks(lines)
+            return prose(self.placeholder(ui, placeholder_text))
+        out = render_body(lines)
         for sub in subs:
             special = nucleus_title and sub["title"] == nucleus_title
-            body = render_nucleus(sub["lines"]) if special else render_blocks(sub["lines"])
-            out += (f"<details class='sub{' sub-nucleus' if special else ''}' id='{slug(sub['title'])}' open><summary><h3 class='sub-h'>{sub_title(sub['title'])}</h3>"
-                    f"</summary><div class='sub-body'>{body}</div></details>")
+            lead, sub_lines = (None, sub["lines"]) if special else split_lead(sub["lines"], lead_re)
+            body = render_nucleus(sub_lines) if special else render_body(sub_lines)
+            out += (f"<details class='sub{' sub-nucleus' if special else ''}' id='{slug(sub['title'])}' open>"
+                    f"{self.sub_summary(sub['title'], lead)}<div class='sub-body'>{body}</div></details>")
         return out
 
     # ---------- home
@@ -715,7 +791,7 @@ class Site:
         def block(key):
             sec = found[key]
             return self.manual_block(ui, sec["intro"] if sec else [], sec["subs"] if sec else [], ph[key],
-                                     L["parse"].get("nucleus"))
+                                     L["parse"].get("nucleus"), L["parse"].get("read_here"))
 
         rendered = [self.card_html(L, c, root) + (c,) for c in self.cards]
         cards = [html for html, _, _ in rendered]
@@ -736,7 +812,7 @@ class Site:
             status = f" <span class='tag'>{esc(c['status'])}</span>" if c.get("status") else ""
             contacts.append(f"<li>{label}{' ' + value if value else ''}{status}</li>")
         contacts_html = self.placeholder(ui, ph["contacts"]) if any(c.get("placeholder") for c in self.config["contacts"]) else ""
-        contacts_html += f"<ul class='contacts'>{''.join(contacts)}</ul>"
+        contacts_html = prose(contacts_html + f"<ul class='contacts'>{''.join(contacts)}</ul>")
 
         parts = [("intro", ui["nav_intro"], block("intro")),
                  ("settings", ui["nav_settings"], f"<p class='sec-lead'>{esc(ui['settings_lead'])}</p>{carousel}"),
@@ -774,18 +850,19 @@ class Site:
                 elif kind == "squad":
                     # titolo già nel MANUAL, lista non ancora scritta: segnaposto dedicato
                     sec = dict(sec, placeholder=ph["squad_section"])
-            body = render_blocks(sec["intro"])
+            body = render_body(sec["intro"])
             for sub in sec["subs"]:
-                inner = creation.step(sub) if creation else render_blocks(sub["lines"])
-                out_sub = (f"<details class='sub' id='{slug(sub['title'])}'><summary><span class='sub-h'>"
-                           f"{sub_title(sub['title'])}</span></summary><div class='sub-body'>{inner}</div></details>")
+                lead, sub_lines = split_lead(sub["lines"], L["parse"].get("read_here"))
+                inner = prose(creation.step(dict(sub, lines=sub_lines))) if creation else render_body(sub_lines)
+                out_sub = (f"<details class='sub' id='{slug(sub['title'])}'>{self.sub_summary(sub['title'], lead, 'span')}"
+                           f"<div class='sub-body'>{inner}</div></details>")
                 body += out_sub
             if creation:
-                body += creation.sheet()
+                body += prose(creation.sheet())
             elif sec.get("placeholder"):
-                body += self.placeholder(ui, sec["placeholder"])
+                body += prose(self.placeholder(ui, sec["placeholder"]))
             if not body:
-                body = self.placeholder(ui, ph["setting_section"])
+                body = prose(self.placeholder(ui, ph["setting_section"]))
             attr = f" data-creation='{creation.cid}'" if creation else ""
             out.append(f"<details class='top' name='sezioni' id='{slug(sec['title'])}'{attr}>"
                        f"<summary><span class='num'>{roman(i)}</span><span class='top-h'>{inline(sec['title'])}</span>"
@@ -798,9 +875,11 @@ class Site:
         img, _ = self.published_image(L, card)
         hero = f"{root}assets/img/{img['file']}" if img else None
         header = self.masthead(name, ui["setting_subtitle"], ui["brand"], hero) + note
-        main = (f"<div class='lead'>{lead}</div>" if lead else "") + "\n".join(out) + self.credits(L, [(name, card)])
-        topbar = (f"<div class='links'><a href='{root}'>{esc(ui['back_home'])}</a>"
-                  f"<a class='rules' href='{root}#play'>{esc(ui['rules_link'])}</a></div>")
+        main = (f"<div class='lead prose'>{lead}</div>" if lead else "") + "\n".join(out) + self.credits(L, [(name, card)])
+        # barra in alto: ritorno alla home, i capitoli della pagina, il link fisso alle regole (RNP-SITE)
+        chapters = "".join(f"<a href='#{slug(sec['title'])}'>{inline(sec['title'])}</a>" for sec in sections)
+        topbar = (f"<div class='links'><a class='home' href='{root}' title='{esc(ui['back_home'])}'>{esc(ui['brand'])}</a>"
+                  f"{chapters}<a class='rules' href='{root}#play'>{esc(ui['rules_link'])}</a></div>")
         data = None
         if creations:
             keys = ["to_choose", "sheet_copied", "sheet_copy_failed", "open_hero", "delete_hero",
