@@ -13,7 +13,7 @@ python build/build-site.py --vault "C:\Users\miche\Documents\RedEnso\Roll&Play"
 - `--bump`: alza di 1 la seconda cifra del numero di versione in `site.json` (0.10, 0.11...). Si usa solo per la build da pubblicare; il footer mostra "Versione X.Y" e il momento della build, `YYMMDD-HHMMSS` (RNP-PROTOCOL, Versioning).
 - `--manual SETTING=FILE`: usa `FILE` al posto del MANUAL di quel setting. Serve per il materiale di prova, e la pagina lo dichiara con un avviso.
 
-Lo script riscrive `docs/index.html`, `docs/<setting>/index.html` e `docs/assets/`, immagini dei setting comprese. Non cancella niente: un setting tolto dal vault va eliminato a mano da `docs/`.
+Lo script scrive `docs/index.html`, `docs/<setting>/index.html` e `docs/assets/`, immagini dei setting comprese, ma solo i file il cui contenuto cambia: gli altri li segnala come `invariato`. Le pagine HTML cambiano sempre, perché portano il momento della build. Non cancella niente: un setting tolto dal vault va eliminato a mano da `docs/`.
 
 ## Cosa legge
 
@@ -22,7 +22,6 @@ Lo script riscrive `docs/index.html`, `docs/<setting>/index.html` e `docs/assets
 - **Marcatori** (RNP-SITE, Formato dei MANUAL):
   - `> [!lead]` come primo blocco di una sottosezione `###` ne diventa il sottotitolo. Altrove resta una riga d'invito nel testo.
   - `%%rnp: compendio%%` sotto un titolo `###` dà alla sottosezione la resa a colonne del gioco in una pagina: `####` per le pagine, `#####` per i riquadri. Non vale nelle sezioni di creazione. Le direttive note stanno in `DIRECTIVES`, nello script; una sconosciuta dà un avviso.
-  - *Compatibilità, spenta:* se in `i18n` si rimettono `parse.read_here` (una frase, per esempio `^Leggi qui\\b`) e `parse.nucleus` (un titolo), la build riconosce di nuovo il sottotitolo dalla frase e il compendio dal titolo, con un avviso. Dalla build 0.26 i MANUAL usano i marcatori e le due chiavi non ci sono.
 - **Wikilink:** `[[MANUAL#Titolo|testo]]` diventa un link alla pagina e all'ancora del titolo (`##`, `###` o `####`); `[[#Titolo]]` resta nella pagina; con più titoli (`[[F#A#B]]`) conta l'ultimo. Senza alias il testo è il titolo, o il nome della pagina. Un link a un documento che non è un MANUAL resta testo, un titolo non trovato porta alla pagina: in entrambi i casi la build avvisa. Gli embed `![[...]]` si tolgono. In una tabella la barra dell'alias si scrive `\|`.
 - `settings/<nome>/<NOME>-MANUAL.md`: ogni cartella con un MANUAL è un setting e ha una pagina in `docs/<nome>/`.
 - `system/RNP-THEME.md` e i THEME dei setting: solo le tabelle di palette, sotto i titoli `### Tema chiaro` e `### Tema scuro`. Le variabili finiscono in testa a `docs/assets/site.css`.

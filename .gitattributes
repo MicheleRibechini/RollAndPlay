@@ -1,0 +1,7 @@
+# Righe chiuse alla Linux (LF) nel repo e sul PC, come le scrive la build
+* text=auto eol=lf
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.webp binary
+*.pdf binary

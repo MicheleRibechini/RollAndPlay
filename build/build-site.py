@@ -369,26 +369,18 @@ def prose(html_):
     return f"<div class='prose'>{html_}</div>" if html_ else ""
 
 
-def split_lead(lines, pattern=None):
+def split_lead(lines):
     """Sottotitolo di una sottosezione: il callout > [!lead] in testa (RNP-SITE, Formato dei MANUAL).
-    Per compatibilità vale ancora il primo paragrafo che comincia con la frase parse.read_here
-    ("Leggi qui"). Restituisce (sottotitolo, righe restanti, True se trovato con la vecchia frase)."""
+    Restituisce (sottotitolo, righe restanti)."""
     i = next((k for k, ln in enumerate(lines) if ln.strip()), None)
-    if i is None:
-        return None, lines, False
-    if re.match(r"^>\s*\[!lead\]", lines[i], re.I):
-        j = i
-        while j < len(lines) and lines[j].startswith(">"):
-            j += 1
-        content = [re.sub(r"^>\s?", "", x) for x in lines[i:j]]
-        content[0] = re.sub(r"^\[!lead\][+-]?\s*", "", content[0], flags=re.I)
-        return " ".join(x.strip() for x in content if x.strip()), lines[:i] + lines[j:], False
-    if not pattern or not re.match(pattern, lines[i].strip()):
-        return None, lines, False
+    if i is None or not re.match(r"^>\s*\[!lead\]", lines[i], re.I):
+        return None, lines
     j = i
-    while j < len(lines) and lines[j].strip():
+    while j < len(lines) and lines[j].startswith(">"):
         j += 1
-    return " ".join(x.strip() for x in lines[i:j]), lines[:i] + lines[j:], True
+    content = [re.sub(r"^>\s?", "", x) for x in lines[i:j]]
+    content[0] = re.sub(r"^\[!lead\][+-]?\s*", "", content[0], flags=re.I)
+    return " ".join(x.strip() for x in content if x.strip()), lines[:i] + lines[j:]
 
 
 def render_nucleus(lines):
@@ -843,52 +835,39 @@ class Site:
 
     @staticmethod
     def sub_summary(title, lead, tag="h3"):
-        """Titolo di una sottosezione apribile, con l'eventuale riga "Leggi qui" come sottotitolo."""
+        """Titolo di una sottosezione apribile, con l'eventuale sottotitolo (callout > [!lead])."""
         lead_html = f"<p class='sub-lead'>{inline(lead)}</p>" if lead else ""
         return (f"<summary><div class='sub-titles'><{tag} class='sub-h'>{sub_title(title)}</{tag}>{lead_html}</div>"
                 f"</summary>")
 
-    def is_compendio(self, sub, nucleus_title=None):
-        """Resa a compendio di una sottosezione: la direttiva %%rnp: compendio%% sotto il titolo.
-        Per compatibilità vale ancora il titolo parse.nucleus ("Il gioco in una pagina")."""
-        if "compendio" in sub.get("directives", []):
-            return True
-        if nucleus_title and sub["title"] == nucleus_title:
-            warn(f"{CTX['page']}: '{sub['title']}' riconosciuto dal titolo: per la resa a compendio "
-                 f"aggiungere %%rnp: compendio%% sotto il titolo.")
-            return True
-        return False
+    def sub_html(self, sub, open_=False, tag="h3", creation=None):
+        """Una sottosezione ### apribile, in home e nelle pagine dei setting: (identificativo, html).
+        Sottotitolo dal callout > [!lead]; resa a compendio con la direttiva %%rnp: compendio%%,
+        come il gioco in una pagina (render_nucleus), tranne che in una creazione."""
+        sid = sub.get("id") or anchor_id(sub["title"])
+        special = "compendio" in sub.get("directives", [])
+        if special and creation:
+            warn(f"{CTX['page']}: %%rnp: compendio%% ignorato in una creazione ('{sub['title']}').")
+            special = False
+        lead, lines = split_lead(sub["lines"])
+        if creation:
+            inner = prose(creation.step(dict(sub, lines=lines)))
+        else:
+            inner = render_nucleus(lines) if special else render_body(lines)
+        return sid, (f"<details class='sub{' sub-nucleus' if special else ''}' id='{sid}'{' open' if open_ else ''}>"
+                     f"{self.sub_summary(sub['title'], lead, tag)}<div class='sub-body'>{inner}</div></details>")
 
-    def lead_of(self, sub, lead_re, legacy):
-        """Sottotitolo di una sottosezione; conta quelli trovati con la vecchia frase."""
-        lead, lines, old = split_lead(sub["lines"], lead_re)
-        if old:
-            legacy.append(sub["title"])
-        return lead, lines
-
-    @staticmethod
-    def warn_legacy_leads(legacy):
-        if legacy:
-            warn(f"{CTX['page']}: {len(legacy)} sottotitoli riconosciuti dalla frase \"Leggi qui\" "
-                 f"(prima: '{legacy[0]}'): passare al callout > [!lead].")
-
-    def manual_block(self, ui, lines, subs, placeholder_text, nucleus_title=None, lead_re=None, menu=None):
+    def manual_block(self, ui, lines, subs, placeholder_text, menu=None):
         """Corpo di una sezione ## di RNP-MANUAL in home: sottosezioni ### apribili, aperte all'inizio.
-        Una sottosezione a compendio, come il gioco in una pagina, ha una resa sua (render_nucleus).
         In menu finiscono le coppie (identificativo, titolo) delle sottosezioni, per la barra in alto."""
         if is_empty(lines) and not subs:
             return prose(self.placeholder(ui, placeholder_text))
-        out, legacy = render_body(lines), []
+        out = render_body(lines)
         for sub in subs:
-            sid = sub.get("id") or anchor_id(sub["title"])
-            special = self.is_compendio(sub, nucleus_title)
-            lead, sub_lines = self.lead_of(sub, None if special else lead_re, legacy)
-            body = render_nucleus(sub_lines) if special else render_body(sub_lines)
-            out += (f"<details class='sub{' sub-nucleus' if special else ''}' id='{sid}' open>"
-                    f"{self.sub_summary(sub['title'], lead)}<div class='sub-body'>{body}</div></details>")
+            sid, sub_out = self.sub_html(sub, open_=True)
+            out += sub_out
             if menu is not None:
                 menu.append((sid, sub["title"]))
-        self.warn_legacy_leads(legacy)
         return out
 
     # ---------- home
@@ -944,8 +923,7 @@ class Site:
         def block(key):
             sec = found[key]
             menus[key] = []
-            return self.manual_block(ui, sec["intro"] if sec else [], sec["subs"] if sec else [], ph[key],
-                                     L["parse"].get("nucleus"), L["parse"].get("read_here"), menus[key])
+            return self.manual_block(ui, sec["intro"] if sec else [], sec["subs"] if sec else [], ph[key], menus[key])
 
         rendered = [self.card_html(L, c, root) + (c,) for c in self.cards]
         cards = [html for html, _, _ in rendered]
@@ -1000,7 +978,7 @@ class Site:
         root = self.prefix(L["lang"], 1)
         page, name, _ = self.setting_info(L, s)
         sections = page["sections"] or [{"title": t, "intro": [], "subs": []} for t in L["placeholder_sections"]]
-        creations, lists, out, nav, legacy = [], {}, [], [], []
+        creations, lists, out, nav = [], {}, [], []
         squad_re = re.compile(L["parse"]["squad_section"])
         # capitoli e sottosezioni prima dei titoli interni: i loro indirizzi restano stabili
         sec_ids = [anchor_id(sec["title"]) for sec in sections]
@@ -1023,19 +1001,8 @@ class Site:
                 warn(f"{s['code']}: %%rnp: compendio%% vale sotto un titolo ###, non sotto '{sec['title']}'.")
             body, menu = render_body(sec["intro"]), []
             for sub in sec["subs"]:
-                sid = sub["id"]
-                special = self.is_compendio(sub)
-                if special and creation:
-                    warn(f"{s['code']}: %%rnp: compendio%% ignorato in una creazione ('{sub['title']}').")
-                    special = False
-                lead, sub_lines = self.lead_of(sub, None if special else L["parse"].get("read_here"), legacy)
-                if creation:
-                    inner = prose(creation.step(dict(sub, lines=sub_lines)))
-                else:
-                    inner = render_nucleus(sub_lines) if special else render_body(sub_lines)
-                body += (f"<details class='sub{' sub-nucleus' if special else ''}' id='{sid}'>"
-                         f"{self.sub_summary(sub['title'], lead, 'span')}"
-                         f"<div class='sub-body'>{inner}</div></details>")
+                sid, sub_out = self.sub_html(sub, tag="span", creation=creation)
+                body += sub_out
                 menu.append((sid, sub["title"]))
             if creation:
                 body += prose(creation.sheet())
@@ -1048,7 +1015,6 @@ class Site:
                        f"<summary><span class='num'>{roman(i)}</span><span class='top-h'>{inline(sec['title'])}</span>"
                        f"</summary><div class='top-body'>{body}</div></details>")
             nav.append((sec_id, inline(sec["title"]), menu))
-        self.warn_legacy_leads(legacy)
 
         lead = render_blocks(page["intro"])
         note = (f"<p class='test-note'><span class='tag'>{esc(ui['test_label'])}</span> {esc(ui['test_note'])}</p>"
@@ -1075,10 +1041,16 @@ class Site:
 
     # ---------- scrittura
 
-    def write(self, rel, text):
+    def write(self, rel, data):
+        """Scrive un file di docs/ solo se il contenuto cambia: righe LF, come nel repo (.gitattributes)."""
+        if isinstance(data, str):
+            data = data.encode("utf8")
         path = self.out / rel
+        if path.exists() and path.read_bytes() == data:
+            print("invariato", rel)
+            return
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf8", newline="\n")
+        path.write_bytes(data)
         print("scritto", rel)
 
     def start_page(self, name, root):
@@ -1111,10 +1083,7 @@ class Site:
             # si copia solo un'immagine pubblicabile: un file in docs/ è già online
             if any(self.published_image(L, card)[0] for L in langs):
                 f = card["image"]["file"]
-                dst = self.out / "assets" / "img" / f
-                dst.parent.mkdir(parents=True, exist_ok=True)
-                dst.write_bytes((HERE / "assets" / "img" / f).read_bytes())
-                print("scritto", f"assets/img/{f}")
+                self.write(f"assets/img/{f}", (HERE / "assets" / "img" / f).read_bytes())
         for L in langs:
             base = "" if L["lang"] == self.config["default_language"] else f"{L['lang']}/"
             # prima passata, muta: raccoglie le ancore di ogni pagina; la seconda scrive il sito
