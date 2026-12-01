@@ -5,6 +5,7 @@ Legge i MANUAL e i THEME dal vault e genera tutto il sito in docs/.
 Uso e opzioni: vedi build/README.md.
 """
 import argparse
+import base64
 import datetime
 import html
 import json
@@ -44,23 +45,86 @@ def read_text(path):
     return Path(path).read_text(encoding="utf8").replace("\r\n", "\n")
 
 
+WARNED = set()
+
+
 def warn(msg):
-    print("ATTENZIONE:", msg, file=sys.stderr)
+    """Avviso su stderr, una volta sola per testo; muto nella prima passata."""
+    if not CTX["quiet"] and msg not in WARNED:
+        WARNED.add(msg)
+        print("ATTENZIONE:", msg, file=sys.stderr)
+
+
+# Stato della pagina in costruzione. La build gira in due passate per lingua: la prima, muta,
+# raccoglie le ancore di ogni pagina; la seconda scrive il sito e risolve i wikilink con quelle.
+CTX = {
+    "quiet": False,
+    "ids": set(),      # identificativi già usati nella pagina
+    "anchors": {},     # slug del titolo -> identificativo (prima occorrenza)
+    "page": None,      # nome del MANUAL della pagina, per esempio RNP-MANUAL
+    "root": "",        # percorso relativo verso la radice di docs/
+    "index": {},       # MANUAL -> {"path", "name", "anchors"}
+}
+
+
+def anchor_id(title, base=None):
+    """Identificativo univoco nella pagina per un titolo; con base, un identificativo fisso (#play)."""
+    s = base or slug(title) or "sezione"
+    uid, n = s, 2
+    while uid in CTX["ids"]:
+        uid, n = f"{s}-{n}", n + 1
+    CTX["ids"].add(uid)
+    CTX["anchors"].setdefault(slug(title), uid)
+    return uid
 
 
 # =====================================================================
 # Markdown (sottoinsieme usato nei MANUAL)
 # =====================================================================
 
+DIRECTIVE = "\x00rnp:"          # riga speciale lasciata da un commento %%rnp: nome%%
+DIRECTIVES = {"compendio"}      # direttive di resa note (RNP-SITE, Formato dei MANUAL)
+
+
 def clean_markdown(text):
-    """Toglie frontmatter e commenti %%...%%."""
+    """Toglie frontmatter e commenti %%...%%. Un commento direttiva (%%rnp: compendio%%) resta
+    come riga speciale, che parse_page assegna al titolo sotto cui sta."""
     text = re.sub(r"^---\n.*?\n---\n", "", text, flags=re.S)
+    text = re.sub(r"%%\s*rnp:\s*([\w-]+)\s*%%", lambda m: f"\n{DIRECTIVE}{m.group(1).lower()}\n", text)
     text = re.sub(r"%%.*?%%", "", text, flags=re.S)
     return text
 
 
+def wikilink(m):
+    """[[MANUAL#Titolo|testo]] diventa un link del sito. Valgono solo i MANUAL; un link a un
+    documento di lavoro resta testo, con un avviso (RNP-PROTOCOL, Sintassi dei MANUAL)."""
+    raw = html.unescape(m.group(1))
+    target, _, alias = raw.partition("|")
+    file_, _, heading = target.partition("#")
+    file_ = Path(file_.strip()).stem if file_.strip() else CTX["page"]
+    heading = heading.split("#")[-1].strip()          # [[F#A#B]]: conta l'ultimo titolo
+    if heading.startswith("^"):                       # rimando a un blocco: si va alla pagina
+        heading = ""
+    entry = CTX["index"].get(file_)
+    text = alias.strip() or heading or (entry["name"] if entry else file_)
+    if not entry:
+        if CTX["index"]:
+            warn(f"{CTX['page']}: wikilink a '{file_}', che non è un MANUAL pubblicato: resta testo.")
+        return esc(text)
+    href = "" if file_ == CTX["page"] else CTX["root"] + entry["path"]
+    if heading:
+        aid = entry["anchors"].get(slug(heading))
+        if aid:
+            href += f"#{aid}"
+        else:
+            warn(f"{CTX['page']}: wikilink a '{file_}#{heading}', titolo non trovato: porta alla pagina.")
+    return f"<a href='{esc(href or '#')}'>{esc(text)}</a>"
+
+
 def inline(s):
+    s = re.sub(r"!\[\[[^\[\]]*\]\]", "", s)           # niente embed nei MANUAL
     s = esc(s)
+    s = re.sub(r"\[\[([^\[\]]+?)\]\]", wikilink, s)
     s = re.sub(r"`([^`]+)`", r"<code>\1</code>", s)
     s = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", r'<a href="\2">\1</a>', s)
     s = re.sub(r"\*\*\*(.+?)\*\*\*", r"<strong><em>\1</em></strong>", s)
@@ -73,7 +137,15 @@ def parse_page(text):
     """Divide un MANUAL in titolo (#), apertura, sezioni (##) e sottosezioni (###)."""
     page = {"title": "", "intro": [], "sections": []}
     for ln in clean_markdown(text).split("\n"):
-        if ln.startswith("# "):
+        if ln.startswith(DIRECTIVE):
+            # direttiva di resa: vale per il titolo sotto cui sta
+            name = ln[len(DIRECTIVE):].strip()
+            if name not in DIRECTIVES:
+                warn(f"direttiva sconosciuta '%%rnp: {name}%%', ignorata.")
+            secs = page["sections"]
+            tgt = (secs[-1]["subs"][-1] if secs[-1]["subs"] else secs[-1]) if secs else page
+            tgt.setdefault("directives", []).append(name)
+        elif ln.startswith("# "):
             page["title"] = ln[2:].strip()
         elif ln.startswith("## "):
             page["sections"].append({"title": ln[3:].strip(), "intro": [], "subs": []})
@@ -167,7 +239,9 @@ def render_list(items, ordered=False):
 
 
 def table_rows(rows_raw):
-    rows = [[c.strip() for c in r.strip().strip("|").split("|")] for r in rows_raw]
+    # una barra scritta \| (per esempio nell'alias di un wikilink) non divide le celle
+    rows = [[c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", r.strip().strip("|"))]
+            for r in rows_raw]
     return [r for r in rows if not all(re.fullmatch(r":?-+:?", c) for c in r)]
 
 
@@ -204,11 +278,15 @@ def sub_title(title):
 def render_callout(lines, merge=False):
     content = [re.sub(r"^>\s?", "", x) for x in lines]
     kind, title = "note", ""
-    m = re.match(r"\[!(\w+)\]\s*(.*)", content[0])
+    m = re.match(r"\[!(\w+)\][+-]?\s*(.*)", content[0])
     if m:
         kind, title = m.group(1).lower(), m.group(2)
         content = content[1:]
     head = f"<div class='callout-title'>{inline(title)}</div>" if title else ""
+    if kind == "lead":
+        # sottotitolo fuori dalla testa di una sottosezione: resta una riga d'invito nel testo
+        text = " ".join(x.strip() for x in [title] + content if x.strip())
+        return f"<p class='sub-lead lead-inline'>{inline(text)}</p>"
     if kind == "scroll":
         # esempi di gioco: ogni battuta e ogni azione va su una riga sua, come in Obsidian
         body = "".join(f"<p>{inline(x.strip())}</p>" for x in content if x.strip())
@@ -282,7 +360,8 @@ def render_body(lines):
         if g["title"] is None:
             out.append(body)
         else:
-            out.append(f"<details class='h4' open><summary><h4>{inline(g['title'])}</h4></summary>{body}</details>")
+            out.append(f"<details class='h4' id='{anchor_id(g['title'])}' open><summary><h4>{inline(g['title'])}</h4>"
+                       f"</summary>{body}</details>")
     return "".join(out)
 
 
@@ -290,15 +369,26 @@ def prose(html_):
     return f"<div class='prose'>{html_}</div>" if html_ else ""
 
 
-def split_lead(lines, pattern):
-    """Riga "Leggi qui se..." in testa a una sottosezione: diventa il sottotitolo del titolo."""
+def split_lead(lines, pattern=None):
+    """Sottotitolo di una sottosezione: il callout > [!lead] in testa (RNP-SITE, Formato dei MANUAL).
+    Per compatibilità vale ancora il primo paragrafo che comincia con la frase parse.read_here
+    ("Leggi qui"). Restituisce (sottotitolo, righe restanti, True se trovato con la vecchia frase)."""
     i = next((k for k, ln in enumerate(lines) if ln.strip()), None)
-    if i is None or not pattern or not re.match(pattern, lines[i].strip()):
-        return None, lines
+    if i is None:
+        return None, lines, False
+    if re.match(r"^>\s*\[!lead\]", lines[i], re.I):
+        j = i
+        while j < len(lines) and lines[j].startswith(">"):
+            j += 1
+        content = [re.sub(r"^>\s?", "", x) for x in lines[i:j]]
+        content[0] = re.sub(r"^\[!lead\][+-]?\s*", "", content[0], flags=re.I)
+        return " ".join(x.strip() for x in content if x.strip()), lines[:i] + lines[j:], False
+    if not pattern or not re.match(pattern, lines[i].strip()):
+        return None, lines, False
     j = i
     while j < len(lines) and lines[j].strip():
         j += 1
-    return " ".join(x.strip() for x in lines[i:j]), lines[:i] + lines[j:]
+    return " ".join(x.strip() for x in lines[i:j]), lines[:i] + lines[j:], True
 
 
 def render_nucleus(lines):
@@ -327,7 +417,7 @@ def render_nucleus(lines):
             wide = any(kind == "table" and len(table_rows(bl)[0]) > 4 for kind, bl in blocks(b["lines"]))
             head = f"<h5 class='nb-h'>{inline(b['title'])}</h5>" if b["title"] else ""
             boxes.append(f"<section class='nb{' nb-wide' if wide else ''}'>{head}{render_blocks(b['lines'], merge=True)}</section>")
-        out.append(f"<article class='np'><header class='np-h'><span class='num'>{roman(n)}</span>"
+        out.append(f"<article class='np' id='{anchor_id(pg['title'])}'><header class='np-h'><span class='num'>{roman(n)}</span>"
                    f"<span class='np-title'>{inline(pg['title'])}</span></header>"
                    f"<div class='np-body'>{''.join(boxes)}</div></article>")
     return f"<div class='nucleus'>{''.join(out)}</div>"
@@ -758,21 +848,81 @@ class Site:
         return (f"<summary><div class='sub-titles'><{tag} class='sub-h'>{sub_title(title)}</{tag}>{lead_html}</div>"
                 f"</summary>")
 
-    def manual_block(self, ui, lines, subs, placeholder_text, nucleus_title=None, lead_re=None):
+    def is_compendio(self, sub, nucleus_title=None):
+        """Resa a compendio di una sottosezione: la direttiva %%rnp: compendio%% sotto il titolo.
+        Per compatibilità vale ancora il titolo parse.nucleus ("Il gioco in una pagina")."""
+        if "compendio" in sub.get("directives", []):
+            return True
+        if nucleus_title and sub["title"] == nucleus_title:
+            warn(f"{CTX['page']}: '{sub['title']}' riconosciuto dal titolo: per la resa a compendio "
+                 f"aggiungere %%rnp: compendio%% sotto il titolo.")
+            return True
+        return False
+
+    def lead_of(self, sub, lead_re, legacy):
+        """Sottotitolo di una sottosezione; conta quelli trovati con la vecchia frase."""
+        lead, lines, old = split_lead(sub["lines"], lead_re)
+        if old:
+            legacy.append(sub["title"])
+        return lead, lines
+
+    @staticmethod
+    def warn_legacy_leads(legacy):
+        if legacy:
+            warn(f"{CTX['page']}: {len(legacy)} sottotitoli riconosciuti dalla frase \"Leggi qui\" "
+                 f"(prima: '{legacy[0]}'): passare al callout > [!lead].")
+
+    def manual_block(self, ui, lines, subs, placeholder_text, nucleus_title=None, lead_re=None, menu=None):
         """Corpo di una sezione ## di RNP-MANUAL in home: sottosezioni ### apribili, aperte all'inizio.
-        La sottosezione del gioco in una pagina ha una resa sua (render_nucleus)."""
+        Una sottosezione a compendio, come il gioco in una pagina, ha una resa sua (render_nucleus).
+        In menu finiscono le coppie (identificativo, titolo) delle sottosezioni, per la barra in alto."""
         if is_empty(lines) and not subs:
             return prose(self.placeholder(ui, placeholder_text))
-        out = render_body(lines)
+        out, legacy = render_body(lines), []
         for sub in subs:
-            special = nucleus_title and sub["title"] == nucleus_title
-            lead, sub_lines = (None, sub["lines"]) if special else split_lead(sub["lines"], lead_re)
+            sid = sub.get("id") or anchor_id(sub["title"])
+            special = self.is_compendio(sub, nucleus_title)
+            lead, sub_lines = self.lead_of(sub, None if special else lead_re, legacy)
             body = render_nucleus(sub_lines) if special else render_body(sub_lines)
-            out += (f"<details class='sub{' sub-nucleus' if special else ''}' id='{slug(sub['title'])}' open>"
+            out += (f"<details class='sub{' sub-nucleus' if special else ''}' id='{sid}' open>"
                     f"{self.sub_summary(sub['title'], lead)}<div class='sub-body'>{body}</div></details>")
+            if menu is not None:
+                menu.append((sid, sub["title"]))
+        self.warn_legacy_leads(legacy)
         return out
 
     # ---------- home
+
+    def nav_item(self, ui, href, label_html, menu, cls=""):
+        """Voce della barra in alto. Se il capitolo ha sottosezioni, una freccia apre il menu a
+        tendina con le sottosezioni ###, solo il primo livello (RNP-SITE, Funzioni del viewer).
+        Su schermo largo il menu si apre anche al passaggio del mouse (site.js)."""
+        c = f" class='{cls}'" if cls else ""
+        link = f"<a{c} href='{href}'>{label_html}</a>"
+        if not menu:
+            return link
+        items = "".join(f"<a href='#{sid}'>{sub_title(t)}</a>" for sid, t in menu)
+        label = re.sub(r"<[^>]+>", "", label_html)
+        return (f"<div class='nav-item'>{link}<button type='button' class='nav-caret' aria-expanded='false'"
+                f" aria-label='{esc(ui['nav_submenu'].format(label=html.unescape(label)))}'></button>"
+                f"<div class='nav-menu' hidden>{items}</div></div>")
+
+    def contact_html(self, c, ui):
+        """Un contatto della home. Un indirizzo mailto non compare intero nell'HTML: lo compone
+        site.js al caricamento, così i bot più semplici non lo raccolgono (RNP-SITE, Home)."""
+        label = f"<span class='contact-label'>{esc(c['label'])}</span>"
+        url = c.get("url", "")
+        if url.startswith("mailto:"):
+            addr = url[len("mailto:"):]
+            code = base64.b64encode(addr[::-1].encode("utf8")).decode("ascii")
+            value = (f"<a class='js-mail' data-m='{code}' href='#contacts'>"
+                     f"{esc(ui['email_hidden'])}</a>")
+        elif url:
+            value = f"<a href='{esc(url)}'>{esc(c.get('text', c['label']))}</a>"
+        else:
+            value = esc(c.get("text", ""))
+        status = f" <span class='tag'>{esc(c['status'])}</span>" if c.get("status") else ""
+        return f"<li>{label}{' ' + value if value else ''}{status}</li>"
 
     def home(self, L):
         """Home a scorrimento: introduzione, setting, come si gioca, Narratore, contatti."""
@@ -789,10 +939,13 @@ class Site:
             if t not in L["manual_sections"].values():
                 warn(f"RNP-MANUAL: sezione '{sec['title']}' non prevista in home, ignorata.")
 
+        menus = {}
+
         def block(key):
             sec = found[key]
+            menus[key] = []
             return self.manual_block(ui, sec["intro"] if sec else [], sec["subs"] if sec else [], ph[key],
-                                     L["parse"].get("nucleus"), L["parse"].get("read_here"))
+                                     L["parse"].get("nucleus"), L["parse"].get("read_here"), menus[key])
 
         rendered = [self.card_html(L, c, root) + (c,) for c in self.cards]
         cards = [html for html, _, _ in rendered]
@@ -803,18 +956,19 @@ class Site:
                     f"<button type='button' class='carousel-btn next' aria-label='{esc(ui['carousel_next'])}'>&#8250;</button>"
                     f"</div></div>")
 
-        contacts = []
-        for c in self.config["contacts"]:
-            label = f"<span class='contact-label'>{esc(c['label'])}</span>"
-            if c.get("url"):
-                value = f"<a href='{esc(c['url'])}'>{esc(c.get('text', c['label']))}</a>"
-            else:
-                value = esc(c.get("text", ""))
-            status = f" <span class='tag'>{esc(c['status'])}</span>" if c.get("status") else ""
-            contacts.append(f"<li>{label}{' ' + value if value else ''}{status}</li>")
+        contacts = [self.contact_html(c, ui) for c in self.config["contacts"]]
         contacts_html = self.placeholder(ui, ph["contacts"]) if any(c.get("placeholder") for c in self.config["contacts"]) else ""
         contacts_html = prose(contacts_html + f"<ul class='contacts'>{''.join(contacts)}</ul>")
 
+        # gli identificativi fissi delle sezioni si prenotano prima, poi le sottosezioni
+        keys = ["intro", "settings", "play", "narrator", "contacts"]
+        for k in keys:
+            sec = found.get(k)
+            anchor_id(sec["title"] if sec else k, base=k)
+        # le sottosezioni prima dei titoli interni: i loro indirizzi non cambiano se un #### ha lo stesso titolo
+        for sec in found.values():
+            for sub in (sec["subs"] if sec else []):
+                sub["id"] = anchor_id(sub["title"])
         parts = [("intro", ui["nav_intro"], block("intro")),
                  ("settings", ui["nav_settings"], f"<p class='sec-lead'>{esc(ui['settings_lead'])}</p>{carousel}"),
                  ("play", ui["nav_play"], block("play")),
@@ -824,7 +978,8 @@ class Site:
         main = "".join(f"<details class='home-sec' id='{k}' open><summary><h2 class='sec-h'><span class='num'>{roman(i)}</span>"
                        f"<span>{esc(t)}</span></h2></summary><div class='home-body'>{body}</div></details>"
                        for i, (k, t, body) in enumerate(parts, 1))
-        topbar = "<div class='links'>" + "".join(f"<a href='#{k}'>{esc(t)}</a>" for k, t, _ in parts) + "</div>"
+        topbar = ("<div class='links'>"
+                  + "".join(self.nav_item(ui, f"#{k}", esc(t), menus.get(k)) for k, t, _ in parts) + "</div>")
         main += self.credits(L, [(name, c) for _, name, c in rendered])
         header = self.masthead(ui["home_title"], ui["home_subtitle"])
         return self.shell(L, root, ui["home_title"], topbar, header, main)
@@ -837,9 +992,14 @@ class Site:
         root = self.prefix(L["lang"], 1)
         page, name, _ = self.setting_info(L, s)
         sections = page["sections"] or [{"title": t, "intro": [], "subs": []} for t in L["placeholder_sections"]]
-        creations, lists, out = [], {}, []
+        creations, lists, out, nav, legacy = [], {}, [], [], []
         squad_re = re.compile(L["parse"]["squad_section"])
-        for i, sec in enumerate(sections, 1):
+        # capitoli e sottosezioni prima dei titoli interni: i loro indirizzi restano stabili
+        sec_ids = [anchor_id(sec["title"]) for sec in sections]
+        for sec in sections:
+            for sub in sec["subs"]:
+                sub["id"] = anchor_id(sub["title"])
+        for i, (sec, sec_id) in enumerate(zip(sections, sec_ids), 1):
             creation = None
             if sec["title"].startswith(L["parse"]["creation_prefix"]):
                 kind = "squad" if squad_re.search(sec["title"]) else "hero"
@@ -851,13 +1011,24 @@ class Site:
                 elif kind == "squad":
                     # titolo già nel MANUAL, lista non ancora scritta: segnaposto dedicato
                     sec = dict(sec, placeholder=ph["squad_section"])
-            body = render_body(sec["intro"])
+            if "compendio" in sec.get("directives", []):
+                warn(f"{s['code']}: %%rnp: compendio%% vale sotto un titolo ###, non sotto '{sec['title']}'.")
+            body, menu = render_body(sec["intro"]), []
             for sub in sec["subs"]:
-                lead, sub_lines = split_lead(sub["lines"], L["parse"].get("read_here"))
-                inner = prose(creation.step(dict(sub, lines=sub_lines))) if creation else render_body(sub_lines)
-                out_sub = (f"<details class='sub' id='{slug(sub['title'])}'>{self.sub_summary(sub['title'], lead, 'span')}"
-                           f"<div class='sub-body'>{inner}</div></details>")
-                body += out_sub
+                sid = sub["id"]
+                special = self.is_compendio(sub)
+                if special and creation:
+                    warn(f"{s['code']}: %%rnp: compendio%% ignorato in una creazione ('{sub['title']}').")
+                    special = False
+                lead, sub_lines = self.lead_of(sub, None if special else L["parse"].get("read_here"), legacy)
+                if creation:
+                    inner = prose(creation.step(dict(sub, lines=sub_lines)))
+                else:
+                    inner = render_nucleus(sub_lines) if special else render_body(sub_lines)
+                body += (f"<details class='sub{' sub-nucleus' if special else ''}' id='{sid}'>"
+                         f"{self.sub_summary(sub['title'], lead, 'span')}"
+                         f"<div class='sub-body'>{inner}</div></details>")
+                menu.append((sid, sub["title"]))
             if creation:
                 body += prose(creation.sheet())
             elif sec.get("placeholder"):
@@ -865,9 +1036,11 @@ class Site:
             if not body:
                 body = prose(self.placeholder(ui, ph["setting_section"]))
             attr = f" data-creation='{creation.cid}'" if creation else ""
-            out.append(f"<details class='top' name='sezioni' id='{slug(sec['title'])}'{attr}>"
+            out.append(f"<details class='top' name='sezioni' id='{sec_id}'{attr}>"
                        f"<summary><span class='num'>{roman(i)}</span><span class='top-h'>{inline(sec['title'])}</span>"
                        f"</summary><div class='top-body'>{body}</div></details>")
+            nav.append((sec_id, inline(sec["title"]), menu))
+        self.warn_legacy_leads(legacy)
 
         lead = render_blocks(page["intro"])
         note = (f"<p class='test-note'><span class='tag'>{esc(ui['test_label'])}</span> {esc(ui['test_note'])}</p>"
@@ -877,10 +1050,10 @@ class Site:
         hero = f"{root}assets/img/{img['file']}" if img else None
         header = self.masthead(name, ui["setting_subtitle"], ui["brand"], hero) + note
         main = (f"<div class='lead prose'>{lead}</div>" if lead else "") + "\n".join(out) + self.credits(L, [(name, card)])
-        # barra in alto: ritorno alla home, i capitoli della pagina, il link fisso alle regole (RNP-SITE)
-        chapters = "".join(f"<a href='#{slug(sec['title'])}'>{inline(sec['title'])}</a>" for sec in sections)
+        # barra in alto: ritorno alla home, poi i capitoli della pagina con le loro sottosezioni (RNP-SITE)
+        chapters = "".join(self.nav_item(ui, f"#{sid}", label, menu) for sid, label, menu in nav)
         topbar = (f"<div class='links'><a class='home' href='{root}' title='{esc(ui['back_home'])}'>{esc(ui['brand'])}</a>"
-                  f"{chapters}<a class='rules' href='{root}#play'>{esc(ui['rules_link'])}</a></div>")
+                  f"{chapters}</div>")
         data = None
         if creations:
             keys = ["to_choose", "sheet_copied", "sheet_copy_failed", "open_hero", "delete_hero",
@@ -900,6 +1073,27 @@ class Site:
         path.write_text(text, encoding="utf8", newline="\n")
         print("scritto", rel)
 
+    def start_page(self, name, root):
+        """Nuova pagina: identificativi azzerati, wikilink risolti rispetto a questo MANUAL."""
+        CTX.update(ids=set(), anchors={}, page=name, root=root)
+
+    def end_page(self, name, path, title):
+        """Ancore della pagina appena costruita, per i wikilink della passata successiva."""
+        self.next_index[name] = {"path": path, "name": title, "anchors": dict(CTX["anchors"])}
+
+    def render_language(self, L, base):
+        """Tutte le pagine di una lingua: {percorso: html}."""
+        pages, root = {}, self.prefix(L["lang"], 0)
+        self.start_page("RNP-MANUAL", root)
+        pages[f"{base}index.html"] = self.home(L)
+        self.end_page("RNP-MANUAL", "", L["ui"]["home_title"])
+        for s in self.settings:
+            name = f"{s['dir'].name.upper()}-MANUAL"
+            self.start_page(name, self.prefix(L["lang"], 1))
+            pages[f"{base}{s['code']}/index.html"] = self.setting_page(L, s)
+            self.end_page(name, f"{s['code']}/", parse_page(read_text(s["manual"]))["title"] or s["code"])
+        return pages
+
     def build(self):
         self.write("assets/site.css", palette_css(self.palette) + "\n" + self.css)
         self.write("assets/site.js", self.js)
@@ -913,12 +1107,15 @@ class Site:
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 dst.write_bytes((HERE / "assets" / "img" / f).read_bytes())
                 print("scritto", f"assets/img/{f}")
-        for lc in self.config["languages"]:
-            L = self.lang(lc)
-            base = "" if lc == self.config["default_language"] else f"{lc}/"
-            self.write(f"{base}index.html", self.home(L))
-            for s in self.settings:
-                self.write(f"{base}{s['code']}/index.html", self.setting_page(L, s))
+        for L in langs:
+            base = "" if L["lang"] == self.config["default_language"] else f"{L['lang']}/"
+            # prima passata, muta: raccoglie le ancore di ogni pagina; la seconda scrive il sito
+            self.next_index = {}
+            CTX.update(quiet=True, index={})
+            self.render_language(L, base)
+            CTX.update(quiet=False, index=self.next_index)
+            for rel, text in self.render_language(L, base).items():
+                self.write(rel, text)
 
 
 def main():

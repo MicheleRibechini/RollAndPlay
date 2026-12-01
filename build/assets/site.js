@@ -37,6 +37,64 @@
   }));
   openHash();
 
+  // ---------- menu a tendina della barra in alto: sottosezioni di un capitolo
+  // La freccia apre e chiude il menu; su schermo largo con il mouse si apre anche al passaggio.
+  // Il menu è fisso sotto la barra, così la fila di link che scorre in orizzontale non lo taglia.
+  const hoverDevice = () => matchMedia("(hover: hover) and (pointer: fine)").matches;
+  let openItem = null, closeTimer = null;
+  function placeMenu(item){
+    const menu = $(".nav-menu", item), bar = item.closest(".topbar").getBoundingClientRect();
+    menu.hidden = false;
+    menu.style.top = bar.bottom + "px";
+    const left = item.getBoundingClientRect().left;
+    menu.style.left = Math.max(8, Math.min(left, innerWidth - menu.offsetWidth - 8)) + "px";
+  }
+  function openMenu(item){
+    clearTimeout(closeTimer);
+    if (openItem && openItem !== item) closeMenu(openItem);
+    placeMenu(item);
+    item.classList.add("is-open");
+    $(".nav-caret", item).setAttribute("aria-expanded", "true");
+    openItem = item;
+  }
+  function closeMenu(item = openItem){
+    if (!item) return;
+    $(".nav-menu", item).hidden = true;
+    item.classList.remove("is-open");
+    $(".nav-caret", item).setAttribute("aria-expanded", "false");
+    if (openItem === item) openItem = null;
+  }
+  $$(".nav-item").forEach(item => {
+    $(".nav-caret", item).addEventListener("click", e => {
+      e.stopPropagation();
+      openItem === item ? closeMenu(item) : openMenu(item);
+    });
+    item.addEventListener("pointerenter", e => { if (e.pointerType === "mouse" && hoverDevice()) openMenu(item); });
+    item.addEventListener("pointerleave", e => {
+      if (e.pointerType !== "mouse" || !hoverDevice()) return;
+      clearTimeout(closeTimer);
+      closeTimer = setTimeout(() => closeMenu(item), 220);
+    });
+    item.addEventListener("focusout", e => { if (e.relatedTarget && !item.contains(e.relatedTarget)) closeMenu(item); });
+    $(".nav-menu", item).addEventListener("click", e => { if (e.target.closest("a")) closeMenu(item); });
+  });
+  document.addEventListener("click", e => { if (openItem && !openItem.contains(e.target)) closeMenu(); });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && openItem) { const c = $(".nav-caret", openItem); closeMenu(); c.focus(); }
+  });
+  addEventListener("resize", () => closeMenu());
+  $$(".topbar .links").forEach(l => l.addEventListener("scroll", () => closeMenu(), {passive: true}));
+
+  // ---------- email dei contatti: l'indirizzo arriva codificato e si compone qui
+  $$(".js-mail").forEach(a => {
+    try {
+      const bytes = Uint8Array.from(atob(a.dataset.m), c => c.charCodeAt(0));
+      const addr = Array.from(new TextDecoder().decode(bytes)).reverse().join("");
+      a.href = "mailto:" + addr;
+      a.textContent = addr;
+    } catch(e){}
+  });
+
   // ---------- carosello dei setting: frecce attive solo se c'è da scorrere
   $$(".carousel").forEach(c => {
     const track = $(".carousel-track", c), prev = $(".prev", c), next = $(".next", c);

@@ -29,15 +29,30 @@ li::marker{color:var(--accent)}
 /* ---------- barra in alto */
 .topbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:4px;padding:8px 12px;
   background:var(--paper);border-bottom:1px solid var(--line)}
-.topbar .links{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none}
+.topbar .links{display:flex;align-items:center;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none}
 .topbar .links::-webkit-scrollbar{display:none}
 .topbar a{flex:none;padding:6px 10px;color:var(--ink-soft);text-decoration:none;
   font:600 .78rem/1 "Nunito Sans",sans-serif;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
 .topbar a:hover{color:var(--accent)}
-.topbar a.rules{color:var(--accent)}
 /* pagina del setting: ritorno alla home prima dei capitoli */
 .topbar a.home{color:var(--ink);padding-right:12px;margin-right:4px;border-right:1px solid var(--line)}
 .topbar a.home::before{content:"\2039";margin-right:.45em;font-size:1.1em;color:var(--accent)}
+/* menu a tendina: la freccia accanto al capitolo apre le sottosezioni (RNP-SITE) */
+.nav-item{flex:none;display:flex;align-items:center}
+.nav-item>a{padding-right:3px}
+.nav-caret{flex:none;width:22px;height:26px;margin-right:4px;padding:0;display:grid;place-items:center;border:0;border-radius:3px;
+  background:transparent;color:var(--accent);cursor:pointer}
+.nav-caret::before{content:"";width:.36rem;height:.36rem;border-right:2px solid currentColor;border-bottom:2px solid currentColor;
+  transform:translateY(-.1rem) rotate(45deg);transition:transform .2s}
+.nav-item.is-open .nav-caret::before{transform:translateY(.12rem) rotate(-135deg)}
+.nav-menu{position:fixed;z-index:20;min-width:220px;max-width:min(360px,calc(100vw - 16px));max-height:calc(100vh - 90px);overflow-y:auto;
+  padding:6px;background:var(--paper);border:1px solid var(--line);border-top:2px solid var(--accent);border-radius:0 0 4px 4px;
+  box-shadow:0 14px 30px -12px rgba(0,0,0,.35)}
+.nav-menu[hidden]{display:none}
+.topbar .nav-menu a{display:block;padding:8px 10px;border-radius:3px;color:var(--ink);
+  font:600 .9rem/1.3 "Nunito Sans",sans-serif;letter-spacing:0;text-transform:none;white-space:normal}
+.topbar .nav-menu a:hover{color:var(--accent)}
+.nav-menu .sub-num{margin-right:.5em}
 .theme-toggle{flex:none;margin-left:auto;width:36px;height:36px;padding:0;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;
   background:var(--card);color:var(--accent);font-size:1.15rem;line-height:1;cursor:pointer}
 .theme-toggle:hover{border-color:var(--accent)}
@@ -71,6 +86,8 @@ details.sub>summary h3.sub-h{margin:0}
 .sub-titles>.sub-h{display:block}
 /* riga "Leggi qui se..." in testa a una sottosezione: sottotitolo del titolo, come la riga d'invito delle sezioni */
 .sub-lead{margin:.2em 0 0;font:italic 500 1.14rem/1.35 "Cormorant Garamond",serif;color:var(--ink-soft)}
+/* > [!lead] fuori dalla testa di una sottosezione: resta una riga d'invito nel testo */
+.lead-inline{margin:.8em 0}
 .num{font:700 .95rem/1 "Cormorant Garamond",serif;color:var(--accent);min-width:2.2em;letter-spacing:.08em}
 
 /* ---------- carosello dei setting: a tutta larghezza, la prima scheda allineata alla colonna */
@@ -224,6 +241,22 @@ select,input[type=text],textarea{font:inherit;color:var(--ink);background:var(--
 .saved-list strong{display:block;font:700 1.02rem/1.3 "Cormorant Garamond",serif}
 .saved-list small{display:block;font-size:.82rem;color:color-mix(in srgb,var(--sheet-text) 70%,transparent)}
 .sheet .saved-list button{padding:7px 11px;font-size:.85rem}
+
+/* ---------- alone al passaggio del mouse su pulsanti e titoli apribili (RNP-THEME):
+   lo sfondo va verso il colore del testo, quindi si scurisce nel tema chiaro e si schiarisce nello scuro.
+   Solo con un mouse, perché su telefono l'effetto resterebbe acceso dopo il tocco. */
+:root{--halo:color-mix(in srgb,var(--ink) 7%,transparent);--halo-strong:color-mix(in srgb,var(--ink) 12%,transparent)}
+details>summary,.topbar a,.nav-caret,.theme-toggle,.carousel-btn,.goal-add,.goal-del,.sheet button{
+  transition:background-color .15s,box-shadow .15s,border-color .15s,color .15s}
+@media (hover:hover) and (pointer:fine){
+  details>summary:hover{background:var(--halo);box-shadow:0 0 0 6px var(--halo);border-radius:4px}
+  .topbar a:hover,.nav-caret:hover{background:var(--halo);border-radius:3px}
+  .topbar .nav-menu a:hover{background:var(--halo)}
+  .theme-toggle:hover,.carousel-btn:hover:not(:disabled){background:color-mix(in srgb,var(--ink) 10%,var(--card));box-shadow:0 0 0 4px var(--halo)}
+  .goal-add:hover,.goal-del:hover{background:var(--halo)}
+  .sheet button:hover{box-shadow:0 0 0 4px color-mix(in srgb,var(--sheet-text) 16%,transparent)}
+  .sheet button.ghost:hover{background:color-mix(in srgb,var(--sheet-text) 10%,transparent)}
+}
 
 /* ---------- piè di pagina */
 footer{text-align:center;color:var(--ink-soft);font:italic 500 1rem "Cormorant Garamond",serif;margin-top:40px}

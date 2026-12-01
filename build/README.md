@@ -17,8 +17,13 @@ Lo script riscrive `docs/index.html`, `docs/<setting>/index.html` e `docs/assets
 
 ## Cosa legge
 
-- `system/RNP-MANUAL.md`: le sezioni `## Introduzione`, `## Come si gioca` e `## Narratore` della home. La sottosezione il cui titolo è `parse.nucleus` nei testi dell'interfaccia ("Il gioco in una pagina") ha la resa a colonne descritta in `RNP-SITE.md`: `####` per le pagine, `#####` per i riquadri.
-- In tutti i MANUAL, fuori dal gioco in una pagina: i titoli `####` diventano titoli interni apribili; un titolo `#####` diventa un titoletto laterale, che vale fino al titolo successivo; il primo paragrafo di una sottosezione `###` che corrisponde a `parse.read_here` ("Leggi qui...") diventa il sottotitolo del titolo.
+- `system/RNP-MANUAL.md`: le sezioni `## Introduzione`, `## Come si gioca` e `## Narratore` della home.
+- In tutti i MANUAL: i titoli `####` diventano titoli interni apribili; un titolo `#####` diventa un titoletto laterale, che vale fino al titolo successivo.
+- **Marcatori** (RNP-SITE, Formato dei MANUAL):
+  - `> [!lead]` come primo blocco di una sottosezione `###` ne diventa il sottotitolo. Altrove resta una riga d'invito nel testo.
+  - `%%rnp: compendio%%` sotto un titolo `###` dà alla sottosezione la resa a colonne del gioco in una pagina: `####` per le pagine, `#####` per i riquadri. Non vale nelle sezioni di creazione. Le direttive note stanno in `DIRECTIVES`, nello script; una sconosciuta dà un avviso.
+  - *Compatibilità:* finché i MANUAL non usano i marcatori, valgono ancora la frase `parse.read_here` ("Leggi qui") all'inizio della sottosezione e il titolo `parse.nucleus` ("Il gioco in una pagina"), con un avviso a ogni build. Quando gli avvisi spariscono, le due chiavi si possono togliere da `i18n`.
+- **Wikilink:** `[[MANUAL#Titolo|testo]]` diventa un link alla pagina e all'ancora del titolo (`##`, `###` o `####`); `[[#Titolo]]` resta nella pagina; con più titoli (`[[F#A#B]]`) conta l'ultimo. Senza alias il testo è il titolo, o il nome della pagina. Un link a un documento che non è un MANUAL resta testo, un titolo non trovato porta alla pagina: in entrambi i casi la build avvisa. Gli embed `![[...]]` si tolgono. In una tabella la barra dell'alias si scrive `\|`.
 - `settings/<nome>/<NOME>-MANUAL.md`: ogni cartella con un MANUAL è un setting e ha una pagina in `docs/<nome>/`.
 - `system/RNP-THEME.md` e i THEME dei setting: solo le tabelle di palette, sotto i titoli `### Tema chiaro` e `### Tema scuro`. Le variabili finiscono in testa a `docs/assets/site.css`.
 
@@ -63,6 +68,16 @@ Le schede del vecchio sito (`drustvar-scheda-v1`) non si recuperano.
 ## Più creazioni nella stessa pagina
 
 Ogni sezione `##` del MANUAL che inizia con `parse.creation_prefix` ("Creazione") è una creazione. Se il titolo contiene `parse.squad_section` ("Squadra") è quella della Squadra, altrimenti quella dell'Eroe; una sola per tipo. Nell'HTML la sezione porta `data-creation="hero"` o `"squad"`, e i nomi dei gruppi di scelte hanno lo stesso prefisso (`hero-nature`, `squad-...`), così le due creazioni non si disturbano. Le liste delle categorie sono condivise: un Tratto della Squadra con un parametro `(Classe)` usa la lista delle Classi dell'Eroe. Se la sezione della Squadra c'è ma non ha passi, la build mette il segnaposto `placeholders.squad_section`.
+
+## Ancore e menu
+
+Ogni titolo ha un identificativo ricavato dal testo (`4. La Sorte` diventa `#4-la-sorte`). Capitoli e sottosezioni lo prendono per primi, così il loro indirizzo non cambia se un titolo interno ha lo stesso testo; un doppione prende un numero (`#mannari-2`). Le sezioni della home hanno identificativi fissi (`#intro`, `#play`...). La build gira due volte per lingua: la prima, senza scrivere niente, raccoglie le ancore che la seconda usa per i wikilink.
+
+Nella barra in alto, un capitolo con sottosezioni ha accanto una freccia che apre il menu a tendina con le sottosezioni `###`. Su schermo largo con il mouse il menu si apre anche al passaggio.
+
+## Contatti
+
+Un contatto con `url` che comincia con `mailto:` non compare intero nell'HTML: la build lo scrive codificato e `site.js` lo compone al caricamento. Senza JavaScript si vede il testo `ui.email_hidden`.
 
 ## Controllo in locale
 
