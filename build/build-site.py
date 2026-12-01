@@ -893,15 +893,15 @@ class Site:
 
     # ---------- home
 
-    def nav_item(self, ui, href, label_html, menu, cls=""):
+    def nav_item(self, ui, href, label_html, menu, cls="", items=None):
         """Voce della barra in alto. Se il capitolo ha sottosezioni, una freccia apre il menu a
         tendina con le sottosezioni ###, solo il primo livello (RNP-SITE, Funzioni del viewer).
         Su schermo largo il menu si apre anche al passaggio del mouse (site.js)."""
         c = f" class='{cls}'" if cls else ""
         link = f"<a{c} href='{href}'>{label_html}</a>"
-        if not menu:
+        if not menu and not items:
             return link
-        items = "".join(f"<a href='#{sid}'>{sub_title(t)}</a>" for sid, t in menu)
+        items = items or "".join(f"<a href='#{sid}'>{sub_title(t)}</a>" for sid, t in menu)
         label = re.sub(r"<[^>]+>", "", label_html)
         return (f"<div class='nav-item'>{link}<button type='button' class='nav-caret' aria-expanded='false'"
                 f" aria-label='{esc(ui['nav_submenu'].format(label=html.unescape(label)))}'></button>"
@@ -978,8 +978,16 @@ class Site:
         main = "".join(f"<details class='home-sec' id='{k}' open><summary><h2 class='sec-h'><span class='num'>{roman(i)}</span>"
                        f"<span>{esc(t)}</span></h2></summary><div class='home-body'>{body}</div></details>"
                        for i, (k, t, body) in enumerate(parts, 1))
+        # menu delle Ambientazioni: i setting pubblicati aprono la loro pagina, quelli in arrivo
+        # si vedono ma non si aprono, come nel carosello (RNP-SITE, Home)
+        setting_items = "".join(
+            f"<a href='{root}{c['code']}/'>{esc(name)}</a>" if c["setting"] else
+            f"<span class='nav-soon' aria-disabled='true'>{esc(name)} <span class='tag'>{esc(ui['coming_soon'])}</span></span>"
+            for _, name, c in rendered)
         topbar = ("<div class='links'>"
-                  + "".join(self.nav_item(ui, f"#{k}", esc(t), menus.get(k)) for k, t, _ in parts) + "</div>")
+                  + "".join(self.nav_item(ui, f"#{k}", esc(t), menus.get(k),
+                                          items=setting_items if k == "settings" else None)
+                            for k, t, _ in parts) + "</div>")
         main += self.credits(L, [(name, c) for _, name, c in rendered])
         header = self.masthead(ui["home_title"], ui["home_subtitle"])
         return self.shell(L, root, ui["home_title"], topbar, header, main)

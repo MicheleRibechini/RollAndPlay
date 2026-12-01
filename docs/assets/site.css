@@ -242,21 +242,27 @@ select,input[type=text],textarea{font:inherit;color:var(--ink);background:var(--
 .saved-list small{display:block;font-size:.82rem;color:color-mix(in srgb,var(--sheet-text) 70%,transparent)}
 .sheet .saved-list button{padding:7px 11px;font-size:.85rem}
 
-/* ---------- alone al passaggio del mouse su pulsanti e titoli apribili (RNP-THEME):
-   lo sfondo va verso il colore del testo, quindi si scurisce nel tema chiaro e si schiarisce nello scuro.
-   Solo con un mouse, perché su telefono l'effetto resterebbe acceso dopo il tocco. */
-:root{--halo:color-mix(in srgb,var(--ink) 7%,transparent);--halo-strong:color-mix(in srgb,var(--ink) 12%,transparent)}
+/* ---------- passaggio del mouse su pulsanti e titoli apribili (RNP-THEME): il testo si accende.
+   Tema scuro: un bagliore del colore del testo stesso. Tema chiaro: un'ombra morbida sotto il testo.
+   Niente fondo che si accende. Solo con un mouse, perché su telefono resterebbe acceso dopo il tocco. */
+:root{--lift:0 0 .55em color-mix(in srgb,currentColor 55%,transparent),0 0 .15em color-mix(in srgb,currentColor 35%,transparent);
+  --lift-mark:drop-shadow(0 0 3px color-mix(in srgb,var(--accent) 70%,transparent))}
+:root:not([data-theme="dark"]){--lift:0 1px 2px color-mix(in srgb,var(--ink) 28%,transparent),0 2px 8px color-mix(in srgb,var(--ink) 18%,transparent);
+  --lift-mark:drop-shadow(0 1px 1.5px color-mix(in srgb,var(--ink) 35%,transparent))}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --lift:0 0 .55em color-mix(in srgb,currentColor 55%,transparent),0 0 .15em color-mix(in srgb,currentColor 35%,transparent);
+  --lift-mark:drop-shadow(0 0 3px color-mix(in srgb,var(--accent) 70%,transparent))}}
 details>summary,.topbar a,.nav-caret,.theme-toggle,.carousel-btn,.goal-add,.goal-del,.sheet button{
-  transition:background-color .15s,box-shadow .15s,border-color .15s,color .15s}
+  transition:text-shadow .2s,filter .2s,color .15s,border-color .15s}
+details>summary::after,.home-sec>summary .sec-h::after,.nav-caret::before{transition:transform .2s,filter .2s}
 @media (hover:hover) and (pointer:fine){
-  details>summary:hover{background:var(--halo);box-shadow:0 0 0 6px var(--halo);border-radius:4px}
-  .topbar a:hover,.nav-caret:hover{background:var(--halo);border-radius:3px}
-  .topbar .nav-menu a:hover{background:var(--halo)}
-  .theme-toggle:hover,.carousel-btn:hover:not(:disabled){background:color-mix(in srgb,var(--ink) 10%,var(--card));box-shadow:0 0 0 4px var(--halo)}
-  .goal-add:hover,.goal-del:hover{background:var(--halo)}
-  .sheet button:hover{box-shadow:0 0 0 4px color-mix(in srgb,var(--sheet-text) 16%,transparent)}
-  .sheet button.ghost:hover{background:color-mix(in srgb,var(--sheet-text) 10%,transparent)}
+  details>summary:hover,.topbar a:hover,.goal-add:hover,.goal-del:hover,.sheet button:hover{text-shadow:var(--lift)}
+  details>summary:hover::after,.home-sec>summary:hover .sec-h::after,.nav-caret:hover::before,.nav-item.is-open .nav-caret::before{filter:var(--lift-mark)}
+  .theme-toggle:hover svg,.carousel-btn:hover:not(:disabled){filter:var(--lift-mark)}
 }
+/* menu delle Ambientazioni: un setting in arrivo si vede ma non si apre */
+.nav-soon{display:flex;align-items:center;gap:8px;padding:8px 10px;color:var(--ink-soft);opacity:.75;cursor:not-allowed;
+  font:600 .9rem/1.3 "Nunito Sans",sans-serif}
 
 /* ---------- piè di pagina */
 footer{text-align:center;color:var(--ink-soft);font:italic 500 1rem "Cormorant Garamond",serif;margin-top:40px}
