@@ -115,3 +115,50 @@
 }
 .sandbox .sb-lead{color:var(--ink-soft);font-size:.95rem}
 .sandbox p{margin:0}
+/* schede: Un Turno, Una Prova */
+.sandbox .tabs{display:flex;gap:4px;margin:0 0 14px;border-bottom:1px solid var(--line)}
+.sandbox .tabs .tab{border:1px solid transparent;border-bottom:none;border-radius:8px 8px 0 0;background:transparent;color:var(--ink-soft);
+  font-size:.95rem;padding:7px 16px;margin-bottom:-1px}
+.sandbox .tabs .tab.on{border-color:var(--line);background:var(--card);color:var(--ink);font-weight:700;border-bottom:1px solid var(--card)}
+/* carta Prova: come la carta Eroe, con la cornice blu */
+.sandbox .prova-card::before{border-color:#4f5d6c}
+.sandbox .prova-card .hero-name{color:#3a4552 !important}
+.sandbox .die.fixed{cursor:default}
+/* tiro alla fune e Narratore, sotto il tavolo, a tutta larghezza */
+.sandbox .prova-track{flex-basis:100%;max-width:620px;margin:6px auto 0}
+.sandbox .prova-track[hidden],.sandbox .prova-card[hidden]{display:none}
+.sandbox .tug-ends{display:flex;justify-content:space-between;font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;font-weight:700}
+.sandbox .tug-ends .neg{color:var(--infausta)}
+.sandbox .tug-ends .pos{color:var(--fausta)}
+:root[data-theme="dark"] .sandbox .tug-ends .neg{color:#9fb0c2}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sandbox .tug-ends .neg{color:#9fb0c2}}
+.sandbox .tug svg{display:block;width:100%;height:auto}
+.sandbox .tug .side-neg{fill:var(--infausta);opacity:.10}
+.sandbox .tug .side-pos{fill:var(--fausta);opacity:.10}
+.sandbox .tug .mid{stroke:var(--ink-soft);stroke-width:1;stroke-dasharray:3 3;opacity:.6}
+.sandbox .tug .tick{stroke:var(--ink-soft);stroke-width:1.2;opacity:.7}
+.sandbox .tug .num{font-size:16px;fill:var(--ink-soft);font-family:"Nunito Sans",system-ui,sans-serif}
+.sandbox .tug .num.on{fill:var(--accent);font-weight:800;font-size:20px}
+.sandbox .tug .rope{transition:transform .7s cubic-bezier(.45,-0.25,.3,1.35)}
+.sandbox .tug .knot{fill:var(--fausta);stroke:#7a1d10;stroke-width:1}
+.sandbox .tug .flag{fill:var(--fausta);opacity:.85}
+.sandbox .tug.ended .num.on{animation:tugend 1.2s ease-in-out 2}
+@keyframes tugend{50%{opacity:.25}}
+@media (prefers-reduced-motion: reduce){.sandbox .tug .rope{transition:none}}
+.sandbox .narrator{margin:12px 0 0;padding:10px 14px;border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 6%,transparent);border-radius:0 8px 8px 0}
+.sandbox .narrator .who{display:block;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:2px}
+.sandbox .narrator .line{font-family:"Cormorant Garamond",Georgia,serif;font-size:1.15rem;line-height:1.35}
+.sandbox .narrator .evt{font-style:italic;margin-top:4px}
+.sandbox .narrator .evt:empty,.sandbox .narrator .evt-note:empty{display:none}
+.sandbox .narrator .evt-note{font-size:.78rem;color:var(--ink-soft);margin-top:3px}
+.sandbox .narrator.pop{animation:narpop .4s ease-out}
+@keyframes narpop{from{opacity:.2;transform:translateY(4px)}}
+@media (max-width:620px){
+/* nella Prova le due carte stanno affiancate, i dadi del tiro sotto */
+.sandbox .table.with-prova .roll{order:3;flex-basis:100%;padding-top:6px}
+.sandbox .table.with-prova .prova-track{order:4}
+.sandbox .prova-card .hero-name{font-size:.9rem;letter-spacing:.03em}
+.sandbox .tug .num{font-size:26px}
+.sandbox .tug .num.on{font-size:30px}
+.sandbox .table.with-prova{align-items:flex-start}
+}

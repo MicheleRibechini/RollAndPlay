@@ -67,7 +67,7 @@
     "squad_heroes": "Eroi",
     "nav_try": "Prova",
     "try_title": "Prova un Turno",
-    "try_subtitle": "Il Turno di Roll&Play, da provare con un tiro, sei Tarocchi e un Eroe",
+    "try_subtitle": "Il Turno di Roll&Play, da provare con un tiro, sei Tarocchi e un Eroe: un Turno alla volta, o una Prova intera",
     "try_cta": "Prova un Turno: tira, ritira con i Tarocchi, sposta i gradi con il Kharma.",
     "try_noscript": "La prova del Turno ha bisogno di JavaScript."
   },
@@ -269,6 +269,63 @@
         "Trauma",
         "non ci riuscirò"
       ]
+    },
+    "tabs": {
+      "turno": "Un Turno",
+      "prova": "Una Prova"
+    },
+    "prova": {
+      "note": "Una Prova è un conflitto troppo grande per un solo tiro. Parte da 2: ogni successo la porta su di 1, ogni fallimento giù di 1. A 6 l'Eroe la vince, a 1 la perde. Ogni tiro si gioca come in Un Turno, e Tarocchi e grado dell'Eroe restano da un tiro all'altro: spenderli subito o tenerli per dopo è la tua scelta. Il Falò lo chiama il Narratore: l'Eroe riposa, la Prova resta dov'è. Il dado della Prova non si tocca.",
+      "name": "La parete",
+      "sub": "Prova · il suo grado",
+      "help": "Sale di 1 con un successo, scende di 1 con un fallimento",
+      "die_aria": "Dado della Prova: {g}",
+      "who": "Narratore",
+      "tug_neg": "1 · il Mondo",
+      "tug_pos": "gli Eroi · 6",
+      "tug_aria": "La Prova è a {g}, tra il Mondo a 1 e gli Eroi a 6",
+      "result": "Risultato {v}: {side}, {action}",
+      "action": {
+        "pos": "successo",
+        "neg": "fallimento"
+      },
+      "next_new": "Nuova Prova",
+      "hint": {
+        "esito": "Esito: {v}, {side}, {action}. La Prova è a {g}. Nuovo tiro: Tarocchi e grado dell'Eroe restano come sono. Falò: l'Eroe riposa, la Prova resta dov'è.",
+        "end": "Esito: {v}, {side}, {action}. Basta così: la Prova si chiude a {g}. Nuova Prova: riparte da 2, con Tarocchi ed Eroe come li hai lasciati."
+      },
+      "say": {
+        "start": "Davanti a te una parete di roccia, liscia e battuta dal vento. In cima c'è quello che cerchi. Comincia a salire.",
+        "up": {
+          "3": "Trovi un appiglio sicuro e ti tiri su: la parete comincia a concederti qualcosa.",
+          "4": "Sali di un buon tratto. Il vento ti tira i vestiti, ma adesso la cima si vede.",
+          "5": "Le dita sfiorano il bordo: manca una presa, una sola.",
+          "6": "Basta così: sei in cima. La parete è vinta."
+        },
+        "down": {
+          "1": "Basta così: la presa cede e scivoli fino a terra. Per oggi la parete ha vinto.",
+          "2": "Scivoli indietro di qualche metro: sei di nuovo all'attacco della parete.",
+          "3": "Una pietra si stacca sotto il piede, e perdi quota.",
+          "4": "Una raffica ti schiaccia contro la roccia: il passo guadagnato è perso."
+        }
+      },
+      "evt": {
+        "1": "Imprevisto: e mentre scivoli, la borraccia vola giù nel vuoto...",
+        "3": "Opportunità: scivolando, noti una cengia che potrebbe esserti utile...",
+        "4": "Imprevisto: sali, ma una pietra smossa precipita verso chi ti segue...",
+        "6": "Opportunità: e più in alto noti un sentiero che nessuno sorveglia..."
+      },
+      "evt_note": "Il simulatore non gestisce le Eventualità. Al tavolo il Narratore le racconta, e può tradurle in un grado +1 o -1, o in un nuovo Attante.",
+      "log": {
+        "start": "La Prova comincia: la parete è a {g}.",
+        "esito": "Esito: {v}, {side}, {action}.",
+        "up": "Successo: la Prova sale da {from} a {to}.",
+        "down": "Fallimento: la Prova scende da {from} a {to}.",
+        "evt": "{evt}",
+        "won": "Basta così: la Prova è vinta.",
+        "lost": "Basta così: la Prova è persa.",
+        "falo": "Falò: i Tarocchi tornano in verticale e fausti, l'Eroe torna a 6. La Prova resta a {g}."
+      }
     }
   }
 }

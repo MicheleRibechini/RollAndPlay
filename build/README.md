@@ -31,7 +31,7 @@ Lo script scrive `docs/index.html`, `docs/<setting>/index.html` e `docs/assets/`
 - `build-site.py`: lo script.
 - `site.json`: solo dati che non dipendono dalla lingua. Lingue attive, contatti della home (con un'etichetta di stato facoltativa, `status`), codici delle opzioni non selezionabili in creazione, elenco dei setting (`settings`, vedi sotto).
 - `assets/img/`: i file delle immagini dei setting.
-- `sandbox/`: la pagina Prova un Turno (RNP-SITE, Prova un Turno). `sandbox.html` è il frammento che va nel corpo della pagina, `sandbox.css` il suo CSS, tutto dentro `.sandbox` e inserito nella pagina, `sandbox.js` il codice, copiato in `docs/assets/sandbox.js`. I testi stanno nel file di lingua, chiave `sandbox`, e arrivano al codice in `window.RNP.sandbox`. Le regole del Turno sono scritte nel codice: quando cambiano in RNP-DESIGN, va cambiato anche `sandbox.js`.
+- `sandbox/`: la pagina Prova un Turno (RNP-SITE, Prova un Turno), con le schede Un Turno e Una Prova. `sandbox.html` è il frammento che va nel corpo della pagina, `sandbox.css` il suo CSS, tutto dentro `.sandbox` e inserito nella pagina, `sandbox.js` il codice, copiato in `docs/assets/sandbox.js`. I testi stanno nel file di lingua, chiave `sandbox`, e arrivano al codice in `window.RNP.sandbox`. Le frasi del Narratore della Prova stanno nella chiave `sandbox.prova`. Le regole del Turno e della Prova sono scritte nel codice: quando cambiano in RNP-DESIGN, va cambiato anche `sandbox.js`.
 - `i18n/<lingua>.json`: tutti i testi dell'interfaccia, i testi segnaposto, i testi delle schede dei setting (`settings`, vedi sotto), le frasi che lo script riconosce nei MANUAL e la tabella che dà a ogni termine un codice indipendente dalla lingua.
 
 ## Schede dei setting

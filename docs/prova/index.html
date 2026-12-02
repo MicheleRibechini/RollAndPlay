@@ -125,14 +125,62 @@
 }
 .sandbox .sb-lead{color:var(--ink-soft);font-size:.95rem}
 .sandbox p{margin:0}
+/* schede: Un Turno, Una Prova */
+.sandbox .tabs{display:flex;gap:4px;margin:0 0 14px;border-bottom:1px solid var(--line)}
+.sandbox .tabs .tab{border:1px solid transparent;border-bottom:none;border-radius:8px 8px 0 0;background:transparent;color:var(--ink-soft);
+  font-size:.95rem;padding:7px 16px;margin-bottom:-1px}
+.sandbox .tabs .tab.on{border-color:var(--line);background:var(--card);color:var(--ink);font-weight:700;border-bottom:1px solid var(--card)}
+/* carta Prova: come la carta Eroe, con la cornice blu */
+.sandbox .prova-card::before{border-color:#4f5d6c}
+.sandbox .prova-card .hero-name{color:#3a4552 !important}
+.sandbox .die.fixed{cursor:default}
+/* tiro alla fune e Narratore, sotto il tavolo, a tutta larghezza */
+.sandbox .prova-track{flex-basis:100%;max-width:620px;margin:6px auto 0}
+.sandbox .prova-track[hidden],.sandbox .prova-card[hidden]{display:none}
+.sandbox .tug-ends{display:flex;justify-content:space-between;font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;font-weight:700}
+.sandbox .tug-ends .neg{color:var(--infausta)}
+.sandbox .tug-ends .pos{color:var(--fausta)}
+:root[data-theme="dark"] .sandbox .tug-ends .neg{color:#9fb0c2}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sandbox .tug-ends .neg{color:#9fb0c2}}
+.sandbox .tug svg{display:block;width:100%;height:auto}
+.sandbox .tug .side-neg{fill:var(--infausta);opacity:.10}
+.sandbox .tug .side-pos{fill:var(--fausta);opacity:.10}
+.sandbox .tug .mid{stroke:var(--ink-soft);stroke-width:1;stroke-dasharray:3 3;opacity:.6}
+.sandbox .tug .tick{stroke:var(--ink-soft);stroke-width:1.2;opacity:.7}
+.sandbox .tug .num{font-size:16px;fill:var(--ink-soft);font-family:"Nunito Sans",system-ui,sans-serif}
+.sandbox .tug .num.on{fill:var(--accent);font-weight:800;font-size:20px}
+.sandbox .tug .rope{transition:transform .7s cubic-bezier(.45,-0.25,.3,1.35)}
+.sandbox .tug .knot{fill:var(--fausta);stroke:#7a1d10;stroke-width:1}
+.sandbox .tug .flag{fill:var(--fausta);opacity:.85}
+.sandbox .tug.ended .num.on{animation:tugend 1.2s ease-in-out 2}
+@keyframes tugend{50%{opacity:.25}}
+@media (prefers-reduced-motion: reduce){.sandbox .tug .rope{transition:none}}
+.sandbox .narrator{margin:12px 0 0;padding:10px 14px;border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 6%,transparent);border-radius:0 8px 8px 0}
+.sandbox .narrator .who{display:block;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:2px}
+.sandbox .narrator .line{font-family:"Cormorant Garamond",Georgia,serif;font-size:1.15rem;line-height:1.35}
+.sandbox .narrator .evt{font-style:italic;margin-top:4px}
+.sandbox .narrator .evt:empty,.sandbox .narrator .evt-note:empty{display:none}
+.sandbox .narrator .evt-note{font-size:.78rem;color:var(--ink-soft);margin-top:3px}
+.sandbox .narrator.pop{animation:narpop .4s ease-out}
+@keyframes narpop{from{opacity:.2;transform:translateY(4px)}}
+@media (max-width:620px){
+/* nella Prova le due carte stanno affiancate, i dadi del tiro sotto */
+.sandbox .table.with-prova .roll{order:3;flex-basis:100%;padding-top:6px}
+.sandbox .table.with-prova .prova-track{order:4}
+.sandbox .prova-card .hero-name{font-size:.9rem;letter-spacing:.03em}
+.sandbox .tug .num{font-size:26px}
+.sandbox .tug .num.on{font-size:30px}
+.sandbox .table.with-prova{align-items:flex-start}
+}
 </style>
 </head>
 <body>
 <nav class="topbar"><div class='links'><a class='home' href='../' title='Home'>Roll &amp; Play</a><a href='../#play'>Come si gioca</a></div><button type="button" class="theme-toggle" aria-label="Cambia tema chiaro o scuro" title="Cambia tema chiaro o scuro"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 2a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button></nav>
 <div class="wrap">
-<header class='masthead'><div class='kicker'>Roll &amp; Play</div><h1>Prova un Turno</h1><div class='sub'>Il Turno di Roll&amp;Play, da provare con un tiro, sei Tarocchi e un Eroe</div><div class='ornament' aria-hidden='true'>✠</div></header>
+<header class='masthead'><div class='kicker'>Roll &amp; Play</div><h1>Prova un Turno</h1><div class='sub'>Il Turno di Roll&amp;Play, da provare con un tiro, sei Tarocchi e un Eroe: un Turno alla volta, o una Prova intera</div><div class='ornament' aria-hidden='true'>✠</div></header>
 <main>
 <div class="sandbox">
+<div class="tabs" id="tabs" role="tablist"></div>
 <p class="sb-lead" id="note"></p>
 <div class="controls">
   <button id="again"></button>
@@ -174,6 +222,21 @@
     <div class="row" id="row"></div>
     <div class="result" id="result"></div>
   </div>
+  <div class="hero prova-card" id="prova-card" hidden>
+    <div class="hero-name" id="prova-name"></div>
+    <div class="hero-sub" id="prova-sub"></div>
+    <div id="prova-slot"></div>
+    <div class="hero-help" id="prova-help"></div>
+  </div>
+  <div class="prova-track" id="prova-track" hidden>
+    <div class="tug" id="tug"></div>
+    <div class="narrator" id="narrator">
+      <span class="who" id="nar-who"></span>
+      <p class="line" id="nar-line"></p>
+      <p class="evt" id="nar-evt"></p>
+      <p class="evt-note" id="nar-note"></p>
+    </div>
+  </div>
 </div>
 <div class="flow">
   <button id="next" class="phase-btn"></button>
@@ -185,8 +248,8 @@
 </div>
 
 </main>
-<footer>Che il Mondo vi resista.<br><small class='version'>Versione 0.32<br>261202-005019</small></footer>
+<footer>Che il Mondo vi resista.<br><small class='version'>Versione 0.33<br>261202-120052</small></footer>
 </div>
-<script>window.RNP={"sandbox": {"note": "Sei Tarocchi nella disposizione ufficiale, un Eroe a 6, un tiro alla volta: finito un Turno, il Nuovo tiro tiene Tarocchi e grado dell'Eroe come li hai lasciati, il Falò rimette tutto come all'inizio. Sorte: tocca un Tarocco in verticale, ruota e ritira il suo dado. Kharma: tocca un Tarocco per sprigionarlo, il dado dell'Eroe per avvicinarlo al tiro (doppio tocco: scambio), un dado del tiro uguale a un altro per spareggiarli. Il Narratore qui approva sempre; al tavolo ogni scambio e avvicinamento va giustificato.", "next": {"sorte": "Passa al Kharma", "kharma": "Concludi il Kharma", "roll": "Il fato tira...", "esito": "Nuovo tiro"}, "again": "Falò", "again_title": "Falò: Tarocchi in verticale e fausti, Eroe a 6, poi un tiro nuovo", "phases": {"roll": "Tiro", "sorte": "Sorte", "kharma": "Kharma", "esito": "Esito"}, "hero": "Eroe", "hero_sub": "il suo grado", "hero_help": "Kharma: un tocco avvicina, due tocchi scambiano", "hero_aria": "Dado dell'Eroe", "die_aria": "Dado del tiro", "card_aria": "Tarocco", "result": "Risultato {v}: {side}", "pos": "Positivo", "neg": "Negativo", "formula": {"1": "No, e...", "2": "No.", "3": "No, ma...", "4": "Sì, ma...", "5": "Sì.", "6": "Sì, e..."}, "hint": {"roll": "Il fato tira i dadi...", "sorte": "Sorte: tocca un Tarocco in verticale per ritirare il dado che indica. Quando hai finito, passa al Kharma: non si torna indietro.", "kharma": "Kharma: in verde ciò che si può toccare. Quando hai finito, concludi il Kharma.", "esito": "Esito: {v}, {side}. {formula} Nuovo tiro: tieni Tarocchi e grado dell'Eroe come sono. Falò: rimetti tutto come all'inizio."}, "which": ["il dado più basso", "il dado di mezzo", "il dado più alto"], "log": {"roll": "Tiro {n}: in fila {fila}, risultato {v}.", "falo": "Falò: i Tarocchi tornano in verticale e fausti, l'Eroe torna a 6.", "reroll": "{card} ruota in orizzontale e ritira {which}: il {from} diventa {to}. In fila {fila}, risultato {v}.", "locked": "{card} è in orizzontale: ha già ritirato, ora si può solo sprigionare nel Kharma.", "sorte_only": "Nella Sorte si usano solo i Tarocchi.", "to_kharma": "Fine della Sorte: si passa al Kharma.", "unleash": "Sprigioni {card}: il dado di mezzo va da {from} a {to}, la carta si gira su {other}. In fila {fila}, risultato {v}.", "unleash_h": "Sprigioni {card}: il dado di mezzo va da {from} a {to}, la carta torna in verticale e si gira su {other}. In fila {fila}, risultato {v}.", "no_outcome": "{card} si sprigiona con un {need}, e adesso il risultato è {v}, {have}.", "no_move": "{card} non può spostare il dado di mezzo: è già a {v}.", "approach": "Avvicini l'Eroe e il tiro: {h1} e {m1} diventano {h2} e {m2}. In fila {fila}, risultato {v}.", "approach_one": "Avvicini l'Eroe e il tiro: {h1} e {m1} diventano {h2} e {m2} (con 1 di differenza è come uno scambio). In fila {fila}, risultato {v}.", "swap": "Scambi l'Eroe e il tiro: {h1} e {m1} diventano {h2} e {m2}. In fila {fila}, risultato {v}.", "equal": "L'Eroe e il dado di mezzo valgono già {v}: non c'è niente da avvicinare o scambiare.", "tie": "Spareggi i due {v}: diventano {up} e {down}. In fila {fila}, risultato {r}.", "no_tie": "Nessun altro dado vale {v}: non c'è niente da spareggiare.", "tie_edge": "Due {v} non si spareggiano: un dado uscirebbe da 1-6.", "esito": "Esito: {v}, {side}. {formula}", "closed": "Il Turno è chiuso: Nuovo tiro per continuare, Falò per ricominciare."}, "tags": {"facile": "Facile", "incerto": "Incerto", "difficile": "Difficile", "efficace": "Efficace", "consolante": "Consolante", "costoso": "Costoso", "punitivo": "Punitivo"}, "die_label": ["ritira il dado più basso", "ritira il dado di mezzo", "ritira il dado più alto"], "eff_label": {"pos": "si sprigiona con Positivo", "neg": "si sprigiona con Negativo", "up": "e porta il dado di mezzo su di 1", "down": "e porta il dado di mezzo giù di 1"}, "faces": {"talento": ["Talento", "il destino migliore"], "impeto": ["Impeto", "costi quel che costi"], "competenza": ["Competenza", "non andrà così male"], "orgoglio": ["Orgoglio", "è in gioco il mio valore"], "passione": ["Passione", "mi piacerà"], "incubo": ["Incubo", "non lo sopporto"], "dovere": ["Dovere", "devo farlo"], "ossessione": ["Ossessione", "non posso fallire"], "ambizione": ["Ambizione", "più difficile, ma meglio"], "aberrazione": ["Aberrazione", "non dovrei riuscirci"], "riscatto": ["Riscatto", "supererò me stesso"], "trauma": ["Trauma", "non ci riuscirò"]}}};</script><script src="../assets/site.js"></script><script src="../assets/sandbox.js"></script>
+<script>window.RNP={"sandbox": {"note": "Sei Tarocchi nella disposizione ufficiale, un Eroe a 6, un tiro alla volta: finito un Turno, il Nuovo tiro tiene Tarocchi e grado dell'Eroe come li hai lasciati, il Falò rimette tutto come all'inizio. Sorte: tocca un Tarocco in verticale, ruota e ritira il suo dado. Kharma: tocca un Tarocco per sprigionarlo, il dado dell'Eroe per avvicinarlo al tiro (doppio tocco: scambio), un dado del tiro uguale a un altro per spareggiarli. Il Narratore qui approva sempre; al tavolo ogni scambio e avvicinamento va giustificato.", "next": {"sorte": "Passa al Kharma", "kharma": "Concludi il Kharma", "roll": "Il fato tira...", "esito": "Nuovo tiro"}, "again": "Falò", "again_title": "Falò: Tarocchi in verticale e fausti, Eroe a 6, poi un tiro nuovo", "phases": {"roll": "Tiro", "sorte": "Sorte", "kharma": "Kharma", "esito": "Esito"}, "hero": "Eroe", "hero_sub": "il suo grado", "hero_help": "Kharma: un tocco avvicina, due tocchi scambiano", "hero_aria": "Dado dell'Eroe", "die_aria": "Dado del tiro", "card_aria": "Tarocco", "result": "Risultato {v}: {side}", "pos": "Positivo", "neg": "Negativo", "formula": {"1": "No, e...", "2": "No.", "3": "No, ma...", "4": "Sì, ma...", "5": "Sì.", "6": "Sì, e..."}, "hint": {"roll": "Il fato tira i dadi...", "sorte": "Sorte: tocca un Tarocco in verticale per ritirare il dado che indica. Quando hai finito, passa al Kharma: non si torna indietro.", "kharma": "Kharma: in verde ciò che si può toccare. Quando hai finito, concludi il Kharma.", "esito": "Esito: {v}, {side}. {formula} Nuovo tiro: tieni Tarocchi e grado dell'Eroe come sono. Falò: rimetti tutto come all'inizio."}, "which": ["il dado più basso", "il dado di mezzo", "il dado più alto"], "log": {"roll": "Tiro {n}: in fila {fila}, risultato {v}.", "falo": "Falò: i Tarocchi tornano in verticale e fausti, l'Eroe torna a 6.", "reroll": "{card} ruota in orizzontale e ritira {which}: il {from} diventa {to}. In fila {fila}, risultato {v}.", "locked": "{card} è in orizzontale: ha già ritirato, ora si può solo sprigionare nel Kharma.", "sorte_only": "Nella Sorte si usano solo i Tarocchi.", "to_kharma": "Fine della Sorte: si passa al Kharma.", "unleash": "Sprigioni {card}: il dado di mezzo va da {from} a {to}, la carta si gira su {other}. In fila {fila}, risultato {v}.", "unleash_h": "Sprigioni {card}: il dado di mezzo va da {from} a {to}, la carta torna in verticale e si gira su {other}. In fila {fila}, risultato {v}.", "no_outcome": "{card} si sprigiona con un {need}, e adesso il risultato è {v}, {have}.", "no_move": "{card} non può spostare il dado di mezzo: è già a {v}.", "approach": "Avvicini l'Eroe e il tiro: {h1} e {m1} diventano {h2} e {m2}. In fila {fila}, risultato {v}.", "approach_one": "Avvicini l'Eroe e il tiro: {h1} e {m1} diventano {h2} e {m2} (con 1 di differenza è come uno scambio). In fila {fila}, risultato {v}.", "swap": "Scambi l'Eroe e il tiro: {h1} e {m1} diventano {h2} e {m2}. In fila {fila}, risultato {v}.", "equal": "L'Eroe e il dado di mezzo valgono già {v}: non c'è niente da avvicinare o scambiare.", "tie": "Spareggi i due {v}: diventano {up} e {down}. In fila {fila}, risultato {r}.", "no_tie": "Nessun altro dado vale {v}: non c'è niente da spareggiare.", "tie_edge": "Due {v} non si spareggiano: un dado uscirebbe da 1-6.", "esito": "Esito: {v}, {side}. {formula}", "closed": "Il Turno è chiuso: Nuovo tiro per continuare, Falò per ricominciare."}, "tags": {"facile": "Facile", "incerto": "Incerto", "difficile": "Difficile", "efficace": "Efficace", "consolante": "Consolante", "costoso": "Costoso", "punitivo": "Punitivo"}, "die_label": ["ritira il dado più basso", "ritira il dado di mezzo", "ritira il dado più alto"], "eff_label": {"pos": "si sprigiona con Positivo", "neg": "si sprigiona con Negativo", "up": "e porta il dado di mezzo su di 1", "down": "e porta il dado di mezzo giù di 1"}, "faces": {"talento": ["Talento", "il destino migliore"], "impeto": ["Impeto", "costi quel che costi"], "competenza": ["Competenza", "non andrà così male"], "orgoglio": ["Orgoglio", "è in gioco il mio valore"], "passione": ["Passione", "mi piacerà"], "incubo": ["Incubo", "non lo sopporto"], "dovere": ["Dovere", "devo farlo"], "ossessione": ["Ossessione", "non posso fallire"], "ambizione": ["Ambizione", "più difficile, ma meglio"], "aberrazione": ["Aberrazione", "non dovrei riuscirci"], "riscatto": ["Riscatto", "supererò me stesso"], "trauma": ["Trauma", "non ci riuscirò"]}, "tabs": {"turno": "Un Turno", "prova": "Una Prova"}, "prova": {"note": "Una Prova è un conflitto troppo grande per un solo tiro. Parte da 2: ogni successo la porta su di 1, ogni fallimento giù di 1. A 6 l'Eroe la vince, a 1 la perde. Ogni tiro si gioca come in Un Turno, e Tarocchi e grado dell'Eroe restano da un tiro all'altro: spenderli subito o tenerli per dopo è la tua scelta. Il Falò lo chiama il Narratore: l'Eroe riposa, la Prova resta dov'è. Il dado della Prova non si tocca.", "name": "La parete", "sub": "Prova · il suo grado", "help": "Sale di 1 con un successo, scende di 1 con un fallimento", "die_aria": "Dado della Prova: {g}", "who": "Narratore", "tug_neg": "1 · il Mondo", "tug_pos": "gli Eroi · 6", "tug_aria": "La Prova è a {g}, tra il Mondo a 1 e gli Eroi a 6", "result": "Risultato {v}: {side}, {action}", "action": {"pos": "successo", "neg": "fallimento"}, "next_new": "Nuova Prova", "hint": {"esito": "Esito: {v}, {side}, {action}. La Prova è a {g}. Nuovo tiro: Tarocchi e grado dell'Eroe restano come sono. Falò: l'Eroe riposa, la Prova resta dov'è.", "end": "Esito: {v}, {side}, {action}. Basta così: la Prova si chiude a {g}. Nuova Prova: riparte da 2, con Tarocchi ed Eroe come li hai lasciati."}, "say": {"start": "Davanti a te una parete di roccia, liscia e battuta dal vento. In cima c'è quello che cerchi. Comincia a salire.", "up": {"3": "Trovi un appiglio sicuro e ti tiri su: la parete comincia a concederti qualcosa.", "4": "Sali di un buon tratto. Il vento ti tira i vestiti, ma adesso la cima si vede.", "5": "Le dita sfiorano il bordo: manca una presa, una sola.", "6": "Basta così: sei in cima. La parete è vinta."}, "down": {"1": "Basta così: la presa cede e scivoli fino a terra. Per oggi la parete ha vinto.", "2": "Scivoli indietro di qualche metro: sei di nuovo all'attacco della parete.", "3": "Una pietra si stacca sotto il piede, e perdi quota.", "4": "Una raffica ti schiaccia contro la roccia: il passo guadagnato è perso."}}, "evt": {"1": "Imprevisto: e mentre scivoli, la borraccia vola giù nel vuoto...", "3": "Opportunità: scivolando, noti una cengia che potrebbe esserti utile...", "4": "Imprevisto: sali, ma una pietra smossa precipita verso chi ti segue...", "6": "Opportunità: e più in alto noti un sentiero che nessuno sorveglia..."}, "evt_note": "Il simulatore non gestisce le Eventualità. Al tavolo il Narratore le racconta, e può tradurle in un grado +1 o -1, o in un nuovo Attante.", "log": {"start": "La Prova comincia: la parete è a {g}.", "esito": "Esito: {v}, {side}, {action}.", "up": "Successo: la Prova sale da {from} a {to}.", "down": "Fallimento: la Prova scende da {from} a {to}.", "evt": "{evt}", "won": "Basta così: la Prova è vinta.", "lost": "Basta così: la Prova è persa.", "falo": "Falò: i Tarocchi tornano in verticale e fausti, l'Eroe torna a 6. La Prova resta a {g}."}}}};</script><script src="../assets/site.js"></script><script src="../assets/sandbox.js"></script>
 </body>
 </html>

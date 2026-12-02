@@ -1,4 +1,5 @@
 /* Sandbox del Turno di Roll&Play: un tiro, sei Tarocchi, un Eroe (RNP-SITE, Prova un Turno).
+   Due schede: Un Turno, e Una Prova, con una carta Prova che si muove di 1 a ogni Esito.
    Prototipo d'origine: prototypes/sandbox.html. */
 (() => {
 "use strict";
@@ -279,6 +280,12 @@ function side(card, n, which){
 
 // ---------- stato del Turno
 let phase = "roll", busy = false;
+// scheda: "turno" o "prova"; prova/#prova apre la seconda
+let mode = location.hash === "#prova" ? "prova" : "turno";
+const isProva = () => mode === "prova";
+// la Prova parte da 2, sale di 1 con Positivo e scende di 1 con Negativo; a 1 o a 6 si chiude
+const PROVA_START = 2;
+let prova = PROVA_START, provaEnded = false, provaDie = null;
 const cards = CARDS.map(() => ({h: false, back: false}));   // back: mostra la faccia infausta
 const heroSlot = document.getElementById("hero-slot");
 let heroDie = null;
@@ -319,9 +326,23 @@ function renderCards(){
     `<div class="slot"><div class="tarot${cards[n].h ? " h" : ""}${cards[n].back ? " back" : ""}" data-n="${n}" tabindex="0" role="button" aria-label="${L().card_aria}">`
     + `<div class="flip">${side(c, n, "fausta")}${side(c, n, "infausta")}</div></div></div>`).join("");
 }
-function renderText(){
+function renderTabs(){
   const D = L();
-  document.getElementById("note").textContent = D.note;
+  document.getElementById("tabs").innerHTML = ["turno", "prova"].map(m =>
+    `<button type="button" role="tab" class="tab${m === mode ? " on" : ""}" data-mode="${m}" aria-selected="${m === mode}">${D.tabs[m]}</button>`).join("");
+}
+function renderText(){
+  const D = L(), P = D.prova;
+  renderTabs();
+  document.getElementById("note").textContent = isProva() ? P.note : D.note;
+  document.getElementById("prova-card").hidden = !isProva();
+  document.getElementById("prova-track").hidden = !isProva();
+  document.querySelector(".sandbox .table").classList.toggle("with-prova", isProva());
+  document.getElementById("prova-name").textContent = P.name;
+  document.getElementById("prova-sub").textContent = P.sub;
+  document.getElementById("prova-help").textContent = P.help;
+  document.getElementById("nar-who").textContent = P.who;
+  if (provaDie) provaDie.setAttribute("aria-label", t(P.die_aria, {g: prova}));
   document.getElementById("again").textContent = D.again;
   document.getElementById("again").title = D.again_title;
   document.getElementById("hero-name").textContent = D.hero;
@@ -336,12 +357,14 @@ function renderText(){
 function update(){
   renderText();
   const D = L(), next = document.getElementById("next");
-  next.textContent = D.next[phase];
+  next.textContent = phase === "esito" && isProva() && provaEnded ? D.prova.next_new : D.next[phase];
   next.disabled = busy || phase === "roll";
   // risultato
   if (row.children.length === 3 && phase !== "roll") {
     const v = val(mid());
-    result.innerHTML = `${t(D.result, {v: `<b>${v}</b>`, side: D[side_of(v)]})}${phase === "esito" ? ` · ${D.formula[v]}` : ""}`;
+    result.innerHTML = isProva()
+      ? t(D.prova.result, {v: `<b>${v}</b>`, side: D[side_of(v)], action: D.prova.action[side_of(v)]})
+      : `${t(D.result, {v: `<b>${v}</b>`, side: D[side_of(v)]})}${phase === "esito" ? ` · ${D.formula[v]}` : ""}`;
     [...row.children].forEach((d, i) => d.classList.toggle("mid", i === 1));
   } else { result.textContent = ""; [...row.children].forEach(d => d.classList.remove("mid")); }
   // cosa si può toccare adesso
@@ -358,7 +381,9 @@ function update(){
 function hintPhase(){
   const h = document.getElementById("hint"), D = L();
   h.classList.remove("warn");
-  if (phase === "esito") { const v = val(mid()); h.textContent = t(D.hint.esito, {v, side: D[side_of(v)], formula: D.formula[v]}); }
+  if (phase === "esito" && isProva()) { const v = val(mid());
+    h.textContent = t(provaEnded ? D.prova.hint.end : D.prova.hint.esito, {v, side: D[side_of(v)], action: D.prova.action[side_of(v)], g: prova}); }
+  else if (phase === "esito") { const v = val(mid()); h.textContent = t(D.hint.esito, {v, side: D[side_of(v)], formula: D.formula[v]}); }
   else h.textContent = D.hint[phase];
 }
 async function lock(fn){ if (busy) return; busy = true; update(); try { await fn(); } finally { busy = false; update(); } }
@@ -372,7 +397,7 @@ async function newTurn(falo){
   if (falo) {
     cards.forEach(c => { c.h = false; c.back = false; });
     renderCards();
-    if (rollNo) say("falo", {});
+    if (rollNo) isProva() ? sayP("falo", {g: prova}) : say("falo", {});
   }
   if (!heroDie) { heroDie = makeDie(6); heroSlot.append(heroDie); }
   if (falo) await setDie(heroDie, 6);
@@ -457,11 +482,108 @@ async function nextPhase(){
   if (phase === "kharma") {
     phase = "esito";
     const v = val(mid());
-    say("esito", {v, side: L()[side_of(v)], formula: L().formula[v]});
+    if (isProva()) {
+      sayP("esito", {v, side: L()[side_of(v)], action: L().prova.action[side_of(v)]});
+      await lock(() => provaStep(v));
+    } else say("esito", {v, side: L()[side_of(v)], formula: L().formula[v]});
     update(); hintPhase();
     return;
   }
-  if (phase === "esito") newTurn(false);
+  if (phase === "esito") {
+    if (isProva() && provaEnded) { busy = true; update(); await newProva(); busy = false; }
+    newTurn(false);
+  }
+}
+
+// ---------- la Prova
+function sayP(key, vars){
+  const li = document.createElement("li");
+  li.textContent = t(L().prova.log[key], vars);
+  document.getElementById("log").append(li);
+}
+// tiro alla fune: la corda scorre e il nodo segna il grado, tra il Mondo (1) e gli Eroi (6)
+const TUG_X = g => 75 + (g - 1) * 90, TUG_MID = 300;
+function drawTug(){
+  const el = document.getElementById("tug"), P = L().prova;
+  if (!el.firstChild) {
+    let ticks = "";
+    for (let g = 1; g <= 6; g++) {
+      const x = TUG_X(g);
+      ticks += `<line x1="${x}" y1="44" x2="${x}" y2="50" class="tick"/>`
+             + `<text x="${x}" y="77" text-anchor="middle" class="num" data-g="${g}">${g}</text>`;
+    }
+    el.innerHTML = `<div class="tug-ends"><span class="end neg"></span><span class="end pos"></span></div>`
+      + `<svg viewBox="0 0 600 82" role="img">`
+      + `<defs><pattern id="twist" width="10" height="12" patternUnits="userSpaceOnUse" patternTransform="skewX(-35)">`
+      + `<rect width="10" height="12" fill="#c9a96e"/><rect width="4" height="12" fill="#a8864f"/></pattern>`
+      + `<clipPath id="tugClip"><rect x="0" y="0" width="600" height="82"/></clipPath></defs>`
+      + `<rect x="0" y="6" width="${TUG_MID}" height="46" class="side-neg"/><rect x="${TUG_MID}" y="6" width="${TUG_MID}" height="46" class="side-pos"/>`
+      + `<line x1="${TUG_MID}" y1="4" x2="${TUG_MID}" y2="54" class="mid"/>`
+      + `<g clip-path="url(#tugClip)"><g class="rope" id="rope">`
+      + `<rect x="-700" y="22" width="2000" height="9" rx="4.5" fill="url(#twist)"/>`
+      + `<rect x="-700" y="22" width="2000" height="9" rx="4.5" fill="none" stroke="#7d6237" stroke-width=".8"/>`
+      + `<path d="M${TUG_MID} 26 l-7 22 l7 -5 l7 5 Z" class="flag"/>`
+      + `<circle cx="${TUG_MID}" cy="26.5" r="7" class="knot"/></g></g>`
+      + ticks + `</svg>`;
+  }
+  el.querySelector(".end.neg").textContent = P.tug_neg;
+  el.querySelector(".end.pos").textContent = P.tug_pos;
+  el.querySelector("svg").setAttribute("aria-label", t(P.tug_aria, {g: prova}));
+  el.querySelector("#rope").style.transform = `translateX(${TUG_X(prova) - TUG_MID}px)`;
+  el.querySelectorAll(".num").forEach(n => n.classList.toggle("on", +n.dataset.g === prova));
+  el.classList.toggle("ended", provaEnded);
+}
+function narrate(line, evt){
+  const P = L().prova;
+  document.getElementById("nar-line").textContent = line;
+  document.getElementById("nar-evt").textContent = evt || "";
+  document.getElementById("nar-note").textContent = evt ? P.evt_note : "";
+  const box = document.getElementById("narrator");
+  box.classList.remove("pop"); void box.offsetWidth; box.classList.add("pop");
+}
+function ensureProvaDie(){
+  if (provaDie) return;
+  provaDie = makeDie(prova);
+  provaDie.classList.add("fixed");
+  provaDie.removeAttribute("tabindex"); provaDie.setAttribute("role", "img");
+  document.getElementById("prova-slot").append(provaDie);
+}
+// dopo ogni Esito: un passo, sempre di 1; a 1 o a 6 il Narratore dice "Basta così"
+async function provaStep(v){
+  const P = L().prova, from = prova, up = v >= 4;
+  prova = Math.min(6, Math.max(1, prova + (up ? 1 : -1)));
+  provaEnded = prova === 1 || prova === 6;
+  drawTug();
+  await setDie(provaDie, prova);
+  narrate(P.say[up ? "up" : "down"][prova], P.evt[v]);
+  sayP(up ? "up" : "down", {from, to: prova});
+  if (P.evt[v]) sayP("evt", {evt: P.evt[v]});
+  if (provaEnded) sayP(prova === 6 ? "won" : "lost", {});
+}
+async function newProva(){
+  prova = PROVA_START; provaEnded = false;
+  ensureProvaDie(); drawTug();
+  await setDie(provaDie, prova);
+  narrate(L().prova.say.start, "");
+  sayP("start", {g: prova});
+}
+async function falo(){
+  if (busy) return;
+  if (isProva() && provaEnded) { busy = true; update(); await newProva(); busy = false; }
+  newTurn(true);
+}
+async function switchMode(m){
+  if (busy || m === mode) return;
+  busy = true; mode = m;
+  history.replaceState(null, "", m === "prova" ? "#prova" : location.pathname + location.search);
+  document.getElementById("log").replaceChildren();
+  rollNo = 0; phase = "roll";
+  cards.forEach(c => { c.h = false; c.back = false; });
+  renderCards(); renderText();
+  if (heroDie) await setDie(heroDie, 6);
+  if (isProva()) await newProva();
+  busy = false;
+  newTurn(true);
 }
 
 // ---------- eventi: un tocco, e sul dado dell'Eroe due tocchi veloci per lo scambio
@@ -479,6 +601,8 @@ heroSlot.addEventListener("keydown", e => {
   if (e.target.closest(".die") && e.key === "Enter") { e.preventDefault(); heroAct(e.shiftKey ? "swap" : "approach"); }
 });
 document.getElementById("next").onclick = nextPhase;
-document.getElementById("again").onclick = () => newTurn(true);
-renderText(); newTurn(true);
+document.getElementById("again").onclick = falo;
+document.getElementById("tabs").addEventListener("click", e => { const b = e.target.closest(".tab"); if (b) switchMode(b.dataset.mode); });
+renderText();
+(async () => { if (isProva()) await newProva(); newTurn(true); })();
 })();
