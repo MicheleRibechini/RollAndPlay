@@ -427,6 +427,7 @@ function create(cfg = {}, rng = Math.random){
     mode: (cfg.modes || ["turn"])[0], phase: "roll", rollNo: 0,
     dice: [1, 2, 3].map((v, id) => ({id, v})),          // in ordine di fila: dopo ogni azione, crescente
     hero: start.hero ?? Rules.HERO_START,
+    other: start.other,                                  // un altro Attante con il suo grado, per uno scambio tra due Attanti
     tarots: Rules.TAROTS.map(() => ({h: false, back: false})),
     trial: {g: start.trial ?? Rules.TRIAL.start, ended: false, canStop: false},
     events: {}};                                         // a che frase è arrivata ogni Eventualità
@@ -467,6 +468,7 @@ function create(cfg = {}, rng = Math.random){
         s.tarots.forEach(t => { t.h = false; t.back = false; });
         if (s.rollNo) msgs.push(isTrial() ? log("trial.bonfire", {g: s.trial.g}) : say("bonfire"));
         s.hero = Rules.HERO_START;
+        if (s.other !== undefined) s.other = Rules.HERO_START;   // nell'esempio del Falò anche la Squadra torna a 6
       }
       return {msgs, hero: s.hero};
     },
@@ -518,6 +520,20 @@ function create(cfg = {}, rng = Math.random){
       s.hero = h2; d.v = m2; sortDice();
       const key = kind === "swap" ? "swap" : Math.abs(h1 - m1) === 1 ? "shift_one" : "shift";
       return {ok: true, id: d.id, hero: h2, mid: m2, msgs: [say(key, {h1, m1, h2, m2, row: row(), v: mid()})]};
+    },
+    // Kharma tra due Attanti: l'Eroe e l'altro Attante si scambiano i gradi (tappa 5, la Squadra e Thaddeus)
+    swapOther(){
+      if (s.phase === "outcome") return {ok: false, msgs: [closed()]};
+      if (s.other === undefined) return {ok: false, msgs: []};
+      if (s.hero === s.other) return {ok: false, nope: true, msgs: [warn("equal", {v: s.hero})]};
+      [s.hero, s.other] = [s.other, s.hero];
+      return {ok: true, hero: s.hero, other: s.other, msgs: []};
+    },
+    // solo per mostrare il riordino (Tre dadi): un dado si ritira da solo, senza Tarocchi. Non è una regola del Turno
+    rerollDie(id, to){
+      const d = s.dice.find(x => x.id === id), from = d.v;
+      d.v = to ?? die(); sortDice();
+      return {ok: true, id, from, to: d.v, msgs: []};
     },
     tie(id){
       if (s.phase === "outcome") return {ok: false, msgs: [closed()]};
@@ -577,6 +593,7 @@ function create(cfg = {}, rng = Math.random){
         case "kharma": return api.toKharma();
         case "unleash": return api.unleash(n());
         case "swap": case "shift": return api.hero(step.do);
+        case "swap_other": return api.swapOther();
         case "tie": return api.tie(dieWith(step.value));
         case "outcome": { const r = api.conclude(); if (r.trial) api.advanceTrial(); return r; }
         case "stop": return api.stopTrial();
@@ -592,6 +609,7 @@ function create(cfg = {}, rng = Math.random){
         if (how !== Rules.TAROTS[n].auspicious.face) tarots[Rules.TAROTS[n].auspicious.face] = how;
       });
       const snap = {phase: s.phase, dice: vals(), hero: s.hero, tarots};
+      if (s.other !== undefined) snap.other = s.other;
       if (isTrial()) { snap.trial = s.trial.g; snap.trial_closed = s.trial.ended; }
       return snap;
     }};
@@ -872,7 +890,8 @@ function card(root, cfg, T, art){
     const which = st.back ? "ominous" : "auspicious", side = t[which], fx = Rules.EFFECTS[side.effect];
     const [name, omen] = T.faces[side.face];
     const v = {name, omen, t1: T.tags[Rules.DIE_TRAITS[t.die]], t2: T.tags[side.effect], which: T.which[t.die],
-               need: T[fx.trigger], effect: S.legend[fx.step > 0 ? "better" : "worse"]};
+               need: T[fx.trigger], effect: S.legend[fx.step > 0 ? "better" : "worse"],
+               mark: fx.trigger === "pos" ? "✓" : "✗", step: fx.step > 0 ? "+1" : "-1"};   // i segni disegnati sulla carta
     c.setAttribute("aria-label", fill(T.card_face_aria, {name}));
     list.innerHTML = ["name_" + which, "traits", "omen", "die", "unleash"].map(k => `<li>${fill(S.legend[k], v)}</li>`).join("");
     root.querySelector(".turn").textContent = S.turn;
@@ -957,6 +976,7 @@ const wait = ms => new Promise(r => setTimeout(r, Dice.reduce() ? 0 : ms));
 const MARKUP = `<div class="head solo"><button type="button" class="sound" hidden></button></div>
 <div class="ex-board"><div class="grid s-graphic"></div><div class="ex-dice row"></div><div class="ex-labels"></div>
 <div class="ex-actors"><div class="actor hero-a"><span class="slot-die"></span><span class="actor-name"></span></div>
+<div class="actor other-a"><span class="slot-die"></span><span class="actor-name"></span></div>
 <div class="actor trial-a"><span class="slot-die"></span><span class="actor-name"></span></div></div></div>
 <p class="caption" aria-live="polite"></p>
 <div class="ex-btns"><button type="button" class="b1"></button><button type="button" class="act main" hidden></button><button type="button" class="stop main" hidden></button><button type="button" class="b2 main"></button></div>`;
@@ -968,17 +988,18 @@ function mount(root, cfg, T, art){
   root.classList.add("ex");
   root.innerHTML = MARKUP;
   const $ = s => root.querySelector(s);
-  const el = {grid: $(".grid"), row: $(".ex-dice"), labels: $(".ex-labels"), actors: $(".ex-actors"), hero: $(".hero-a"), trial: $(".trial-a"),
+  const el = {grid: $(".grid"), row: $(".ex-dice"), labels: $(".ex-labels"), actors: $(".ex-actors"), hero: $(".hero-a"), other: $(".other-a"), trial: $(".trial-a"),
               cap: $(".caption"), b1: $(".b1"), b2: $(".b2"), act: $(".act"), stop: $(".stop"), sound: $(".sound")};
   el.labels.innerHTML = T.which.map(w => `<span>${w}</span>`).join("");
   if (hide.includes("tarots")) el.grid.remove();
   if (hide.includes("dice")) { el.row.remove(); el.labels.remove(); }
-  const hasHero = start.hero !== undefined, hasTrial = (cfg.modes || []).includes("trial");
-  el.hero.hidden = !hasHero; el.trial.hidden = !hasTrial;
-  if (!hasHero && !hasTrial) el.actors.remove();
+  const hasHero = start.hero !== undefined, hasOther = start.other !== undefined, hasTrial = (cfg.modes || []).includes("trial");
+  el.hero.hidden = !hasHero; el.other.hidden = !hasOther; el.trial.hidden = !hasTrial;
+  if (!hasHero && !hasOther && !hasTrial) el.actors.remove();
   el.hero.querySelector(".actor-name").textContent = S.hero || "";
+  el.other.querySelector(".actor-name").textContent = S.other || "";
   el.trial.querySelector(".actor-name").textContent = S.trial || "";
-  let e, mode = "example", busy = false, played = false, muted = false, tried = false, heroDie = null, trialDie = null;
+  let e, mode = "example", busy = false, played = false, muted = false, tried = false, heroDie = null, otherDie = null, trialDie = null;
   const byId = new Map();
   const soundOn = () => !muted && Sfx.enabled(cfg.sound !== false);
   const sfx = name => Sfx.play(name, soundOn());
@@ -990,15 +1011,18 @@ function mount(root, cfg, T, art){
   function reset(){
     const playCfg = mode === "try" ? cfg : Object.assign({}, cfg, {gestures: undefined});
     e = Engine.create(playCfg, mode === "try" ? Math.random : () => { throw new Error("passo senza valore"); });
+    const tryRoll = mode === "try" && goal && goal.do === "roll";
     if (start.dice && !firstRoll) e.roll(start.dice);
+    if (tryRoll) e.roll(cfg.steps[0].dice);           // Prova tu del tiro: si parte dalla fila dell'esempio
     if (start.phase === "kharma") e.toKharma();
     if (el.grid.isConnected) el.grid.innerHTML = Rules.TAROTS.map((t, n) => Tarot.card(t, n, e.state.tarots[n], T, art)).join("");
     el.row.replaceChildren(); byId.clear();
-    const shown = firstRoll ? cfg.steps[0].dice : null;
+    const shown = firstRoll && !tryRoll ? cfg.steps[0].dice : null;
     e.state.dice.forEach((d, i) => {
       const x = fixDie(Dice.make(shown ? shown[i] : d.v, "", T.die_aria)); x.dataset.id = d.id; byId.set(d.id, x); el.row.append(x);
     });
     if (hasHero) { heroDie = fixDie(Dice.make(e.state.hero, "R", S.hero)); el.hero.querySelector(".slot-die").replaceChildren(heroDie); }
+    if (hasOther) { otherDie = fixDie(Dice.make(e.state.other, "", S.other)); el.other.querySelector(".slot-die").replaceChildren(otherDie); }
     if (hasTrial) { trialDie = fixDie(Dice.make(e.state.trial.g, "B", S.trial)); el.trial.querySelector(".slot-die").replaceChildren(trialDie); }
     marks();
   }
@@ -1007,9 +1031,10 @@ function mount(root, cfg, T, art){
     const trying = mode === "try" && !busy && !tried && goal;
     [...el.row.children].forEach((d, i) => {
       d.classList.toggle("mid", i === 1 && (!firstRoll || e.state.phase !== "roll"));
-      d.classList.toggle("can", !!(trying && goal.do === "tie" && e.canTie(+d.dataset.id)));
+      d.classList.toggle("can", !!(trying && goal.do === "tie" && e.canTie(+d.dataset.id)) || (mode === "try" && !busy && goal && goal.do === "roll"));
     });
-    if (heroDie) heroDie.classList.toggle("can", !!(trying && (goal.do === "swap" || goal.do === "shift") && e.canHero()));
+    if (heroDie) heroDie.classList.toggle("can", !!(trying && ((goal.do === "swap" || goal.do === "shift") && e.canHero() || goal.do === "swap_other")));
+    if (otherDie) otherDie.classList.toggle("can", !!(trying && goal.do === "swap_other"));
     el.grid.querySelectorAll(".tarot").forEach(c => {
       c.classList.toggle("can", !!(trying && (goal.do === "reroll" || goal.do === "unleash") && e.canTarot(+c.dataset.n)));
       c.tabIndex = 0;
@@ -1037,7 +1062,7 @@ function mount(root, cfg, T, art){
     el.b2.classList.toggle("main", !trying || !repeat());
   }
   const bumpAll = pairs => {
-    const ch = pairs.filter(([d, v]) => d && +d.dataset.v !== v);
+    const ch = pairs.filter(([d, v]) => d && v !== undefined && +d.dataset.v !== v);
     if (ch.length) sfx("bump");
     return Promise.all(ch.map(([d, v]) => Dice.set(d, v)));
   };
@@ -1069,6 +1094,11 @@ function mount(root, cfg, T, art){
       }
       case "swap": case "shift":
         await bumpAll([[heroDie, r.hero], [byId.get(r.id), r.mid]]); await Dice.sort(el.row, [byId.get(r.id)]); break;
+      case "swap_other":
+        await bumpAll([[heroDie, r.hero], [otherDie, r.other]]); break;
+      case "die":
+        sfx("roll"); await Dice.roll(byId.get(r.id), r.to, 0);
+        await wait(140); await Dice.sort(el.row, [byId.get(r.id)]); break;
       case "tie":
         await bumpAll(r.ids.map((i, k) => [byId.get(i), k ? r.down : r.up])); await Dice.sort(el.row, r.ids.map(i => byId.get(i))); break;
       case "outcome":
@@ -1076,7 +1106,7 @@ function mount(root, cfg, T, art){
       case "bonfire":
         if (before.some(t => t.h || t.back)) sfx("flip");
         syncCards(); await wait(500);
-        if (heroDie) await bumpAll([[heroDie, e.state.hero]]); break;
+        await bumpAll([[heroDie, e.state.hero], [otherDie, e.state.other]]); break;
     }
     syncCards();
   }
@@ -1158,6 +1188,15 @@ function mount(root, cfg, T, art){
     }
     busy = false; marks(); buttons(); caption(text);
   }
+  // Tre dadi, Prova tu: un tocco su un dado ritira solo quello, e la fila si riordina
+  async function rerollOne(id){
+    if (mode !== "try" || busy) return;
+    busy = true; buttons();
+    const r = e.rerollDie(id);
+    await animate({do: "die"}, r, []);
+    busy = false; marks(); buttons();
+    caption(fill(S.try.result, {row: e.row(), v: e.mid(), v_the: T.the[e.mid()]}));
+  }
   function stopTrial(){
     const r = e.stopTrial();
     if (r.ok) { caption(fill(S.try.stopped, {g: r.g})); buttons(); }
@@ -1175,10 +1214,15 @@ function mount(root, cfg, T, art){
     const c = ev.target.closest(".tarot");
     if (c && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); c.click(); }
   });
-  el.hero.addEventListener("click", () => { if (goal && (goal.do === "swap" || goal.do === "shift")) gesture(() => e.hero(goal.do), heroDie); });
+  el.hero.addEventListener("click", () => {
+    if (goal && (goal.do === "swap" || goal.do === "shift")) gesture(() => e.hero(goal.do), heroDie);
+    if (goal && goal.do === "swap_other") gesture(() => e.swapOther(), heroDie);
+  });
+  el.other.addEventListener("click", () => { if (goal && goal.do === "swap_other") gesture(() => e.swapOther(), otherDie); });
   el.row.addEventListener("click", ev => {
     const d = ev.target.closest(".die");
     if (d && goal && goal.do === "tie") gesture(() => e.tie(+d.dataset.id), d);
+    if (d && goal && goal.do === "roll") rerollOne(+d.dataset.id);
   });
   el.b1.onclick = () => mode === "try" ? tryStart() : replay(false);
   el.b2.onclick = () => mode === "try" ? replay(false) : tryStart();

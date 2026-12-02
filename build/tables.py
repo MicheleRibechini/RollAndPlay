@@ -21,10 +21,10 @@ TAROT_IDS = ["talent", "passion", "ambition", "skill", "duty", "redemption"]   #
 MODES = ["turn", "trial"]
 GESTURES = ["reroll", "unleash", "swap", "shift", "tie"]
 STEPS = {"roll": ["dice"], "reroll": ["tarot", "to"], "kharma": [], "unleash": ["tarot"], "swap": [], "shift": [],
-         "tie": ["value"], "outcome": [], "stop": [], "bonfire": []}
+         "tie": ["value"], "outcome": [], "stop": [], "bonfire": [], "swap_other": []}
 KEYS = {"about", "kind", "modes", "hash", "start", "gestures", "steps", "goal", "expect", "sound", "marks", "tarot", "hide", "rewind"}
 KINDS = ["play", "ruler", "card", "layout"]   # play: sandbox e tavoli degli esempi; gli altri senza Turno
-START_KEYS = {"dice", "hero", "trial", "tarots", "phase"}
+START_KEYS = {"dice", "hero", "other", "trial", "tarots", "phase"}
 
 
 def fail(msg):
@@ -72,7 +72,7 @@ def check(tid, cfg):
     if steps and "dice" not in hide and not cfg.get("start", {}).get("dice") and steps[0].get("do") != "roll":
         fail(f"{w}: un tavolo dell'esempio vuole start.dice, o un primo passo roll")
     goal = cfg.get("goal")
-    if goal is not None and (set(goal) - {"do", "tarot", "only"} or goal.get("do") not in GESTURES + ["roll", "trial"]
+    if goal is not None and (set(goal) - {"do", "tarot", "only"} or goal.get("do") not in GESTURES + ["roll", "trial", "swap_other"]
                              or goal.get("tarot", "talent") not in FACES):
         fail(f"{w}: goal vuole do (un gesto, roll o trial) e, per ritirare o sprigionare, tarot")
     if "rewind" in cfg and not isinstance(cfg["rewind"], bool):
@@ -90,7 +90,7 @@ def check(tid, cfg):
         check_die(v, f"{w}, start.dice")
     if "dice" in start and len(start["dice"]) != 3:
         fail(f"{w}: start.dice vuole tre dadi")
-    for k in ("hero", "trial"):
+    for k in ("hero", "other", "trial"):
         if k in start:
             check_die(start[k], f"{w}, start.{k}")
     check_tarots(start.get("tarots"), f"{w}, start.tarots")

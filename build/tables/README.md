@@ -18,7 +18,7 @@ La build controlla ogni configurazione e si ferma con un errore se trova una chi
 | `sound` | `false` se il tavolo parte con il suono spento; assente, parte acceso (Michele, 2 dicembre 2026). La scelta del lettore, quando c'è, vale per tutti i tavoli. Il rigioco automatico è sempre muto. | Sì |
 | `gestures` | I gesti permessi: `reroll` (ritirare), `unleash` (sprigionare), `swap` (scambio), `shift` (avvicinamento), `tie` (dadi uguali). Un gesto non permesso dà il messaggio `not_here`. Senza la chiave, tutti. | Sì |
 | `steps` | I passi da rigiocare, sotto. Con i passi, un tavolo `play` è un tavolo dell'esempio: rigioco e Prova tu. | Sì |
-| `goal` | L'obiettivo di Prova tu: `{"do": "reroll", "tarot": "skill"}`, il gesto che l'esempio chiede (`reroll`, `unleash`, `swap`, `shift`, `tie`). Con `"only": true` gli altri Tarocchi non rispondono. `{"do": "roll"}` e `{"do": "trial"}` danno il tasto Tira, a ripetizione: un tiro a caso, e nella Prova anche il passo della Prova. Senza `goal`, niente Prova tu. I messaggi stanno nei testi, sotto `try`. | Sì |
+| `goal` | L'obiettivo di Prova tu: `{"do": "reroll", "tarot": "skill"}`, il gesto che l'esempio chiede (`reroll`, `unleash`, `swap`, `shift`, `tie`). Con `"only": true` gli altri Tarocchi non rispondono. `{"do": "roll"}` e `{"do": "trial"}` danno il tasto Tira, a ripetizione: un tiro a caso, e nella Prova anche il passo della Prova; con `roll` anche un tocco su un dado lo ritira da solo. `{"do": "swap_other"}`: si tocca uno dei due dadi degli Attanti. Senza `goal`, niente Prova tu. I messaggi stanno nei testi, sotto `try`. | Sì |
 | `hide` | Cosa non si vede: `["tarots"]` (il tiro, la Prova), `["dice"]` (il Falò). | Sì |
 | `rewind` | `true` se l'esempio mostra un gesto che poi non si fa: dopo il rigioco il tavolo torna allo stato di partenza, con la frase `rewound`. | Sì |
 | `expect` | Lo stato finale atteso dopo i passi, nella forma di `start` più `phase`. Obbligatorio se ci sono passi. | Sì, nella verifica |
@@ -27,6 +27,7 @@ La build controlla ogni configurazione e si ferma con un errore se trova una chi
 
 - `dice`: i tre dadi del tiro, per esempio `[1, 3, 5]`. In `start` sono il primo tiro; senza, il primo tiro è a caso. In `expect` sono in ordine crescente.
 - `hero`: il grado dell'Eroe. Di partenza 6.
+- `other`: il grado di un altro Attante, per uno scambio tra due Attanti (`swap_other`); il suo nome sta nei testi, sotto `other`.
 - `trial`: il grado della Prova, solo con il modo `trial`. Di partenza 2.
 - `trial_closed`: solo in `expect`, `true` se la Prova è chiusa (a 1, a 6 o con Basta così).
 - `tarots`: solo i Tarocchi che non sono verticali e fausti. Ogni Tarocco si chiama con la sua faccia fausta: `talent`, `passion`, `ambition`, `skill`, `duty`, `redemption`. Lo stato è la faccia che si vede, più ` h` se è in orizzontale: `{"skill": "skill h"}`, `{"passion": "nightmare"}`.
@@ -45,6 +46,7 @@ Una lista di oggetti con `do`. I valori a caso si scrivono sempre: un passo che 
 | `swap`, `shift` | | Scambio o avvicinamento tra Eroe e dado di mezzo. |
 | `tie` | `value` | Dadi uguali: i due dadi a quel valore. |
 | `outcome` | | Esito; nella Prova anche il passo della Prova. |
+| `swap_other` | | Scambio tra l'Eroe e l'altro Attante (`other`). |
 | `stop` | | Basta così: chiude la Prova dopo un successo che l'ha portata a 4 o a 5. |
 | `bonfire` | | Falò. |
 
@@ -72,7 +74,8 @@ I testi comuni a tutti i tavoli stanno in `i18n/<lingua>/table.json`: tra questi
 | `tarot-layout` | 4, apertura | `layout` |
 | `tarot-card` | 4, I Tarocchi | `card` |
 | `reroll` | 4, Ritirare | `play` |
-| `swap` | 5, Scambiare | `play`, `rewind` |
+| `swap-squad` | 5, Scambiare, primo esempio | `play`, scambio tra due Attanti |
+| `swap` | 5, Scambiare, secondo esempio | `play`, `rewind` |
 | `shift` | 5, Avvicinare | `play` |
 | `tie` | 5, Spareggiare | `play`, `rewind` |
 | `unleash` | 5, Sprigionare | `play`, `goal.only` |

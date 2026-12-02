@@ -1,5 +1,5 @@
 {
-  "about": "Come si gioca, tappa 8, Il Falò: i Tarocchi tornano verticali e fausti, Thaddeus torna a 6.",
+  "about": "Come si gioca, tappa 8, Il Falò: i Tarocchi tornano verticali e fausti, Thaddeus e i Senza Catene tornano a 6.",
   "hide": [
     "dice"
   ],
@@ -9,7 +9,8 @@
       "skill": "pride",
       "duty": "obsession",
       "redemption": "redemption h"
-    }
+    },
+    "other": 4
   },
   "steps": [
     {
@@ -19,6 +20,7 @@
   ],
   "expect": {
     "phase": "roll",
-    "hero": 6
+    "hero": 6,
+    "other": 6
   }
 }

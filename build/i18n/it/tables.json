@@ -76,10 +76,10 @@
     "legend": {
       "name_auspicious": "Il nome, {name}. È la faccia fausta: aiuta gli Eroi.",
       "name_ominous": "Il nome, {name}. È la faccia infausta: li ostacola.",
-      "traits": "I due Tratti, {t1} e {t2}. Le icone in basso, 4 e 5, dicono le stesse cose.",
+      "traits": "I due Tratti: {t1} e {t2}. Riportano a parole le stesse informazioni delle icone 4 e 5.",
       "omen": "Il presagio, «{omen}»: una frase da rendere vera nella storia.",
-      "die": "I tre esagoni, come {t1}: quello pieno è il dado che ritira, {which}.",
-      "unleash": "Il riquadro con la spunta o la X, come {t2}: si sprigiona con un {need}, e {effect}.",
+      "die": "I tre esagoni rappresentano i tre dadi: quello pieno è quello da ritirare. Dato che questo Tarocco ha il Tratto {t1}, ritiri {which}.",
+      "unleash": "Il riquadro dice l'esito con cui il Tarocco si sprigiona e qual è l'effetto sul dado di mezzo. In questo caso, visto che è {t2}, si sprigiona con un {need} ({mark}) e {effect} ({step}).",
       "better": "lo migliora",
       "worse": "lo peggiora"
     }
@@ -95,7 +95,7 @@
       "same_die": "{Card} ritira lo stesso dado, l'1. Davide sceglie la Competenza: si sprigiona con un Negativo, e lo migliora.",
       "other_die": "{Card} ritira {which}, {from_the}. Davide vuole ritirare l'1, il più basso.",
       "result": "Esce {to}: in fila {row}, risultato {v}.",
-      "again": "Qui si ritira con un Tarocco solo. Al tavolo potete usarne altri, uno dopo l'altro. Per provarne un altro, tocca Ricomincia."
+      "again": "In questo esempio si può ritirare una sola volta. Per provarne un altro, seleziona Ricomincia."
     }
   },
   "roll": {
@@ -128,7 +128,7 @@
       "start": "Prova tu: tocca il dado di Thaddeus per scambiarlo con il tiro.",
       "done": "Scambiati: il tiro va a 6, Thaddeus a 4.",
       "result": "In fila {row}: risultato {v}.",
-      "again": "Lo scambio è fatto. Per rifarlo, tocca Ricomincia."
+      "again": "In questo esempio si può scambiare una sola volta. Per riprovare, seleziona Ricomincia."
     }
   },
   "shift": {
@@ -141,7 +141,7 @@
       "start": "Prova tu: tocca il dado di Thaddeus per avvicinarlo al tiro.",
       "done": "Avvicinati: Thaddeus scende a 5, il tiro sale a 5.",
       "result": "In fila {row}: risultato {v}.",
-      "again": "Thaddeus e il tiro sono pari, a 5: non c'è più niente da avvicinare. Per rifarlo, tocca Ricomincia."
+      "again": "In questo esempio si può avvicinare una sola volta: Thaddeus e il tiro sono pari. Per riprovare, seleziona Ricomincia."
     }
   },
   "tie": {
@@ -154,7 +154,7 @@
       "start": "Prova tu: tocca uno dei due 5 per spareggiarli.",
       "done": "Spareggiati: 4 e 6.",
       "result": "In fila {row}: risultato {v}.",
-      "again": "Non ci sono più due dadi uguali. Per rifarlo, tocca Ricomincia."
+      "again": "In questo esempio si può spareggiare una sola volta. Per riprovare, seleziona Ricomincia."
     }
   },
   "unleash": {
@@ -169,7 +169,7 @@
       "done": "Come Tommaso: {card} si sprigiona con un Negativo.",
       "result": "In fila {row}: risultato {v}.",
       "only": "Qui si sprigiona il Tarocco in orizzontale, la Competenza. Quelli in verticale li vedi più avanti, in Un Tarocco verticale.",
-      "again": "La Competenza si è già sprigionata. Per rifarlo, tocca Ricomincia."
+      "again": "In questo esempio si può sprigionare una sola volta. Per provarne un altro, seleziona Ricomincia."
     }
   },
   "unleash-vertical": {
@@ -183,7 +183,7 @@
       "same_effect": "Anche {card} si sprigiona con un Negativo e lo migliora. Chiara sceglie il Dovere: devo farlo.",
       "other_effect": "{Card} si sprigiona con un Negativo, ma è una faccia infausta: lo peggiora.",
       "result": "In fila {row}: risultato {v}.",
-      "again": "Qui si sprigiona un Tarocco solo. Per provarne un altro, tocca Ricomincia."
+      "again": "In questo esempio si può sprigionare una sola volta. Per provarne un altro, seleziona Ricomincia."
     }
   },
   "narrator-turn": {
@@ -197,13 +197,14 @@
       "same_die": "{Card} ritira lo stesso dado, ma Irene ha chiesto il Riscatto.",
       "other_die": "{Card} ritira {which}. Irene ha chiesto il Riscatto, sul dado più alto.",
       "result": "Esce {to}: in fila {row}, risultato {v}.",
-      "again": "Irene ha chiesto un Tarocco solo. Per riprovare, tocca Ricomincia."
+      "again": "In questo esempio si può ritirare una sola volta. Per provarne un altro, seleziona Ricomincia."
     }
   },
   "trial": {
     "trial": "gli uomini dell'usuraio (Prova)",
-    "start": "La Prova parte a 3. Chiara tira 2, 5, 6: risultato 5.",
+    "start": "La Prova parte a 3. Chiara tira.",
     "say": {
+      "roll": "Escono 2, 5, 6: risultato 5, successo.",
       "outcome": "5: successo. La Prova sale a 4: sì, ma. Se ne stanno andando, ma torneranno. Vi basta così?"
     },
     "try": {
@@ -211,17 +212,32 @@
       "result": "In fila {row}: risultato {v}.",
       "up": "In fila {row}: risultato {v}, successo. La Prova sale a {g}.",
       "down": "In fila {row}: risultato {v}, fallimento. La Prova scende a {g}.",
-      "won": "In fila {row}: risultato {v}, successo. La Prova è a 6: di solito qui il Narratore la chiude. Per ricominciare, tocca Ricomincia.",
-      "lost": "In fila {row}: risultato {v}, fallimento. La Prova è a 1: di solito qui il Narratore la chiude. Per ricominciare, tocca Ricomincia.",
-      "stopped": "Basta così: la Prova si chiude a {g}, con un successo. Per ricominciare, tocca Ricomincia.",
+      "won": "In fila {row}: risultato {v}, successo. La Prova è a 6: di solito qui il Narratore la chiude. Per ricominciare, seleziona Ricomincia.",
+      "lost": "In fila {row}: risultato {v}, fallimento. La Prova è a 1: di solito qui il Narratore la chiude. Per ricominciare, seleziona Ricomincia.",
+      "stopped": "Basta così: la Prova si chiude a {g}, con un successo. Per ricominciare, seleziona Ricomincia.",
       "again": ""
     }
   },
   "bonfire": {
     "hero": "Thaddeus",
-    "start": "Prima del Falò: il Riscatto in orizzontale, Orgoglio e Ossessione sul tavolo, Thaddeus a 4.",
+    "start": "Prima del Falò: il Riscatto in orizzontale, Orgoglio e Ossessione sul tavolo, Thaddeus e i Senza Catene a 4.",
     "say": {
-      "bonfire": "Falò: tutti i Tarocchi tornano in verticale, sulla faccia fausta. Thaddeus torna a 6."
+      "bonfire": "Falò: tutti i Tarocchi tornano in verticale, sulla faccia fausta. Thaddeus e i Senza Catene tornano a 6."
+    },
+    "other": "i Senza Catene (Squadra)"
+  },
+  "swap-squad": {
+    "hero": "Thaddeus",
+    "other": "i Senza Catene (Squadra)",
+    "start": "Al cancello: Thaddeus a 4, i Senza Catene a 6.",
+    "say": {
+      "swap": "Scambio: Thaddeus sale a 6, i Senza Catene scendono a 4. Il tiro non cambia."
+    },
+    "try": {
+      "start": "Prova tu: tocca il dado di Thaddeus o quello dei Senza Catene per scambiarli.",
+      "done": "Scambiati: Thaddeus a 6, i Senza Catene a 4.",
+      "result": "",
+      "again": "In questo esempio si può scambiare una sola volta. Per riprovare, seleziona Ricomincia."
     }
   }
 }

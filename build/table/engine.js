@@ -17,6 +17,7 @@ function create(cfg = {}, rng = Math.random){
     mode: (cfg.modes || ["turn"])[0], phase: "roll", rollNo: 0,
     dice: [1, 2, 3].map((v, id) => ({id, v})),          // in ordine di fila: dopo ogni azione, crescente
     hero: start.hero ?? Rules.HERO_START,
+    other: start.other,                                  // un altro Attante con il suo grado, per uno scambio tra due Attanti
     tarots: Rules.TAROTS.map(() => ({h: false, back: false})),
     trial: {g: start.trial ?? Rules.TRIAL.start, ended: false, canStop: false},
     events: {}};                                         // a che frase è arrivata ogni Eventualità
@@ -57,6 +58,7 @@ function create(cfg = {}, rng = Math.random){
         s.tarots.forEach(t => { t.h = false; t.back = false; });
         if (s.rollNo) msgs.push(isTrial() ? log("trial.bonfire", {g: s.trial.g}) : say("bonfire"));
         s.hero = Rules.HERO_START;
+        if (s.other !== undefined) s.other = Rules.HERO_START;   // nell'esempio del Falò anche la Squadra torna a 6
       }
       return {msgs, hero: s.hero};
     },
@@ -108,6 +110,20 @@ function create(cfg = {}, rng = Math.random){
       s.hero = h2; d.v = m2; sortDice();
       const key = kind === "swap" ? "swap" : Math.abs(h1 - m1) === 1 ? "shift_one" : "shift";
       return {ok: true, id: d.id, hero: h2, mid: m2, msgs: [say(key, {h1, m1, h2, m2, row: row(), v: mid()})]};
+    },
+    // Kharma tra due Attanti: l'Eroe e l'altro Attante si scambiano i gradi (tappa 5, la Squadra e Thaddeus)
+    swapOther(){
+      if (s.phase === "outcome") return {ok: false, msgs: [closed()]};
+      if (s.other === undefined) return {ok: false, msgs: []};
+      if (s.hero === s.other) return {ok: false, nope: true, msgs: [warn("equal", {v: s.hero})]};
+      [s.hero, s.other] = [s.other, s.hero];
+      return {ok: true, hero: s.hero, other: s.other, msgs: []};
+    },
+    // solo per mostrare il riordino (Tre dadi): un dado si ritira da solo, senza Tarocchi. Non è una regola del Turno
+    rerollDie(id, to){
+      const d = s.dice.find(x => x.id === id), from = d.v;
+      d.v = to ?? die(); sortDice();
+      return {ok: true, id, from, to: d.v, msgs: []};
     },
     tie(id){
       if (s.phase === "outcome") return {ok: false, msgs: [closed()]};
@@ -167,6 +183,7 @@ function create(cfg = {}, rng = Math.random){
         case "kharma": return api.toKharma();
         case "unleash": return api.unleash(n());
         case "swap": case "shift": return api.hero(step.do);
+        case "swap_other": return api.swapOther();
         case "tie": return api.tie(dieWith(step.value));
         case "outcome": { const r = api.conclude(); if (r.trial) api.advanceTrial(); return r; }
         case "stop": return api.stopTrial();
@@ -182,6 +199,7 @@ function create(cfg = {}, rng = Math.random){
         if (how !== Rules.TAROTS[n].auspicious.face) tarots[Rules.TAROTS[n].auspicious.face] = how;
       });
       const snap = {phase: s.phase, dice: vals(), hero: s.hero, tarots};
+      if (s.other !== undefined) snap.other = s.other;
       if (isTrial()) { snap.trial = s.trial.g; snap.trial_closed = s.trial.ended; }
       return snap;
     }};

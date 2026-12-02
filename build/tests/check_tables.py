@@ -187,7 +187,7 @@ def main():
                 if goal.get("tarot"):
                     idx = pg.evaluate(f"() => __rnp.Rules.tarotOf('{goal['tarot']}')")
                     pg.locator(f"{sel} .tarot[data-n='{idx}']").click()
-                elif goal["do"] in ("swap", "shift"):
+                elif goal["do"] in ("swap", "shift", "swap_other"):
                     pg.locator(f"{sel} .hero-a .die").click()
                 elif goal["do"] == "tie":
                     pg.locator(f"{sel} .ex-dice .die.can").first.click()

@@ -1,0 +1,38 @@
+{
+  "about": "Come si gioca, tappa 5, Scambiare: la Squadra, a 6, scambia con Thaddeus, a 4.",
+  "start": {
+    "dice": [
+      3,
+      4,
+      5
+    ],
+    "hero": 4,
+    "other": 6,
+    "tarots": {
+      "skill": "skill h"
+    },
+    "phase": "kharma"
+  },
+  "steps": [
+    {
+      "do": "swap_other",
+      "say": "swap"
+    }
+  ],
+  "goal": {
+    "do": "swap_other"
+  },
+  "expect": {
+    "phase": "kharma",
+    "dice": [
+      3,
+      4,
+      5
+    ],
+    "hero": 6,
+    "other": 4,
+    "tarots": {
+      "skill": "skill h"
+    }
+  }
+}

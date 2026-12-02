@@ -67,7 +67,8 @@ function card(root, cfg, T, art){
     const which = st.back ? "ominous" : "auspicious", side = t[which], fx = Rules.EFFECTS[side.effect];
     const [name, omen] = T.faces[side.face];
     const v = {name, omen, t1: T.tags[Rules.DIE_TRAITS[t.die]], t2: T.tags[side.effect], which: T.which[t.die],
-               need: T[fx.trigger], effect: S.legend[fx.step > 0 ? "better" : "worse"]};
+               need: T[fx.trigger], effect: S.legend[fx.step > 0 ? "better" : "worse"],
+               mark: fx.trigger === "pos" ? "✓" : "✗", step: fx.step > 0 ? "+1" : "-1"};   // i segni disegnati sulla carta
     c.setAttribute("aria-label", fill(T.card_face_aria, {name}));
     list.innerHTML = ["name_" + which, "traits", "omen", "die", "unleash"].map(k => `<li>${fill(S.legend[k], v)}</li>`).join("");
     root.querySelector(".turn").textContent = S.turn;

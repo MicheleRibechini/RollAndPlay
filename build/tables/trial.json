@@ -1,5 +1,5 @@
 {
-  "about": "Come si gioca, tappa 7, La Prova: gli uomini dell'usuraio a 3; Chiara tira 2, 5, 6, la Prova sale a 4.",
+  "about": "Come si gioca, tappa 7, La Prova: gli uomini dell'usuraio a 3; Chiara tira 2, 5, 6, risultato 5, e la Prova sale a 4.",
   "modes": [
     "trial"
   ],
@@ -7,14 +7,18 @@
     "tarots"
   ],
   "start": {
-    "dice": [
-      2,
-      5,
-      6
-    ],
     "trial": 3
   },
   "steps": [
+    {
+      "do": "roll",
+      "dice": [
+        2,
+        5,
+        6
+      ],
+      "say": "roll"
+    },
     {
       "do": "kharma"
     },
