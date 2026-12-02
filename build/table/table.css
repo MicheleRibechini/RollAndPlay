@@ -191,3 +191,62 @@
 
 .rnp-table .board.with-trial{align-items:flex-start}
 }
+/* ---------- tavoli degli esempi e tavoli senza Turno (RNP-SITE, Tavoli interattivi): più piccoli della sandbox,
+   senza barra delle fasi; le carte stanno in colonna sopra i dadi che ritirano */
+.rnp-table.ex,.rnp-table.v-ruler,.rnp-table.v-card{margin:14px 0 22px}
+.rnp-table .head.solo:empty{display:none}
+.rnp-table.ex{--cw:min(118px,21vw);--slot:var(--ch)}
+.rnp-table.ex .ex-board{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 10px 12px}
+.rnp-table.ex .grid{margin-top:0;grid-template-columns:repeat(3,var(--slot));gap:10px 10px}
+.rnp-table.ex .slot{width:var(--slot)}
+.rnp-table.ex .ex-dice,.rnp-table.ex .ex-labels{display:grid;grid-template-columns:repeat(3,var(--slot));column-gap:10px;justify-content:center;justify-items:center}
+.rnp-table.ex .ex-dice{margin-top:22px;gap:0 10px}
+.rnp-table.ex .ex-dice .die{--s:52px}
+.rnp-table.ex .ex-labels{margin-top:24px;font-size:.78rem;color:var(--ink-soft);text-align:center;line-height:1.2}
+.rnp-table .caption{min-height:calc(2 * 1.45em);line-height:1.45;font-size:.92rem;color:var(--ink-soft);margin:10px 0 8px}
+.rnp-table .caption.warn{color:var(--accent)}
+.rnp-table .ex-btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.rnp-table .ex-btns .main{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+.rnp-table .ex-btns .main:hover:not(:disabled){filter:brightness(1.1)}
+.rnp-table.ex .tarot[aria-disabled="true"]{cursor:default}
+/* righello del Kairos: sei gradi, i dadi degli Attanti sopra il loro grado, i due lati sotto */
+.rnp-table .ruler{max-width:520px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 10px 10px}
+.rnp-table .ruler .marks,.rnp-table .ruler .cells{display:grid;grid-template-columns:repeat(3,1fr) 8px repeat(3,1fr);gap:0 6px}
+.rnp-table .ruler .marks>div:nth-child(4),.rnp-table .ruler .cells>.cell:nth-child(4){grid-column:5}
+.rnp-table .ruler .marks>div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
+.rnp-table .ruler .mark{display:flex;flex-direction:column;align-items:center;gap:6px;background:transparent;border:none;padding:4px 2px;width:100%}
+.rnp-table .ruler .mark-die .die{--s:40px;cursor:pointer}
+.rnp-table .ruler .mark-name{font-size:.74rem;line-height:1.15;color:var(--ink);text-align:center}
+.rnp-table .ruler .mark.on .mark-name{color:var(--accent);font-weight:700}
+.rnp-table .ruler .cells{margin-top:6px}
+.rnp-table .ruler .cell{height:42px;font-size:1.15rem;font-weight:700;padding:0;border-radius:8px}
+.rnp-table .ruler .cell.on{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+.rnp-table .ruler .sides{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:8px}
+.rnp-table .ruler .sides span{border-top:2px solid var(--line);padding-top:4px;text-align:center;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft)}
+.rnp-table.v-ruler .caption{max-width:520px;margin:10px auto 0;min-height:calc(2 * 1.45em)}
+/* Tarocco annotato: la carta grande con i numeri, la legenda accanto (sotto, da telefono) */
+.rnp-table.v-card{--cw:190px}
+.rnp-table .anno{display:flex;gap:18px 30px;align-items:center;justify-content:center;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 14px}
+.rnp-table .anno-card{position:relative;margin:0 16px}
+.rnp-table.v-card .slot{width:var(--cw);height:var(--ch)}
+.rnp-table .badge{position:absolute;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--paper);font-size:.78rem;font-weight:700;
+  display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.25);pointer-events:none}
+.rnp-table .badge.b1{top:calc(14% - 11px);left:-26px}
+.rnp-table .badge.b2{top:calc(24% - 11px);left:-26px}
+.rnp-table .badge.b3{top:calc(60% - 11px);left:-26px}
+.rnp-table .badge.b4{top:calc(82% - 11px);left:-26px}
+.rnp-table .badge.b5{top:calc(82% - 11px);right:-26px}
+.rnp-table .anno-side{flex:1 1 260px;max-width:340px}
+.rnp-table .legend{margin:0 0 12px;padding-left:1.5em;font-size:.92rem;line-height:1.4}
+.rnp-table .legend li{margin:0 0 6px}
+.rnp-table .legend li::marker{color:var(--accent);font-weight:700}
+@media (max-width:620px){
+.rnp-table.ex{--cw:23vw;--slot:calc(var(--cw) * 1.2)}
+.rnp-table.ex .grid,.rnp-table.ex .ex-dice,.rnp-table.ex .ex-labels{column-gap:6px}
+.rnp-table.ex .ex-board{padding:12px 4px 10px}
+.rnp-table.ex .ex-dice .die{--s:46px}
+.rnp-table.v-card{--cw:44vw}
+.rnp-table .anno{padding:16px 10px}
+.rnp-table .ruler .mark-die .die{--s:34px}
+.rnp-table .ruler .mark-name{font-size:.68rem}
+}

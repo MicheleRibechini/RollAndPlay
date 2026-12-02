@@ -1,0 +1,11 @@
+{
+  "about": "Come si gioca, tappa 4, apertura: i sei Tarocchi nella disposizione ufficiale, sopra il tiro di Chiara, 1, 3, 5.",
+  "kind": "layout",
+  "start": {
+    "dice": [
+      1,
+      3,
+      5
+    ]
+  }
+}

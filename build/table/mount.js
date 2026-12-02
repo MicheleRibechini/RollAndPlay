@@ -18,8 +18,8 @@ function mount(root){
   const fromHash = Object.keys(hashes).find(m => location.hash === `#${hashes[m]}`);
   if (fromHash && fromHash !== st.mode) st.mode = fromHash;
   const ui = UI.create(root, T, S, e, D.art, modes), el = ui.el;
-  // suoni: la scelta del lettore, o quella del tavolo
-  const soundOn = () => Sfx.enabled(cfg.sound);
+  // suoni: la scelta del lettore, o quella del tavolo (senza "sound" il suono parte acceso)
+  const soundOn = () => Sfx.enabled(cfg.sound !== false);
   const sfx = name => Sfx.play(name, soundOn());
   // dadi che cambiano valore senza essere tirati: un balzo ciascuno, un solo suono per tutti, e solo se qualcosa cambia
   const bump = (...pairs) => {
@@ -210,7 +210,13 @@ function mount(root){
 
 // la barra delle fasi si ferma sotto la barra del sito
 const tb = document.querySelector(".topbar");
+// ogni tavolo con il suo componente: righello, carta annotata, disposizione, tavolo dell'esempio (con passi) o sandbox
+const VIEWS = {ruler: Views.ruler, card: Views.card, layout: Views.layout};
 document.querySelectorAll(".rnp-table[data-table]").forEach(root => {
+  const cfg = D.tables[root.dataset.table];
+  if (!cfg) return;
+  if (VIEWS[cfg.kind]) return VIEWS[cfg.kind](root, cfg, D.texts, D.art);
+  if (cfg.steps) return Example.mount(root, cfg, D.texts, D.art);
   if (tb) root.style.setProperty("--bar-top", `${tb.offsetHeight}px`);
   mount(root);
 });

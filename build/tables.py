@@ -12,7 +12,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 # ordine di unione: ogni modulo usa solo quelli prima di lui
-MODULES = ["dice.js", "rules.js", "tarot.js", "sfx.js", "engine.js", "narrator.js", "ui.js", "mount.js"]
+MODULES = ["dice.js", "rules.js", "tarot.js", "sfx.js", "engine.js", "narrator.js", "ui.js", "views.js", "example.js", "mount.js"]
 SOUNDS = ["roll", "bump", "rotate", "flip"]   # assets/sfx/<nome>.mp3: dado tirato, dado che cambia valore, Tarocco ruotato e girato
 FACES = ["talent", "impetus", "passion", "nightmare", "ambition", "aberration",
          "skill", "pride", "duty", "obsession", "redemption", "trauma"]
@@ -21,7 +21,8 @@ MODES = ["turn", "trial"]
 GESTURES = ["reroll", "unleash", "swap", "shift", "tie"]
 STEPS = {"roll": ["dice"], "reroll": ["tarot", "to"], "kharma": [], "unleash": ["tarot"], "swap": [], "shift": [],
          "tie": ["value"], "outcome": [], "stop": [], "bonfire": []}
-KEYS = {"about", "modes", "hash", "start", "gestures", "steps", "goal", "expect", "sound"}
+KEYS = {"about", "kind", "modes", "hash", "start", "gestures", "steps", "goal", "expect", "sound", "marks", "tarot"}
+KINDS = ["play", "ruler", "card", "layout"]   # play: sandbox e tavoli degli esempi; gli altri senza Turno
 START_KEYS = {"dice", "hero", "trial", "tarots", "phase"}
 
 
@@ -48,6 +49,25 @@ def check(tid, cfg):
     w = f"build/tables/{tid}.json"
     for k in set(cfg) - KEYS:
         fail(f"{w}: chiave sconosciuta '{k}'")
+    kind = cfg.get("kind", "play")
+    if kind not in KINDS:
+        fail(f"{w}: kind '{kind}' sconosciuto ({', '.join(KINDS)})")
+    if kind == "ruler":
+        for i, m in enumerate(cfg.get("marks", []), 1):
+            if set(m) - {"id", "g", "tint"} or "id" not in m:
+                fail(f"{w}: marks, voce {i}: servono id e g (e, se serve, tint)")
+            check_die(m.get("g"), f"{w}, marks, voce {i}")
+            if m.get("tint", "") not in ("", "R", "B"):
+                fail(f"{w}: marks, voce {i}: tint vale R (Eroe) o B (Prova)")
+    if kind == "card" and cfg.get("tarot") not in TAROT_IDS:
+        fail(f"{w}: tarot vuole un Tarocco, con la faccia fausta: {', '.join(TAROT_IDS)}")
+    if kind == "layout" and len(cfg.get("start", {}).get("dice", [])) != 3:
+        fail(f"{w}: la disposizione vuole start.dice, i tre dadi dell'esempio")
+    if cfg.get("steps") and not cfg.get("start", {}).get("dice"):
+        fail(f"{w}: un tavolo dell'esempio vuole start.dice")
+    goal = cfg.get("goal")
+    if goal is not None and (set(goal) - {"do", "tarot"} or goal.get("do") not in GESTURES or goal.get("tarot", "talent") not in FACES):
+        fail(f"{w}: goal vuole do (un gesto) e, per ritirare, tarot")
     for m in cfg.get("modes", []):
         if m not in MODES:
             fail(f"{w}: modo '{m}' sconosciuto")

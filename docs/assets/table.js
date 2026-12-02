@@ -666,6 +666,29 @@ const MARKUP = `<div class="head"><div class="tabs" role="tablist"></div><button
 <div class="grid s-graphic"></div>
 <div class="log"><ol></ol></div>`;
 
+// un messaggio del motore in testo: i codici delle variabili diventano parole della lingua
+function textOf(T, m){
+  const tpl = m.key.startsWith("trial.") ? T.trial.log[m.key.slice(6)] : T.log[m.key];
+  const v = {...m.vars};
+  for (const k of ["card", "other"]) if (k in v) v[k] = T.faces[v[k]][0];
+  for (const k of ["need", "have", "side"]) if (k in v) v[k] = T[v[k]];
+  if ("which" in v) v.which = T.which[v.which];
+  if ("from" in v && T.the) v.from_the = T.the[v.from];   // "l'1", "il 3": l'articolo dipende dal numero
+  if ("action" in v) v.action = T.trial.action[v.action];
+  if ("formula" in v) v.formula = T.formula[v.formula];
+  return fill(tpl, v);
+}
+// il comando del suono, con l'icona e il testo per lo stato; si vede solo se ci sono suoni
+function soundButton(b, T, on){
+  b.hidden = !Sfx.has();
+  b.innerHTML = SOUND_ICON[on ? "on" : "off"];
+  const label = on ? T.sound_on : T.sound_off;
+  b.setAttribute("aria-label", label); b.title = label;
+  b.setAttribute("aria-pressed", String(on));
+}
+// un tocco che non si può fare: l'elemento trema
+function nopeEl(x){ x.classList.remove("nope"); void x.offsetWidth; x.classList.add("nope"); }
+
 // root: l'elemento .rnp-table; T: testi del motore; S: testi di questo tavolo; e: il motore; art: illustrazioni
 function create(root, T, S, e, art, modes){
   root.innerHTML = MARKUP;
@@ -678,17 +701,7 @@ function create(root, T, S, e, art, modes){
   if (modes.length < 2) { el.tabs.remove(); root.querySelector(".head").classList.add("solo"); }
   const st = e.state;
 
-  // un messaggio del motore in testo: i codici delle variabili diventano parole della lingua
-  function text(m){
-    const tpl = m.key.startsWith("trial.") ? T.trial.log[m.key.slice(6)] : T.log[m.key];
-    const v = {...m.vars};
-    for (const k of ["card", "other"]) if (k in v) v[k] = T.faces[v[k]][0];
-    for (const k of ["need", "have", "side"]) if (k in v) v[k] = T[v[k]];
-    if ("which" in v) v.which = T.which[v.which];
-    if ("action" in v) v.action = T.trial.action[v.action];
-    if ("formula" in v) v.formula = T.formula[v.formula];
-    return fill(tpl, v);
-  }
+  const text = m => textOf(T, m);
   function show(msgs){
     for (const m of msgs) {
       const s = text(m);
@@ -696,15 +709,8 @@ function create(root, T, S, e, art, modes){
       if (m.to !== "warn") { const li = document.createElement("li"); li.textContent = s; el.log.append(li); }
     }
   }
-  // il comando del suono: si vede solo se ci sono suoni
-  function renderSound(on){
-    el.sound.hidden = !Sfx.has();
-    el.sound.innerHTML = SOUND_ICON[on ? "on" : "off"];
-    const label = on ? T.sound_on : T.sound_off;
-    el.sound.setAttribute("aria-label", label); el.sound.title = label;
-    el.sound.setAttribute("aria-pressed", String(on));
-  }
-  function nope(x){ x.classList.remove("nope"); void x.offsetWidth; x.classList.add("nope"); }
+  const renderSound = on => soundButton(el.sound, T, on);
+  const nope = nopeEl;
 
   function renderCards(){
     el.grid.innerHTML = Rules.TAROTS.map((t, n) => Tarot.card(t, n, st.tarots[n], T, art)).join("");
@@ -793,7 +799,248 @@ function create(root, T, S, e, art, modes){
   }
   return {el, text, show, nope, renderSound, renderCards, renderText, update, hint, narrate, fadeNarrator};
 }
-return {create, fill};
+return {create, fill, text: textOf, soundButton, nopeEl};
+})();
+// ===== views.js
+/* Tavoli senza Turno (RNP-SITE, Tavoli interattivi): il righello del Kairos, il Tarocco annotato, la disposizione
+   ufficiale. Mostrano lo stato del loro esempio e si toccano; niente motore e niente rigioco.
+   Configurazione: build/tables/<id>.json con "kind" ("ruler", "card", "layout"); testi sotto il suo id. */
+const Views = (() => {
+const fill = UI.fill;
+const head = sound => `<div class="head solo">${sound ? `<button type="button" class="sound" hidden></button>` : ""}</div>`;
+// il comando del suono di un tavolo che suona: acceso, salvo "sound": false
+function sound(root, cfg, T){
+  const b = root.querySelector(".sound");
+  const on = () => Sfx.enabled(cfg.sound !== false);
+  if (!b) return on;
+  const render = () => UI.soundButton(b, T, on());
+  b.onclick = () => Sfx.set(!on());
+  document.addEventListener("rnp-sound", render);
+  render();
+  return on;
+}
+const key = (ev, fn) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fn(); } };
+
+// ---------- righello del Kairos: i gradi da 1 a 6, i dadi degli Attanti dell'esempio; un tocco, la lettura
+function ruler(root, cfg, T){
+  const S = cfg.texts || {}, marks = cfg.marks || [];
+  root.classList.add("v-ruler");
+  const col = g => marks.filter(m => m.g === g).map(m =>
+    `<button type="button" class="mark" data-mark="${m.id}"><span class="mark-die"></span><span class="mark-name">${S.marks[m.id].label || S.marks[m.id].name}</span></button>`).join("");
+  root.innerHTML = head(false) + `<div class="ruler">`
+    + `<div class="marks">${[1, 2, 3, 4, 5, 6].map(g => `<div>${col(g)}</div>`).join("")}</div>`
+    + `<div class="cells">${[1, 2, 3, 4, 5, 6].map(g => `<button type="button" class="cell${g > 3 ? " pos" : " neg"}" data-g="${g}">${g}</button>`).join("")}</div>`
+    + `<div class="sides"><span>${T.neg}</span><span>${T.pos}</span></div></div>`
+    + `<p class="caption" aria-live="polite">${S.start || ""}</p>`;
+  for (const m of marks) {
+    const d = Dice.make(m.g, m.tint || "", fill(S.die_aria || "{name}: {g}", {name: S.marks[m.id].name, g: m.g}));
+    d.classList.add("fixed"); d.removeAttribute("tabindex"); d.setAttribute("role", "img");
+    root.querySelector(`[data-mark="${m.id}"] .mark-die`).append(d);
+  }
+  const cap = root.querySelector(".caption");
+  const pick = (b, text) => {
+    root.querySelectorAll(".cell, .mark").forEach(x => x.classList.toggle("on", x === b));
+    cap.textContent = text;
+  };
+  root.querySelector(".ruler").addEventListener("click", ev => {
+    const c = ev.target.closest(".cell"), m = ev.target.closest(".mark");
+    if (c) { const g = +c.dataset.g; pick(c, `${g}: ${T.reading[g]}. ${T.formula[g]}`); }
+    else if (m) pick(m, S.marks[m.dataset.mark].line);
+  });
+  root.rnp = {pick: g => root.querySelector(`.cell[data-g="${g}"]`).click()};
+}
+
+// ---------- Tarocco annotato: una carta grande, numeri sulle sue parti e una legenda che segue la faccia
+function card(root, cfg, T, art){
+  const S = cfg.texts || {}, n = Rules.tarotOf(cfg.tarot), t = Rules.TAROTS[n], st = {h: false, back: false};
+  root.classList.add("v-card");
+  root.innerHTML = head(true) + `<div class="anno"><div class="anno-card s-graphic">${Tarot.card(t, n, st, T, art)}`
+    + [1, 2, 3, 4, 5].map(i => `<span class="badge b${i}" aria-hidden="true">${i}</span>`).join("") + `</div>`
+    + `<div class="anno-side"><ol class="legend" aria-live="polite"></ol><button type="button" class="turn"></button></div></div>`;
+  const on = sound(root, cfg, T), c = root.querySelector(".tarot"), list = root.querySelector(".legend");
+  function legend(){
+    const which = st.back ? "ominous" : "auspicious", side = t[which], fx = Rules.EFFECTS[side.effect];
+    const [name, omen] = T.faces[side.face];
+    const v = {name, omen, t1: T.tags[Rules.DIE_TRAITS[t.die]], t2: T.tags[side.effect], which: T.which[t.die],
+               need: T[fx.trigger], effect: S.legend[fx.step > 0 ? "better" : "worse"]};
+    c.setAttribute("aria-label", fill(T.card_face_aria, {name}));
+    list.innerHTML = ["name_" + which, "traits", "omen", "die", "unleash"].map(k => `<li>${fill(S.legend[k], v)}</li>`).join("");
+    root.querySelector(".turn").textContent = S.turn;
+  }
+  const turn = () => { st.back = !st.back; c.classList.toggle("back", st.back); Sfx.play("flip", on()); legend(); };
+  c.addEventListener("click", turn);
+  c.addEventListener("keydown", ev => key(ev, turn));
+  root.querySelector(".turn").onclick = turn;
+  legend();
+  root.rnp = {turn, state: st};
+}
+
+// ---------- disposizione ufficiale: i sei Tarocchi sopra i dadi dell'esempio, ogni colonna sopra il dado che ritira
+function layout(root, cfg, T, art){
+  const S = cfg.texts || {}, st = Rules.TAROTS.map(() => ({h: false, back: false}));
+  root.classList.add("ex", "v-layout");
+  root.innerHTML = head(true) + `<div class="ex-board"><div class="grid s-graphic">`
+    + Rules.TAROTS.map((t, n) => Tarot.card(t, n, st[n], T, art)).join("")
+    + `</div><div class="ex-dice row"></div><div class="ex-labels">${T.which.map(w => `<span>${w}</span>`).join("")}</div></div>`
+    + `<p class="caption">${S.start || ""}</p>`;
+  const on = sound(root, cfg, T), row = root.querySelector(".ex-dice");
+  [...cfg.start.dice].sort((a, b) => a - b).forEach((v, i) => {
+    const d = Dice.make(v, "", T.die_aria);
+    d.classList.add("fixed"); d.classList.toggle("mid", i === 1); d.removeAttribute("tabindex"); d.setAttribute("role", "img");
+    row.append(d);
+  });
+  const grid = root.querySelector(".grid");
+  const label = x => { const k = +x.dataset.n; x.setAttribute("aria-label", fill(T.card_face_aria, {name: T.faces[Rules.shown(k, st[k].back).face][0]})); };
+  const turn = x => { const k = +x.dataset.n; st[k].back = !st[k].back; x.classList.toggle("back", st[k].back); Sfx.play("flip", on()); label(x); };
+  grid.querySelectorAll(".tarot").forEach(label);
+  grid.addEventListener("click", ev => { const x = ev.target.closest(".tarot"); if (x) turn(x); });
+  grid.addEventListener("keydown", ev => { const x = ev.target.closest(".tarot"); if (x) key(ev, () => turn(x)); });
+  root.rnp = {state: st};
+}
+
+return {ruler, card, layout};
+})();
+// ===== example.js
+/* Tavolo dell'esempio (RNP-SITE, Tavoli interattivi): ripropone lo stato di un esempio "Al tavolo" e lo rigioca
+   passo per passo; con Prova tu il gesto lo fa il lettore. Una volta sola quando entra nello schermo, muto,
+   poi resta fermo sullo stato finale. Configurazione: build/tables/<id>.json (start, steps, goal, gestures). */
+const Example = (() => {
+const wait = ms => new Promise(r => setTimeout(r, Dice.reduce() ? 0 : ms));
+const MARKUP = `<div class="head solo"><button type="button" class="sound" hidden></button></div>
+<div class="ex-board"><div class="grid s-graphic"></div><div class="ex-dice row"></div><div class="ex-labels"></div></div>
+<p class="caption" aria-live="polite"></p>
+<div class="ex-btns"><button type="button" class="b1"></button><button type="button" class="b2 main"></button></div>`;
+
+// root: l'elemento .rnp-table; cfg: la configurazione; T: testi del motore; art: illustrazioni
+function mount(root, cfg, T, art){
+  const S = cfg.texts || {}, fill = UI.fill;
+  root.classList.add("ex");
+  root.innerHTML = MARKUP;
+  const $ = s => root.querySelector(s);
+  const el = {grid: $(".grid"), row: $(".ex-dice"), labels: $(".ex-labels"), cap: $(".caption"), b1: $(".b1"), b2: $(".b2"), sound: $(".sound")};
+  el.labels.innerHTML = T.which.map(w => `<span>${w}</span>`).join("");
+  let e, mode = "example", busy = false, played = false, muted = false, tried = false;
+  const byId = new Map();
+  const soundOn = () => !muted && Sfx.enabled(cfg.sound !== false);
+  const sfx = name => Sfx.play(name, soundOn());
+
+  // un messaggio del motore, nelle parole della lingua (lo stesso testo del registro della sandbox)
+  const say = m => UI.text(T, m);
+  function caption(text, warn){ el.cap.textContent = text; el.cap.classList.toggle("warn", !!warn); }
+
+  // da capo: lo stato di partenza dell'esempio, senza animazioni
+  function reset(){
+    e = Engine.create(mode === "try" ? cfg : Object.assign({}, cfg, {gestures: undefined}),
+                      mode === "try" ? Math.random : () => { throw new Error("passo senza valore"); });
+    e.roll(cfg.start.dice);
+    if (cfg.start.phase === "kharma") e.toKharma();
+    el.grid.innerHTML = Rules.TAROTS.map((t, n) => Tarot.card(t, n, e.state.tarots[n], T, art)).join("");
+    el.row.replaceChildren(); byId.clear();
+    for (const d of e.state.dice) { const x = Dice.make(d.v, "", T.die_aria); x.dataset.id = d.id; byId.set(d.id, x); el.row.append(x); }
+    marks();
+  }
+  // il dado di mezzo segnato, e ciò che il lettore può toccare
+  function marks(){
+    [...el.row.children].forEach((d, i) => { d.classList.toggle("mid", i === 1); d.classList.add("fixed"); d.removeAttribute("tabindex"); });
+    el.grid.querySelectorAll(".tarot").forEach(c => {
+      const can = mode === "try" && !busy && !tried && e.canTarot(+c.dataset.n);
+      c.classList.toggle("can", can);
+      if (mode === "try") { c.tabIndex = 0; c.removeAttribute("aria-disabled"); }
+      else { c.removeAttribute("tabindex"); c.setAttribute("aria-disabled", "true"); }
+    });
+  }
+  function buttons(){
+    el.b1.textContent = mode === "try" ? T.example.restart : T.example.replay;
+    el.b2.textContent = mode === "try" ? T.example.back : T.example.try;
+    el.b1.disabled = el.b2.disabled = busy;
+  }
+
+  // ---------- un passo, con le sue animazioni: lo stesso ordine della sandbox
+  async function animate(step, r){
+    if (step.do === "reroll") {
+      const c = el.grid.querySelector(`.tarot[data-n="${Rules.tarotOf(step.tarot)}"]`);
+      c.classList.add("h"); sfx("rotate");
+      await wait(250);
+      sfx("roll");
+      await Dice.roll(byId.get(r.id), r.to, 0);
+      await wait(140);
+      await Dice.sort(el.row, [r.id].map(i => byId.get(i)));
+    }
+  }
+  // rigioca l'esempio: dallo stato di partenza, un passo alla volta, con la frase di ogni passo
+  async function replay(silent){
+    if (busy) return;
+    busy = true; muted = !!silent; mode = "example"; buttons();
+    reset();
+    caption(S.start || "");
+    await wait(900);
+    for (const step of cfg.steps || []) {
+      const r = e.play(step);
+      await animate(step, r);
+      marks();
+      if (step.say && S.say) caption(S.say[step.say]);
+      await wait(600);
+    }
+    busy = false; muted = false; played = true; marks(); buttons();
+  }
+
+  // ---------- Prova tu: lo stesso tavolo, il gesto lo fa il lettore
+  function tryStart(){
+    if (busy) return;
+    mode = "try"; tried = false; reset(); buttons();
+    caption(S.try.start);
+  }
+  // il messaggio di Prova tu: prima se il lettore ha fatto ciò che l'esempio chiedeva, poi cosa è successo.
+  // r: il risultato del motore; n: il Tarocco usato
+  function verdict(n, r){
+    const g = cfg.goal || {}, want = Rules.tarotOf(g.tarot), die = Rules.TAROTS[n].die;
+    const card = T.the_face[Rules.shown(n, false).face], Card = card[0].toUpperCase() + card.slice(1);
+    const vars = {card, Card, which: T.which[die], from_the: T.the[r.from], to: r.to, row: e.row(), v: e.mid()};
+    const key = n === want ? "done" : die === Rules.TAROTS[want].die ? "same_die" : "other_die";
+    return `${fill(S.try[key], vars)} ${fill(S.try.result, vars)}`;
+  }
+  async function tap(n){
+    if (mode !== "try" || busy) return;
+    const c = el.grid.querySelector(`.tarot[data-n="${n}"]`);
+    if (tried) { UI.nopeEl(c); caption(S.try.again, true); return; }
+    const r = e.reroll(n);
+    if (!r.ok) { if (r.nope) UI.nopeEl(c); caption(r.msgs.map(say).join(" "), true); return; }
+    busy = true; tried = true; marks(); buttons();
+    c.classList.add("h"); sfx("rotate");
+    await wait(250);
+    sfx("roll");
+    await Dice.roll(byId.get(r.id), r.to, 0);
+    await wait(140);
+    await Dice.sort(el.row, [byId.get(r.id)]);
+    busy = false; marks(); buttons();
+    caption(verdict(n, r));
+  }
+
+  // ---------- eventi
+  el.grid.addEventListener("click", ev => { const c = ev.target.closest(".tarot"); if (c) tap(+c.dataset.n); });
+  el.grid.addEventListener("keydown", ev => {
+    const c = ev.target.closest(".tarot");
+    if (c && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); tap(+c.dataset.n); }
+  });
+  el.b1.onclick = () => mode === "try" ? tryStart() : replay(false);
+  el.b2.onclick = () => mode === "try" ? (mode = "example", replay(false)) : tryStart();
+  el.sound.onclick = () => Sfx.set(!Sfx.enabled(cfg.sound !== false));
+  const renderSound = () => UI.soundButton(el.sound, T, Sfx.enabled(cfg.sound !== false));
+  document.addEventListener("rnp-sound", renderSound);
+  renderSound();
+
+  // stato di partenza subito; il rigioco quando il tavolo entra nello schermo, una volta sola, muto.
+  // Con le animazioni ridotte si vede subito lo stato finale
+  reset(); buttons(); caption(S.start || "");
+  root.rnp = {get engine(){ return e; }, replay, tryStart, tap};   // per la verifica automatica
+  if (Dice.reduce()) { replay(true); return root; }
+  const io = new IntersectionObserver(es => {
+    if (es.some(x => x.isIntersecting) && !played && !busy) { io.disconnect(); replay(true); }
+  }, {threshold: .6});
+  io.observe(el.row);
+  return root;
+}
+return {mount};
 })();
 // ===== mount.js
 /* Monta i tavoli della pagina: ogni elemento .rnp-table con data-table="<id>" riceve la sua configurazione
@@ -816,8 +1063,8 @@ function mount(root){
   const fromHash = Object.keys(hashes).find(m => location.hash === `#${hashes[m]}`);
   if (fromHash && fromHash !== st.mode) st.mode = fromHash;
   const ui = UI.create(root, T, S, e, D.art, modes), el = ui.el;
-  // suoni: la scelta del lettore, o quella del tavolo
-  const soundOn = () => Sfx.enabled(cfg.sound);
+  // suoni: la scelta del lettore, o quella del tavolo (senza "sound" il suono parte acceso)
+  const soundOn = () => Sfx.enabled(cfg.sound !== false);
   const sfx = name => Sfx.play(name, soundOn());
   // dadi che cambiano valore senza essere tirati: un balzo ciascuno, un solo suono per tutti, e solo se qualcosa cambia
   const bump = (...pairs) => {
@@ -1008,7 +1255,13 @@ function mount(root){
 
 // la barra delle fasi si ferma sotto la barra del sito
 const tb = document.querySelector(".topbar");
+// ogni tavolo con il suo componente: righello, carta annotata, disposizione, tavolo dell'esempio (con passi) o sandbox
+const VIEWS = {ruler: Views.ruler, card: Views.card, layout: Views.layout};
 document.querySelectorAll(".rnp-table[data-table]").forEach(root => {
+  const cfg = D.tables[root.dataset.table];
+  if (!cfg) return;
+  if (VIEWS[cfg.kind]) return VIEWS[cfg.kind](root, cfg, D.texts, D.art);
+  if (cfg.steps) return Example.mount(root, cfg, D.texts, D.art);
   if (tb) root.style.setProperty("--bar-top", `${tb.offsetHeight}px`);
   mount(root);
 });

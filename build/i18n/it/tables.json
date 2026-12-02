@@ -48,5 +48,54 @@
         ]
       }
     }
+  },
+  "kairos": {
+    "start": "Tocca un numero o un nome.",
+    "die_aria": "Dado di {name}: {g}",
+    "marks": {
+      "lord": {
+        "name": "lord Mordaunt",
+        "line": "Il lord è a 2: Negativo. Ogni nave paga, e chi non paga non entra."
+      },
+      "people": {
+        "name": "la gente del porto",
+        "line": "La gente del porto è a 4: Positivo, con un Imprevisto. Sì, ma di nascosto.",
+        "label": "gente del porto"
+      },
+      "thaddeus": {
+        "name": "Thaddeus",
+        "line": "Thaddeus è a 6: Positivo, con un'Opportunità. Il grado di un Eroe parte da 6."
+      }
+    }
+  },
+  "tarot-layout": {
+    "start": "I Tarocchi al centro del tavolo, sopra i dadi di Chiara: ogni colonna sta sopra un dado. Tocca un Tarocco per girarlo."
+  },
+  "tarot-card": {
+    "turn": "Gira",
+    "legend": {
+      "name_auspicious": "Il nome, {name}. È la faccia fausta: aiuta gli Eroi.",
+      "name_ominous": "Il nome, {name}. È la faccia infausta: li ostacola.",
+      "traits": "I due Tratti. {t1} dice quale dado ritira, {t2} con quale esito si sprigiona e cosa fa.",
+      "omen": "Il presagio, «{omen}»: una frase da rendere vera nella storia.",
+      "die": "I tre esagoni: quello pieno dice quale dado ritira, {which}.",
+      "unleash": "Il riquadro con la spunta o la X: si sprigiona con un {need}, e {effect}.",
+      "better": "lo migliora",
+      "worse": "lo peggiora"
+    }
+  },
+  "reroll": {
+    "start": "Come prima: Chiara ha tirato 1, 3, 5. Il dado di mezzo è il 3.",
+    "say": {
+      "reroll": "Davide ruota in orizzontale la Competenza e ritira l'1. Esce 4: in fila 3, 4, 5. Risultato 4."
+    },
+    "try": {
+      "start": "Prova tu: ritira l'1, come Davide. Tocca un Tarocco.",
+      "done": "Come Davide: {card} ritira il dado più basso, l'1.",
+      "same_die": "{Card} ritira lo stesso dado, l'1. Davide sceglie la Competenza: si sprigiona con un Negativo, e lo migliora.",
+      "other_die": "{Card} ritira {which}, {from_the}. Davide vuole ritirare l'1, il più basso.",
+      "result": "Esce {to}: in fila {row}, risultato {v}.",
+      "again": "Hai già ritirato. Per provare un altro Tarocco, tocca Ricomincia."
+    }
   }
 }

@@ -1,21 +1,24 @@
 # Tavoli: schema delle configurazioni
 
-Un tavolo è un file `build/tables/<id>.json`, richiamato in un MANUAL con `> [!table] <id>` sotto l'esempio "Al tavolo" (RNP-SITE, Tavoli interattivi). L'id è in inglese, minuscolo, con i trattini: `reroll`, `kharma-shift`. Per fare un tavolo nuovo bastano questa pagina e un esempio: `sandbox.json` per il gioco libero, `build/tests/tables/` per i passi. Il motore non si legge.
+Un tavolo è un file `build/tables/<id>.json`, richiamato in un MANUAL con `> [!table] <id>` sotto l'esempio "Al tavolo" (RNP-SITE, Tavoli interattivi). L'id è in inglese, minuscolo, con i trattini: `reroll`, `kharma-shift`. Per fare un tavolo nuovo bastano questa pagina e un esempio: `sandbox.json` per il gioco libero, `reroll.json` per un tavolo dell'esempio, `build/tests/tables/` per altri passi. Il motore non si legge.
 
-La build controlla ogni configurazione e si ferma con un errore se trova una chiave sconosciuta, un nome che non è nel glossario o un dado fuori da 1-6. Dopo ogni modifica al motore o alle regole Claude lancia `python build/tests/check_tables.py`.
+La build controlla ogni configurazione e si ferma con un errore se trova una chiave sconosciuta, un componente sconosciuto, un nome che non è nel glossario o un dado fuori da 1-6. Dopo ogni modifica al motore o alle regole Claude lancia `python build/tests/check_tables.py`.
 
 ## Chiavi
 
 | Chiave | Cosa contiene | Usata dal motore |
 |---|---|---|
 | `about` | Una riga per chi legge il file: quale esempio del manuale ripropone. | No, è un commento |
+| `kind` | Il componente: `play` (un Turno con il motore: la sandbox e, con `steps`, il tavolo dell'esempio), `ruler` (righello del Kairos), `card` (Tarocco annotato), `layout` (disposizione ufficiale sopra i dadi). Senza: `play`. | Sì |
+| `marks` | Solo `ruler`: i dadi degli Attanti dell'esempio, `[{"id": "lord", "g": 2}]`; `"tint": "R"` per il dado rosso di un Eroe. Nome e frase stanno nei testi, sotto `marks.<id>` (`name`, `label` facoltativo per un nome più corto sopra il dado, `line`). | Sì |
+| `tarot` | Solo `card`: il Tarocco da annotare, con la faccia fausta (`skill`). | Sì |
 | `modes` | Le schede: `turn` (un Turno), `trial` (una Prova). Con due modi il tavolo ha le schede; la prima è quella di partenza. Senza: `["turn"]`. | Sì |
 | `hash` | Per ogni modo, l'ancora dell'indirizzo che lo apre: `{"trial": "prova"}` vuol dire che `#prova` apre la Prova. L'ancora è pubblica, quindi in italiano. | Sì |
 | `start` | Lo stato di partenza, sotto. | Sì |
-| `sound` | `true` se il tavolo parte con il suono acceso, `false` o assente se parte spento. La scelta del lettore, quando c'è, vale per tutti i tavoli. | Sì |
+| `sound` | `false` se il tavolo parte con il suono spento; assente, parte acceso (Michele, 2 dicembre 2026). La scelta del lettore, quando c'è, vale per tutti i tavoli. Il rigioco automatico è sempre muto. | Sì |
 | `gestures` | I gesti permessi: `reroll` (ritirare), `unleash` (sprigionare), `swap` (scambio), `shift` (avvicinamento), `tie` (dadi uguali). Un gesto non permesso dà il messaggio `not_here`. Senza la chiave, tutti. | Sì |
-| `steps` | I passi da rigiocare, sotto. | Sì, nella verifica; nel tavolo dell'esempio dalla fase 2 |
-| `goal` | L'obiettivo di Prova tu: quale gesto deve fare il lettore e a che stato deve arrivare. | Dalla fase 2 |
+| `steps` | I passi da rigiocare, sotto. Con i passi, un tavolo `play` è un tavolo dell'esempio: rigioco e Prova tu. | Sì |
+| `goal` | L'obiettivo di Prova tu: `{"do": "reroll", "tarot": "skill"}`, il gesto che l'esempio chiede. I messaggi stanno nei testi, sotto `try`. | Sì |
 | `expect` | Lo stato finale atteso dopo i passi, nella forma di `start` più `phase`. Obbligatorio se ci sono passi. | Sì, nella verifica |
 
 ### Stato (`start`, `expect`)
@@ -43,11 +46,28 @@ Una lista di oggetti con `do`. I valori a caso si scrivono sempre: un passo che 
 | `stop` | | Basta così: chiude la Prova dopo un successo che l'ha portata a 4 o a 5. |
 | `bonfire` | | Falò. |
 
-Ogni passo può avere `say`, la chiave della frase da mostrare in quel passo (fase 2, in `i18n/<lingua>/tables.json`).
+Ogni passo può avere `say`, la chiave della frase da mostrare in quel passo, sotto `say` nei testi del tavolo.
 
 ## Testi
 
-I testi di un tavolo stanno in `i18n/<lingua>/tables.json`, sotto il suo id: `note` (per modo) e, per una Prova, `trial` con `name`, `lines` (le frasi del Narratore: `start`, poi `up`, `down` e `stop` per grado) ed `events` (le Eventualità per risultato del dado). I testi comuni a tutti i tavoli stanno in `i18n/<lingua>/table.json`.
+I testi di un tavolo stanno in `i18n/<lingua>/tables.json`, sotto il suo id:
+
+- sandbox: `note` (per modo) e, per una Prova, `trial` con `name`, `lines` (le frasi del Narratore: `start`, poi `up`, `down` e `stop` per grado) ed `events` (le Eventualità per risultato del dado);
+- tavolo dell'esempio: `start` (la riga sotto i dadi prima del rigioco), `say` (una frase per passo), `try` (Prova tu: `start`; `done`, `same_die`, `other_die` per il verdetto; `result`, cosa è successo; `again`, se tocca di nuovo). Variabili: `{card}`, `{Card}` (con l'articolo), `{which}`, `{from_the}`, `{to}`, `{row}`, `{v}`;
+- righello: `start`, `die_aria`, `marks`;
+- carta annotata: `turn` (il tasto) e `legend`, una frase per numero (`name_auspicious`, `name_ominous`, `traits`, `omen`, `die`, `unleash`, più `better` e `worse`);
+- disposizione: `start`.
+
+I testi comuni a tutti i tavoli stanno in `i18n/<lingua>/table.json`: tra questi le letture dei gradi (`reading`), le facce con l'articolo (`the_face`) e i tasti del tavolo dell'esempio (`example`).
+
+## Tavoli del manuale
+
+| Tavolo | Tappa | `kind` |
+|---|---|---|
+| `kairos` | 1, Il Kairos | `ruler` |
+| `tarot-layout` | 4, apertura | `layout` |
+| `tarot-card` | 4, I Tarocchi | `card` |
+| `reroll` | 4, Ritirare | `play`, con passi e Prova tu |
 
 ## Esempio minimo
 

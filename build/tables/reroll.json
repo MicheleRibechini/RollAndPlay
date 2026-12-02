@@ -1,0 +1,36 @@
+{
+  "about": "Come si gioca, tappa 4, Ritirare: Davide ritira l'1 con la Competenza, esce 4.",
+  "start": {
+    "dice": [
+      1,
+      3,
+      5
+    ]
+  },
+  "gestures": [
+    "reroll"
+  ],
+  "steps": [
+    {
+      "do": "reroll",
+      "tarot": "skill",
+      "to": 4,
+      "say": "reroll"
+    }
+  ],
+  "goal": {
+    "do": "reroll",
+    "tarot": "skill"
+  },
+  "expect": {
+    "phase": "fate",
+    "dice": [
+      3,
+      4,
+      5
+    ],
+    "tarots": {
+      "skill": "skill h"
+    }
+  }
+}

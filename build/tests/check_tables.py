@@ -6,7 +6,9 @@ In un browser senza finestra carica il motore da build/table/ e:
    e controlla di arrivare allo stato atteso (expect): se una regola cambiata rompe un esempio, si vede qui;
 2. controlla alcune regole a mano (scambio, avvicinamento, dadi uguali, sprigionare ai bordi);
 3. controlla che ogni messaggio del motore abbia il suo testo in ogni lingua;
-4. fa una prova veloce della sandbox, Un Turno e Una Prova, senza errori nella pagina.
+4. fa una prova veloce della sandbox, Un Turno e Una Prova, senza errori nella pagina;
+5. prova i tavoli del manuale: righello, carta annotata, disposizione, tavolo dell'esempio con Prova tu,
+   e il rigioco quando il tavolo entra nello schermo (con le animazioni vere, non ridotte).
 
 Uso: python build/tests/check_tables.py [--chrome PERCORSO]. Serve Playwright per Python.
 Esce con codice 1 se qualcosa non torna.
@@ -88,20 +90,40 @@ def check_texts():
 
 
 def harness(tmp, lang="it"):
-    """Una pagina minima con il motore, i testi e la sandbox."""
+    """Una pagina minima con il motore, i testi e tutti i tavoli: la sandbox in cima, gli altri sotto, distanziati."""
     t = tables.Tables()
     d = BUILD / "i18n" / lang
     texts = json.loads((d / "table.json").read_text(encoding="utf8"))
     tt = json.loads((d / "tables.json").read_text(encoding="utf8"))
     data = {"table": {"texts": texts, "art": {},
-                      "tables": {"sandbox": dict(t.configs["sandbox"], texts=tt.get("sandbox", {}))}}}
+                      "tables": {tid: dict(cfg, texts=tt.get(tid, {})) for tid, cfg in t.configs.items()}}}
+    others = [x for x in t.configs if x != "sandbox"]
     (tmp / "table.js").write_text(t.js(expose=True), encoding="utf8")
     (tmp / "index.html").write_text(
         f"<!doctype html><meta charset='utf-8'><style>{t.css()}</style>"
         f"<div class='rnp-table' data-table='sandbox'></div>"
-        f"<script>window.RNP={json.dumps(data, ensure_ascii=False)};</script><script src='table.js'></script>",
+        + "".join(f"<div style='height:1500px'></div><div class='rnp-table' data-table='{x}'></div>" for x in others)
+        + f"<script>window.RNP={json.dumps(data, ensure_ascii=False)};</script><script src='table.js'></script>",
         encoding="utf8")
     return t
+
+
+VIEWS_JS = """() => {
+  const bad = [], q = id => document.querySelector(`.rnp-table[data-table='${id}']`);
+  const has = (name, txt, want) => { if (!txt.includes(want)) bad.push(`${name}: "${txt}" non contiene "${want}"`); };
+  const k = q("kairos");
+  if (k) { k.rnp.pick(3); has("righello, grado 3", k.querySelector(".caption").textContent, "3: Negativo, con un'Opportunità. No, ma...");
+           k.querySelector("[data-mark=lord]").click(); has("righello, lord", k.querySelector(".caption").textContent, "Il lord è a 2"); }
+  const c = q("tarot-card");
+  if (c) { has("carta, fausta", c.querySelector(".legend").textContent, "Competenza");
+           c.rnp.turn(); has("carta, girata", c.querySelector(".legend").textContent, "Orgoglio");
+           has("carta, girata", c.querySelector(".legend").textContent, "lo peggiora"); }
+  const l = q("tarot-layout");
+  if (l) { l.querySelector(".tarot").click(); if (!l.rnp.state[0].back) bad.push("disposizione: il Talento non si è girato");
+           const dice = [...l.querySelectorAll(".ex-dice .die")].map(d => +d.dataset.v);
+           if (JSON.stringify(dice) !== "[1,3,5]") bad.push(`disposizione: dadi ${dice}`); }
+  return bad;
+}"""
 
 
 def main():
@@ -133,16 +155,55 @@ def main():
             n += 1
             problems += [f"tavolo {tid}: {x}" for x in pg.evaluate(REPLAY_JS, cfg)]
         # sandbox: un Turno, poi la Prova fino al cambio di scheda
+        sb = ".rnp-table[data-table=sandbox] "
         for sel in [".grid .tarot >> nth=0", ".phase-btn", ".phase-btn", ".phase-btn",
                     ".tab[data-mode=trial]", ".phase-btn", ".phase-btn", ".phase-btn", ".bonfire"]:
-            pg.locator(sel).click(force=True)
+            pg.locator(sb + sel).click(force=True)
             pg.wait_for_timeout(700)
-        log = pg.locator(".log li").all_text_contents()
+        log = pg.locator(sb + ".log li").all_text_contents()
         if len(log) < 4:
             problems.append(f"sandbox: registro troppo corto dopo la prova veloce ({len(log)} righe)")
         if "{" in " ".join(log):
             problems.append("sandbox: una variabile non sostituita nel registro")
+        # tavoli del manuale, con le animazioni ridotte: stato finale subito, poi Prova tu
+        problems += [f"tavoli senza Turno: {x}" for x in pg.evaluate(VIEWS_JS)]
+        for tid, cfg in t.configs.items():
+            if not cfg.get("steps") or cfg.get("kind", "play") != "play":
+                continue
+            sel = f".rnp-table[data-table='{tid}']"
+            problems += [f"tavolo dell'esempio {tid}: {x}" for x in pg.evaluate(
+                "([sel, cfg]) => { const r = document.querySelector(sel).rnp, s = r.engine.snapshot(), bad = [];"
+                " for (const k of ['phase', 'dice']) if (JSON.stringify(s[k]) !== JSON.stringify(cfg.expect[k])) bad.push(`${k}: ${JSON.stringify(s[k])}`);"
+                " return bad; }", [sel, cfg])]
+            goal = cfg.get("goal")
+            if goal and goal.get("tarot"):
+                pg.evaluate(f"() => document.querySelector(\"{sel}\").rnp.tryStart()")
+                idx = pg.evaluate(f"() => __rnp.Rules.tarotOf('{goal['tarot']}')")
+                pg.locator(f"{sel} .tarot[data-n='{idx}']").click()
+                pg.wait_for_timeout(300)
+                cap = pg.locator(f"{sel} .caption").text_content()
+                if "{" in cap or not cap.strip():
+                    problems.append(f"Prova tu {tid}: messaggio vuoto o con variabili: {cap!r}")
         problems += [f"errore nella pagina: {e}" for e in errors]
+        errors.clear()
+        # rigioco all'ingresso nello schermo, con le animazioni vere
+        pg2 = b.new_page()
+        pg2.on("pageerror", lambda e: errors.append(str(e)))
+        pg2.goto((tmp / "index.html").as_uri())
+        pg2.wait_for_timeout(500)
+        for tid, cfg in t.configs.items():
+            if not cfg.get("steps") or cfg.get("kind", "play") != "play":
+                continue
+            sel = f".rnp-table[data-table='{tid}']"
+            before = pg2.evaluate(f"() => document.querySelector(\"{sel}\").rnp.engine.snapshot().dice")
+            if before != sorted(cfg["start"]["dice"]):
+                problems.append(f"tavolo dell'esempio {tid}: prima di entrare nello schermo non mostra lo stato di partenza ({before})")
+            pg2.locator(sel).scroll_into_view_if_needed()
+            pg2.wait_for_timeout(4500)
+            after = pg2.evaluate(f"() => document.querySelector(\"{sel}\").rnp.engine.snapshot().dice")
+            if after != cfg["expect"]["dice"]:
+                problems.append(f"tavolo dell'esempio {tid}: entrato nello schermo non si è rigiocato ({after})")
+        problems += [f"errore nella pagina, animazioni vere: {e}" for e in errors]
         b.close()
     print(f"tavoli con passi rigiocati: {n}")
     for x in problems:

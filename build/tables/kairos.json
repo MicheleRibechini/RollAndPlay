@@ -1,0 +1,19 @@
+{
+  "about": "Come si gioca, tappa 1, Il Kairos: il lord a 2, la gente del porto a 4, Thaddeus a 6.",
+  "kind": "ruler",
+  "marks": [
+    {
+      "id": "lord",
+      "g": 2
+    },
+    {
+      "id": "people",
+      "g": 4
+    },
+    {
+      "id": "thaddeus",
+      "g": 6,
+      "tint": "R"
+    }
+  ]
+}

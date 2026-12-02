@@ -21,7 +21,16 @@
   "hero_aria": "Dado dell'Eroe",
   "die_aria": "Dado del tiro",
   "card_aria": "Tarocco",
+  "card_face_aria": "Tarocco: {name}. Tocca per girarlo",
   "result": "Risultato {v}: {side}",
+  "the": {
+    "1": "l'1",
+    "2": "il 2",
+    "3": "il 3",
+    "4": "il 4",
+    "5": "il 5",
+    "6": "il 6"
+  },
   "pos": "Positivo",
   "neg": "Negativo",
   "formula": {
@@ -31,6 +40,14 @@
     "4": "Sì, ma...",
     "5": "Sì.",
     "6": "Sì, e..."
+  },
+  "reading": {
+    "1": "Negativo, con un Imprevisto",
+    "2": "Negativo",
+    "3": "Negativo, con un'Opportunità",
+    "4": "Positivo, con un Imprevisto",
+    "5": "Positivo",
+    "6": "Positivo, con un'Opportunità"
   },
   "hint": {
     "roll": "Il fato tira i dadi...",
@@ -46,7 +63,7 @@
   "log": {
     "roll": "Tiro {n}: in fila {row}, risultato {v}.",
     "bonfire": "Falò: i Tarocchi tornano in verticale e fausti, l'Eroe torna a 6.",
-    "reroll": "{card} ruota in orizzontale e ritira {which}: il {from} diventa {to}. In fila {row}, risultato {v}.",
+    "reroll": "{card} ruota in orizzontale e ritira {which}: {from_the} diventa {to}. In fila {row}, risultato {v}.",
     "locked": "{card} è in orizzontale: ha già ritirato, ora si può solo sprigionare nel Kharma.",
     "fate_only": "Nella Sorte si usano solo i Tarocchi.",
     "to_kharma": "Fine della Sorte: si passa al Kharma.",
@@ -135,6 +152,20 @@
       "non ci riuscirò"
     ]
   },
+  "the_face": {
+    "talent": "il Talento",
+    "impetus": "l'Impeto",
+    "skill": "la Competenza",
+    "pride": "l'Orgoglio",
+    "passion": "la Passione",
+    "nightmare": "l'Incubo",
+    "duty": "il Dovere",
+    "obsession": "l'Ossessione",
+    "ambition": "l'Ambizione",
+    "aberration": "l'Aberrazione",
+    "redemption": "il Riscatto",
+    "trauma": "il Trauma"
+  },
   "tabs": {
     "turn": "Un Turno",
     "trial": "Una Prova"
@@ -170,5 +201,11 @@
       "stopped": "Basta così: la Prova si chiude a {g}, con un successo."
     },
     "thinking": "..."
+  },
+  "example": {
+    "replay": "Rigioca",
+    "try": "Prova tu",
+    "restart": "Ricomincia",
+    "back": "Torna all'esempio"
   }
 }

@@ -24,6 +24,29 @@ const MARKUP = `<div class="head"><div class="tabs" role="tablist"></div><button
 <div class="grid s-graphic"></div>
 <div class="log"><ol></ol></div>`;
 
+// un messaggio del motore in testo: i codici delle variabili diventano parole della lingua
+function textOf(T, m){
+  const tpl = m.key.startsWith("trial.") ? T.trial.log[m.key.slice(6)] : T.log[m.key];
+  const v = {...m.vars};
+  for (const k of ["card", "other"]) if (k in v) v[k] = T.faces[v[k]][0];
+  for (const k of ["need", "have", "side"]) if (k in v) v[k] = T[v[k]];
+  if ("which" in v) v.which = T.which[v.which];
+  if ("from" in v && T.the) v.from_the = T.the[v.from];   // "l'1", "il 3": l'articolo dipende dal numero
+  if ("action" in v) v.action = T.trial.action[v.action];
+  if ("formula" in v) v.formula = T.formula[v.formula];
+  return fill(tpl, v);
+}
+// il comando del suono, con l'icona e il testo per lo stato; si vede solo se ci sono suoni
+function soundButton(b, T, on){
+  b.hidden = !Sfx.has();
+  b.innerHTML = SOUND_ICON[on ? "on" : "off"];
+  const label = on ? T.sound_on : T.sound_off;
+  b.setAttribute("aria-label", label); b.title = label;
+  b.setAttribute("aria-pressed", String(on));
+}
+// un tocco che non si può fare: l'elemento trema
+function nopeEl(x){ x.classList.remove("nope"); void x.offsetWidth; x.classList.add("nope"); }
+
 // root: l'elemento .rnp-table; T: testi del motore; S: testi di questo tavolo; e: il motore; art: illustrazioni
 function create(root, T, S, e, art, modes){
   root.innerHTML = MARKUP;
@@ -36,17 +59,7 @@ function create(root, T, S, e, art, modes){
   if (modes.length < 2) { el.tabs.remove(); root.querySelector(".head").classList.add("solo"); }
   const st = e.state;
 
-  // un messaggio del motore in testo: i codici delle variabili diventano parole della lingua
-  function text(m){
-    const tpl = m.key.startsWith("trial.") ? T.trial.log[m.key.slice(6)] : T.log[m.key];
-    const v = {...m.vars};
-    for (const k of ["card", "other"]) if (k in v) v[k] = T.faces[v[k]][0];
-    for (const k of ["need", "have", "side"]) if (k in v) v[k] = T[v[k]];
-    if ("which" in v) v.which = T.which[v.which];
-    if ("action" in v) v.action = T.trial.action[v.action];
-    if ("formula" in v) v.formula = T.formula[v.formula];
-    return fill(tpl, v);
-  }
+  const text = m => textOf(T, m);
   function show(msgs){
     for (const m of msgs) {
       const s = text(m);
@@ -54,15 +67,8 @@ function create(root, T, S, e, art, modes){
       if (m.to !== "warn") { const li = document.createElement("li"); li.textContent = s; el.log.append(li); }
     }
   }
-  // il comando del suono: si vede solo se ci sono suoni
-  function renderSound(on){
-    el.sound.hidden = !Sfx.has();
-    el.sound.innerHTML = SOUND_ICON[on ? "on" : "off"];
-    const label = on ? T.sound_on : T.sound_off;
-    el.sound.setAttribute("aria-label", label); el.sound.title = label;
-    el.sound.setAttribute("aria-pressed", String(on));
-  }
-  function nope(x){ x.classList.remove("nope"); void x.offsetWidth; x.classList.add("nope"); }
+  const renderSound = on => soundButton(el.sound, T, on);
+  const nope = nopeEl;
 
   function renderCards(){
     el.grid.innerHTML = Rules.TAROTS.map((t, n) => Tarot.card(t, n, st.tarots[n], T, art)).join("");
@@ -151,5 +157,5 @@ function create(root, T, S, e, art, modes){
   }
   return {el, text, show, nope, renderSound, renderCards, renderText, update, hint, narrate, fadeNarrator};
 }
-return {create, fill};
+return {create, fill, text: textOf, soundButton, nopeEl};
 })();

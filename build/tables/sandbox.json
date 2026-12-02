@@ -3,6 +3,5 @@
   "modes": ["turn", "trial"],
   "hash": {"trial": "prova"},
   "start": {"hero": 6, "trial": 2},
-  "gestures": ["reroll", "unleash", "swap", "shift", "tie"],
-  "sound": true
+  "gestures": ["reroll", "unleash", "swap", "shift", "tie"]
 }
