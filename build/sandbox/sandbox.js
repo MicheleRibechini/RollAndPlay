@@ -15,14 +15,15 @@ const P = {tl:[28,28], tr:[72,28], ml:[28,50], c:[50,50], mr:[72,50], bl:[28,72]
 const PIPS = {1:["c"], 2:["tr","bl"], 3:["tr","c","bl"], 4:["tl","tr","bl","br"],
               5:["tl","tr","c","bl","br"], 6:["tl","tr","ml","mr","bl","br"]};
 
-// red: il dado scuro della Prova, che sta dalla parte del Mondo
-function pips(n, red){
+// colori dei dadi: "" bianco, il tiro; "R" rosso, l'Eroe, come la faccia fausta dei Tarocchi;
+// "B" blu scuro, la Prova, come la faccia infausta: sta dalla parte del Mondo
+function pips(n, tint = ""){
   let out = "";
   for (const k of PIPS[n]) {
     const [x, y] = P[k], r = n === 1 ? 10 : 8.5;
     // incavo: un bordo chiaro sotto, il punto scuro sopra
-    out += `<circle cx="${x + .6}" cy="${y + 1.2}" r="${r}" fill="${red ? "#000000" : "#ffffff"}" opacity="${red ? .6 : .9}"/>`
-         + `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#dPip${red ? "R" : ""})"/>`;
+    out += `<circle cx="${x + .6}" cy="${y + 1.2}" r="${r}" fill="${tint ? "#000000" : "#ffffff"}" opacity="${tint ? .45 : .9}"/>`
+         + `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#dPip${tint ? "W" : ""})"/>`;
   }
   return out;
 }
@@ -36,17 +37,17 @@ const ISO = {   // matrici affini: dal quadrato 0-100 della faccia allo schermo
   right: [C/100, -H/100, 0, S/100, OX, OY + S]};
 const HEX = [[OX,OY],[OX+C,OY+H],[OX+C,OY+H+S],[OX,OY+2*S],[OX-C,OY+H+S],[OX-C,OY+H]].map(p => p.join(",")).join(" ");
 let view = "iso";
-function faceSvg(n, red){
-  const R = red ? "R" : "";
+function faceSvg(n, tint = ""){
+  const R = tint;
   const s = document.createElementNS(NS, "svg");
   s.setAttribute("viewBox", "0 0 100 100");
   s.setAttribute("class", "face");
   if (view === "top") {
-    s.innerHTML = `<use href="#base"/>` + pips(n, red);
+    s.innerHTML = `<use href="#base"/>` + pips(n, tint);
   } else {
     const [l, r] = SIDES[n];
     const face = (m, v, shade) => `<g transform="matrix(${m.join(" ")})">`
-      + `<rect x="0" y="0" width="100" height="100" rx="26" fill="url(#dBody${R})"/>` + pips(v, red)
+      + `<rect x="0" y="0" width="100" height="100" rx="26" fill="url(#dBody${R})"/>` + pips(v, tint)
       + (shade ? `<rect x="0" y="0" width="100" height="100" rx="26" fill="#1b1f27" opacity="${shade}"/>` : "") + `</g>`;
     // spigoli e punte smussati: un contorno spesso con giunzioni tonde, e tutto il dado
     // rimpicciolito quanto basta perché resti delle stesse dimensioni
@@ -61,13 +62,13 @@ const row = document.getElementById("row"), result = document.getElementById("re
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const speed = () => 1;
 // ogni dado tiene le sei facce impilate: se ne vedono al massimo due, mentre gira
-function makeDie(v, red){
+function makeDie(v, tint = ""){
   const d = document.createElement("div");
-  d.className = red ? "die red" : "die"; d.dataset.v = v;
+  d.className = "die"; d.dataset.v = v;
   d.tabIndex = 0; d.setAttribute("role", "button"); d.setAttribute("aria-label", "Ritira questo dado");
   d.innerHTML = `<div class="shadow"></div><div class="body"></div>`;
   const body = d.querySelector(".body");
-  for (let n = 1; n <= 6; n++) body.append(faceSvg(n, red));
+  for (let n = 1; n <= 6; n++) body.append(faceSvg(n, tint));
   showFace(d, v);
   return d;
 }
@@ -146,34 +147,58 @@ function rollDie(d, final, delay){
   }, delay * speed()));
 }
 
-function sortRow(){
-  // FLIP: posizione prima, riordino nel DOM, posizione dopo, animazione della differenza
+function sortRow(changed){
+  // FLIP: posizione prima, riordino nel DOM, posizione dopo, animazione della differenza.
+  // Salta solo il dado che è cambiato (o tutti, dopo un tiro); gli altri scorrono piatti per fargli posto,
+  // così non sembra che qualcuno li abbia toccati
   const dice = [...row.children];
   const before = new Map(dice.map(d => [d, d.getBoundingClientRect().left]));
   dice.sort((a, b) => a.dataset.v - b.dataset.v).forEach(d => row.append(d));
   const T = 420 * speed();
   for (const d of dice) {
     const dx = before.get(d) - d.getBoundingClientRect().left;
-    if (!dx || reduce) continue;
-    d.animate([{transform:`translate(${dx}px,0)`}, {transform:`translate(${dx/2}px,-14px)`, offset:.5},
-               {transform:"translate(0,0)"}], {duration:T, easing:"ease-in-out"});
+    if (Math.abs(dx) < 1 || reduce) continue;
+    const hop = !changed || changed.includes(d);
+    d.animate(hop ? [{transform:`translate(${dx}px,0)`}, {transform:`translate(${dx/2}px,-14px)`, offset:.5}, {transform:"translate(0,0)"}]
+                  : [{transform:`translate(${dx}px,0)`}, {transform:"translate(0,0)"}], {duration:T, easing:"ease-in-out"});
   }
   return new Promise(res => setTimeout(res, reduce ? 0 : T));
 }
 
 // un dado che cambia valore senza essere tirato: un piccolo salto e un crossfade verso la faccia nuova
 function setDie(d, v){
+  // un balzo breve: sale rimpicciolendo fino al 75%, in alto cambia faccia e "scoppia" a mezz'aria
+  // (110%, poi 100%), poi scende e rimbalza di un 5% della sua altezza prima di posarsi.
+  // Il cambio di faccia avviene quando il dado è piccolo e in movimento, così lo scoppio lo copre.
   const from = +d.dataset.v;
   if (from === v) return Promise.resolve();
   if (reduce) { showFace(d, v); return Promise.resolve(); }
-  const T = 340, body = d.querySelector(".body"), t0 = performance.now();
+  const T = 720, body = d.querySelector(".body"), shadow = d.querySelector(".shadow");
+  const size = d.offsetHeight || 64, H = .45 * size, B = .05 * size;
+  const UP1 = .28, POP = .38, BACK = .48, DOWN1 = .78, BNC = .9;
+  const t0 = performance.now();
+  let swapped = false;
   return new Promise(res => {
     const frame = now => {
       const u = clamp((now - t0) / T);
-      body.style.transform = `translateY(${-12 * bump(u)}px) scale(${1 + .06 * bump(u)})`;
-      const mix = clamp((u - .2) / .45);
-      if (u < 1) { showFaces(d, from, v, mix); requestAnimationFrame(frame); }
-      else { body.style.transform = ""; showFace(d, v); res(); }
+      let y = 0, k = 1;
+      if (u < UP1) { const x = outQ(u / UP1); y = -H * x; k = 1 - .25 * x; }
+      else if (u < POP) { y = -H; k = .75 + .35 * outQ((u - UP1) / (POP - UP1)); }        // scoppio: fino al 110%
+      else if (u < BACK) { y = -H; k = 1.10 - .10 * inQ((u - POP) / (BACK - POP)); }       // e torna al 100%
+      else if (u < DOWN1) { y = -H * (1 - inQ((u - BACK) / (DOWN1 - BACK))); }           // discesa
+      else if (u < BNC) { y = -B * bump((u - DOWN1) / (BNC - DOWN1)); }                    // rimbalzo
+      // un piccolo schiacciamento a ogni appoggio
+      let sx = 1, sy = 1;
+      const sq = (c, w, amt) => { const bb = bump((u - c) / w); sx += amt * bb; sy -= amt * 1.15 * bb; };
+      if (u > DOWN1 - .02 && u < DOWN1 + .06) sq(DOWN1 - .02, .08, .10);
+      if (u > BNC - .01 && u < BNC + .07) sq(BNC - .01, .08, .04);
+      if (!swapped && u >= UP1) { showFace(d, v); swapped = true; }
+      body.style.transform = `translateY(${y + (1 - sy) * size * .5}px) scale(${k * sx},${k * sy})`;
+      const h = -y / H;
+      shadow.style.transform = `scale(${1 - .4 * h})`;
+      shadow.style.opacity = 1 - .5 * h;
+      if (u < 1) requestAnimationFrame(frame);
+      else { body.style.transform = shadow.style.transform = shadow.style.opacity = ""; showFace(d, v); res(); }
     };
     requestAnimationFrame(frame);
   });
@@ -356,10 +381,15 @@ function renderText(){
   if (heroDie) heroDie.setAttribute("aria-label", D.hero_aria);
   for (const d of row.children) d.setAttribute("aria-label", D.die_aria);
 }
+// simboli del pulsante di fase: avanti (›) e, a Prova chiusa, ricomincia (›|)
+const NEXT_ICON = {
+  next: `<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 L10.5 8 L6 12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  restart: `<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 3.5 L9 8 L4.5 12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 3.5 V12.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`};
 function update(){
   renderText();
   const D = L(), next = document.getElementById("next");
-  next.textContent = phase === "esito" && isProva() && provaEnded ? D.prova.next_new : D.next[phase];
+  const restart = phase === "esito" && isProva() && provaEnded;
+  next.innerHTML = `<span>${restart ? D.prova.next_new : D.next[phase]}</span>${phase === "roll" ? "" : NEXT_ICON[restart ? "restart" : "next"]}`;
   next.disabled = busy || phase === "roll";
   // risultato
   if (row.children.length === 3 && phase !== "roll") {
@@ -402,7 +432,7 @@ async function newTurn(falo, keepNarrator){
     renderCards();
     if (rollNo) isProva() ? sayP("falo", {g: prova}) : say("falo", {});
   }
-  if (!heroDie) { heroDie = makeDie(6); heroSlot.append(heroDie); }
+  if (!heroDie) { heroDie = makeDie(6, "R"); heroSlot.append(heroDie); }
   if (falo) await setDie(heroDie, 6);
   if (row.children.length !== 3) row.replaceChildren(makeDie(1), makeDie(2), makeDie(3));
   update(); hintPhase();
@@ -428,7 +458,7 @@ async function tapCard(n){
       await new Promise(r => setTimeout(r, 250));
       await rollDie(d, to, 0);
       await new Promise(r => setTimeout(r, 140));
-      await sortRow();
+      await sortRow([d]);
       say("reroll", {card: cardName(n), which: L().which[idx], from, to, fila: fila(), v: val(mid())});
     });
     hintKeep(); return;
@@ -437,9 +467,9 @@ async function tapCard(n){
     const c = unleashCheck(n);
     if (!c.ok) { nope(el); say(c.key, {card: cardName(n), ...c.vars}, true); return; }
     await lock(async () => {
-      const name = cardName(n), wasH = cards[n].h, from = val(mid());
-      await setDie(mid(), c.to);
-      await sortRow();
+      const name = cardName(n), wasH = cards[n].h, from = val(mid()), m = mid();
+      await setDie(m, c.to);
+      await sortRow([m]);
       cards[n].h = false; el.classList.remove("h");
       await new Promise(r => setTimeout(r, wasH ? 380 : 0));
       cards[n].back = !cards[n].back; el.classList.toggle("back", cards[n].back);
@@ -460,8 +490,9 @@ async function heroAct(kind){
   if (kind === "swap") { h2 = m1; m2 = h1; }
   else { h2 = h1 > m1 ? h1 - 1 : h1 + 1; m2 = m1 > h1 ? m1 - 1 : m1 + 1; }
   await lock(async () => {
-    await Promise.all([setDie(heroDie, h2), setDie(mid(), m2)]);
-    await sortRow();
+    const m = mid();
+    await Promise.all([setDie(heroDie, h2), setDie(m, m2)]);
+    await sortRow([m]);
     const key = kind === "swap" ? "swap" : Math.abs(h1 - m1) === 1 ? "approach_one" : "approach";
     say(key, {h1, m1, h2, m2, fila: fila(), v: val(mid())});
   });
@@ -475,7 +506,7 @@ async function tapDie(d){
   const v = val(d);
   await lock(async () => {
     await Promise.all([setDie(d, v + 1), setDie(c.twin, v - 1)]);
-    await sortRow();
+    await sortRow([d, c.twin]);
     say("tie", {v, up: v + 1, down: v - 1, fila: fila(), r: val(mid())});
   });
 }
@@ -515,13 +546,25 @@ function narrate(text, evt){
   document.getElementById("nar-evt").textContent = evt || "";
   document.getElementById("nar-note").textContent = evt ? P.evt_note : "";
   const box = document.getElementById("narrator");
-  box.classList.remove("pop", "faded"); void box.offsetWidth; box.classList.add("pop");
+  clearTimeout(thinkTimer);
+  box.classList.remove("pop", "faded", "thinking"); void box.offsetWidth; box.classList.add("pop");
 }
 // a ogni tiro nuovo la frase precedente sfuma: adesso conta il tiro, non il racconto
-function fadeNarrator(){ document.getElementById("narrator").classList.add("faded"); }
+// la frase sfuma, poi al suo posto compaiono dei puntini: il Narratore aspetta l'esito, pensandoci
+let thinkTimer = 0;
+function fadeNarrator(){
+  const box = document.getElementById("narrator");
+  box.classList.add("faded");
+  clearTimeout(thinkTimer);
+  thinkTimer = setTimeout(() => {
+    if (!box.classList.contains("faded")) return;
+    document.getElementById("nar-line").textContent = L().prova.thinking;
+    box.classList.add("thinking");
+  }, 500);
+}
 function ensureProvaDie(){
   if (provaDie) return;
-  provaDie = makeDie(prova, true);
+  provaDie = makeDie(prova, "B");
   provaDie.classList.add("fixed");
   provaDie.removeAttribute("tabindex"); provaDie.setAttribute("role", "img");
   document.getElementById("prova-slot").append(provaDie);

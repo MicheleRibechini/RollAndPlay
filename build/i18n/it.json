@@ -275,10 +275,10 @@
       "prova": "Una Prova"
     },
     "prova": {
-      "note": "Una Prova è un conflitto troppo grande per un solo tiro. Questa Prova specifica riguarda la scalata di una parete rocciosa. Il Narratore ha deciso di farla iniziare a Kairos 2 e di concluderla automaticamente se il grado arriverà ad 1 o 6. A ogni passo legge il grado come risposta alla domanda: arrivi in cima? Ogni tiro si gioca come in Un Turno, e Tarocchi e grado dell'Eroe restano da un tiro all'altro: spenderli subito o tenerli per dopo è la tua scelta. Il Falò lo chiama il Narratore: l'Eroe riposa, la Prova resta dov'è. Il dado della Prova non si tocca.",
+      "note": "Una Prova è un conflitto troppo grande per un solo tiro. Questa Prova specifica riguarda la scalata di una parete rocciosa: in cima c'è una vecchia torre di guardia, e l'Eroe deve accendere il fuoco del segnale prima del tramonto. Il Narratore ha deciso di farla iniziare a Kairos 2 e di concluderla automaticamente se il grado arriverà ad 1 o 6. A ogni passo legge il grado come risposta alla domanda: accendi il segnale in tempo? Ogni tiro si gioca come in Un Turno, e Tarocchi e grado dell'Eroe restano da un tiro all'altro: spenderli subito o tenerli per dopo è la tua scelta. Il Falò lo chiama il Narratore: l'Eroe riposa, la Prova resta dov'è. Il dado della Prova non si tocca.",
       "name": "La parete (Prova)",
       "sub": "Kairos",
-      "help": "Sale di 1 con un successo, scende di 1 con un fallimento",
+      "help": "Successo: sale di 1. Fallimento: scende di 1.",
       "die_aria": "Dado della Prova: {g}",
       "who": "Narratore",
       "result": "Risultato {v}: {side}, {action}",
@@ -292,23 +292,23 @@
         "end": "Esito: {v}, {side}, {action}. Basta così: la Prova si chiude a {g}. Nuova Prova: riparte da 2, con Tarocchi ed Eroe come li hai lasciati."
       },
       "say": {
-        "start": "davanti a te una parete di roccia, liscia e battuta dal vento: in cima c'è quello che cerchi, ma da qui non ci arrivi. Comincia a salire.",
+        "start": "il segnale, da qui, non lo accendi. Davanti a te una parete di roccia liscia e battuta dal vento, in cima la torre, e il sole è già basso. Comincia a salire.",
         "up": {
-          "3": "non sei ancora in cima, ma trovi un appiglio sicuro e ti tiri su.",
-          "4": "ci stai arrivando, ma il vento ti tira i vestiti e ogni presa costa fatica.",
-          "5": "le dita sfiorano il bordo: manca una presa, una sola.",
-          "6": "sei in cima, e da quassù vedi tutto quello che cercavi. Basta così: la parete è vinta."
+          "3": "il segnale non lo accendi ancora, ma hai trovato un camino nella roccia che sale dritto verso la torre.",
+          "4": "lo accendi, ma tardi: il sole tocca già l'orizzonte e il fuoco si vedrà appena. Se spingi ancora, forse arrivi in tempo.",
+          "5": "sei sotto la torre con la luce ancora alta: il segnale partirà in tempo. Con un'altra spinta potresti ottenere di più.",
+          "6": "accendi il segnale in tempo, e dalla torre scorgi anche i fuochi di un accampamento oltre il bosco, che nessuno conosceva. Basta così: la Prova è vinta."
         },
         "down": {
-          "1": "non arrivi in cima, e la presa cede: scivoli fino a terra. Basta così: per oggi la parete ha vinto.",
-          "2": "scivoli indietro di qualche metro: sei di nuovo all'attacco della parete.",
-          "3": "non sei ancora in cima, ma la pietra che si stacca sotto il piede ti fa perdere solo un po' di quota.",
-          "4": "ci stai arrivando, ma una raffica ti schiaccia contro la roccia e perdi il passo guadagnato."
+          "1": "il segnale non parte, e la presa cede: scivoli fino a terra con una caviglia che brucia. Basta così: la Prova è persa.",
+          "2": "scivoli indietro fino all'attacco della parete: il segnale, da qui, non lo accendi.",
+          "3": "perdi quota e il segnale si allontana, ma la cengia dove ti sei fermato è sicura per riprendere fiato.",
+          "4": "lo accenderai ancora, ma una raffica ti ha fatto perdere tempo: il fuoco rischia di partire col buio."
         }
       },
       "evt": {
         "1": "Imprevisto: e mentre scivoli, la borraccia vola giù nel vuoto...",
-        "3": "Opportunità: scivolando, noti una cengia che potrebbe esserti utile...",
+        "3": "Opportunità: scivolando, noti un nido di corvi, e dentro qualcosa che luccica...",
         "4": "Imprevisto: sali, ma una pietra smossa precipita verso chi ti segue...",
         "6": "Opportunità: e più in alto noti un sentiero che nessuno sorveglia..."
       },
@@ -322,7 +322,8 @@
         "won": "Basta così: la Prova è vinta.",
         "lost": "Basta così: la Prova è persa.",
         "falo": "Falò: i Tarocchi tornano in verticale e fausti, l'Eroe torna a 6. La Prova resta a {g}."
-      }
+      },
+      "thinking": "..."
     }
   }
 }
