@@ -1,0 +1,39 @@
+{
+  "about": "Come si gioca, tappa 5, Avvicinare: Thaddeus a 6 e il tiro a 4 diventano 5 e 5.",
+  "start": {
+    "dice": [
+      3,
+      4,
+      5
+    ],
+    "hero": 6,
+    "tarots": {
+      "skill": "skill h"
+    },
+    "phase": "kharma"
+  },
+  "gestures": [
+    "shift"
+  ],
+  "steps": [
+    {
+      "do": "shift",
+      "say": "shift"
+    }
+  ],
+  "goal": {
+    "do": "shift"
+  },
+  "expect": {
+    "phase": "kharma",
+    "dice": [
+      3,
+      5,
+      5
+    ],
+    "hero": 5,
+    "tarots": {
+      "skill": "skill h"
+    }
+  }
+}

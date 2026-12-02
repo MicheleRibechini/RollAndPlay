@@ -5,6 +5,7 @@ trasforma il richiamo > [!table] <id> di un MANUAL nel tavolo e prepara i dati d
 Schema delle configurazioni: build/tables/README.md.
 """
 import hashlib
+import html
 import json
 import re
 import sys
@@ -21,7 +22,7 @@ MODES = ["turn", "trial"]
 GESTURES = ["reroll", "unleash", "swap", "shift", "tie"]
 STEPS = {"roll": ["dice"], "reroll": ["tarot", "to"], "kharma": [], "unleash": ["tarot"], "swap": [], "shift": [],
          "tie": ["value"], "outcome": [], "stop": [], "bonfire": []}
-KEYS = {"about", "kind", "modes", "hash", "start", "gestures", "steps", "goal", "expect", "sound", "marks", "tarot"}
+KEYS = {"about", "kind", "modes", "hash", "start", "gestures", "steps", "goal", "expect", "sound", "marks", "tarot", "hide", "rewind"}
 KINDS = ["play", "ruler", "card", "layout"]   # play: sandbox e tavoli degli esempi; gli altri senza Turno
 START_KEYS = {"dice", "hero", "trial", "tarots", "phase"}
 
@@ -63,11 +64,19 @@ def check(tid, cfg):
         fail(f"{w}: tarot vuole un Tarocco, con la faccia fausta: {', '.join(TAROT_IDS)}")
     if kind == "layout" and len(cfg.get("start", {}).get("dice", [])) != 3:
         fail(f"{w}: la disposizione vuole start.dice, i tre dadi dell'esempio")
-    if cfg.get("steps") and not cfg.get("start", {}).get("dice"):
-        fail(f"{w}: un tavolo dell'esempio vuole start.dice")
+    hide = cfg.get("hide", [])
+    for h in hide:
+        if h not in ("tarots", "dice"):
+            fail(f"{w}: hide vale tarots o dice")
+    steps = cfg.get("steps") or []
+    if steps and "dice" not in hide and not cfg.get("start", {}).get("dice") and steps[0].get("do") != "roll":
+        fail(f"{w}: un tavolo dell'esempio vuole start.dice, o un primo passo roll")
     goal = cfg.get("goal")
-    if goal is not None and (set(goal) - {"do", "tarot"} or goal.get("do") not in GESTURES or goal.get("tarot", "talent") not in FACES):
-        fail(f"{w}: goal vuole do (un gesto) e, per ritirare, tarot")
+    if goal is not None and (set(goal) - {"do", "tarot", "only"} or goal.get("do") not in GESTURES + ["roll", "trial"]
+                             or goal.get("tarot", "talent") not in FACES):
+        fail(f"{w}: goal vuole do (un gesto, roll o trial) e, per ritirare o sprigionare, tarot")
+    if "rewind" in cfg and not isinstance(cfg["rewind"], bool):
+        fail(f"{w}: rewind vale true o false")
     for m in cfg.get("modes", []):
         if m not in MODES:
             fail(f"{w}: modo '{m}' sconosciuto")
@@ -134,23 +143,40 @@ class Tables:
     def reset(self):
         self.used = []
 
-    def element(self, tid, noscript=""):
-        """Il segnaposto che mount.js trasforma nel tavolo."""
+    def element(self, tid, noscript="", readings=None):
+        """Il segnaposto che mount.js trasforma nel tavolo. readings: le frasi per grado di un righello, dal MANUAL."""
         if tid not in self.configs:
             fail(f"il richiamo > [!table] {tid} non ha una configurazione in build/tables/{tid}.json")
         if tid not in self.used:
             self.used.append(tid)
         ns = f"<noscript><p>{noscript}</p></noscript>" if noscript else ""
-        return f"<div class='rnp-table' data-table='{tid}'>{ns}</div>"
+        data = f" data-readings='{html.escape(json.dumps(readings, ensure_ascii=False), quote=True)}'" if readings else ""
+        return f"<div class='rnp-table' data-table='{tid}'{data}>{ns}</div>"
 
     def callout(self, title, rest):
-        """> [!table] <id>: il nome del tavolo e basta, lo stato sta nella configurazione."""
+        """> [!table] <id>: il nome del tavolo e basta, lo stato sta nella configurazione.
+        Un righello può avere sotto il richiamo una tabella con una riga per grado: | 3 | No, ma... |.
+        Le frasi restano nel MANUAL, così Obsidian e il PDF le mostrano; sul sito le legge il righello."""
         tid = title.strip()
         if not re.fullmatch(r"[a-z0-9-]+", tid):
             fail(f"> [!table] '{tid}': il nome del tavolo va in minuscolo, senza spazi")
-        if any(x.strip() for x in rest):
+        readings, question = {}, ""
+        for x in rest:
+            cells = [c.strip() for c in x.strip().strip("|").split("|")] if x.strip().startswith("|") else []
+            if len(cells) >= 2 and re.fullmatch(r"[1-6]", cells[0]):
+                readings[cells[0]] = cells[-1]
+            elif len(cells) >= 2 and not readings and not set(cells[-1]) <= set("-: "):
+                question = cells[-1]          # l'intestazione: la domanda a cui rispondono le frasi
+        if readings:
+            if self.configs[tid].get("kind") != "ruler" if tid in self.configs else False:
+                fail(f"> [!table] {tid}: una tabella sotto il richiamo vale solo per un righello")
+            if sorted(readings) != list("123456"):
+                fail(f"> [!table] {tid}: la tabella vuole una riga per ogni grado, da 1 a 6")
+            if question:
+                readings["q"] = question
+        elif any(x.strip() for x in rest):
             print(f"ATTENZIONE: > [!table] {tid}: il testo sotto il richiamo non si usa.", file=sys.stderr)
-        return self.element(tid)
+        return self.element(tid, readings=readings or None)
 
     def page_data(self, L, root):
         """window.RNP.table: testi del motore, illustrazioni, configurazioni e testi dei tavoli della pagina."""

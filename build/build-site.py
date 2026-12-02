@@ -877,18 +877,22 @@ class Site:
         return sid, (f"<details class='sub{' sub-nucleus' if special else ''}' id='{sid}'{' open' if open_ else ''}>"
                      f"{self.sub_summary(sub['title'], lead, tag)}<div class='sub-body'>{inner}</div></details>")
 
-    def manual_block(self, ui, lines, subs, placeholder_text, menu=None):
+    def manual_block(self, ui, lines, subs, placeholder_text, menu=None, before_nucleus=""):
         """Corpo di una sezione ## di RNP-MANUAL in home: sottosezioni ### apribili, aperte all'inizio.
-        In menu finiscono le coppie (identificativo, titolo) delle sottosezioni, per la barra in alto."""
+        In menu finiscono le coppie (identificativo, titolo) delle sottosezioni, per la barra in alto.
+        before_nucleus: HTML da mettere prima della sottosezione del gioco in una pagina (l'invito a Prova un Turno)."""
         if is_empty(lines) and not subs:
             return prose(self.placeholder(ui, placeholder_text))
         out = render_body(lines)
         for sub in subs:
+            if before_nucleus and "compendio" in sub.get("directives", []):
+                out += before_nucleus
+                before_nucleus = ""
             sid, sub_out = self.sub_html(sub, open_=True)
             out += sub_out
             if menu is not None:
                 menu.append((sid, sub["title"]))
-        return out
+        return out + before_nucleus
 
     # ---------- home
 
@@ -940,10 +944,14 @@ class Site:
 
         menus = {}
 
-        def block(key):
+        def block(key, before_nucleus=""):
             sec = found[key]
             menus[key] = []
-            return self.manual_block(ui, sec["intro"] if sec else [], sec["subs"] if sec else [], ph[key], menus[key])
+            return self.manual_block(ui, sec["intro"] if sec else [], sec["subs"] if sec else [], ph[key], menus[key], before_nucleus)
+
+        # invito a Prova un Turno: un pulsante grande, centrato, prima del gioco in una pagina (Michele, 2 dicembre 2026)
+        try_big = (f"<div class='try-big'><a class='try-btn' href='{root}prova/'>{esc(ui['try_title'])}</a>"
+                   f"<p>{esc(ui['try_cta_sub'])}</p></div>")
 
         rendered = [self.card_html(L, c, root) + (c,) for c in self.cards]
         cards = [html for html, _, _ in rendered]
@@ -969,7 +977,7 @@ class Site:
                 sub["id"] = anchor_id(sub["title"])
         parts = [("intro", ui["nav_intro"], block("intro")),
                  ("settings", ui["nav_settings"], f"<p class='sec-lead'>{esc(ui['settings_lead'])}</p>{carousel}"),
-                 ("play", ui["nav_play"], block("play") + prose(f"<p class='try-cta'><a href='{root}prova/'>{esc(ui['try_cta'])}</a></p>")),
+                 ("play", ui["nav_play"], block("play", try_big)),
                  ("narrator", ui["nav_narrator"], block("narrator")),
                  ("contacts", ui["nav_contacts"], contacts_html)]
         # sezioni richiudibili e indipendenti, aperte all'inizio: la home resta una pagina da scorrere

@@ -1,0 +1,28 @@
+{
+  "about": "Come si gioca, tappa 3, Tre dadi: Chiara tira 5, 1, 3; in fila 1, 3, 5.",
+  "hide": [
+    "tarots"
+  ],
+  "steps": [
+    {
+      "do": "roll",
+      "dice": [
+        5,
+        1,
+        3
+      ],
+      "say": "roll"
+    }
+  ],
+  "goal": {
+    "do": "roll"
+  },
+  "expect": {
+    "phase": "fate",
+    "dice": [
+      1,
+      3,
+      5
+    ]
+  }
+}

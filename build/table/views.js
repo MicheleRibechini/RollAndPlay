@@ -20,29 +20,38 @@ const key = (ev, fn) => { if (ev.key === "Enter" || ev.key === " ") { ev.prevent
 // ---------- righello del Kairos: i gradi da 1 a 6, i dadi degli Attanti dell'esempio; un tocco, la lettura
 function ruler(root, cfg, T){
   const S = cfg.texts || {}, marks = cfg.marks || [];
+  // le frasi per grado, se il richiamo nel MANUAL ha una tabella (il cancello della tappa 3): {"1": "No: ...", ...}
+  const readings = root.dataset.readings ? JSON.parse(root.dataset.readings) : null;
   root.classList.add("v-ruler");
   const col = g => marks.filter(m => m.g === g).map(m =>
     `<button type="button" class="mark" data-mark="${m.id}"><span class="mark-die"></span><span class="mark-name">${S.marks[m.id].label || S.marks[m.id].name}</span></button>`).join("");
-  root.innerHTML = head(false) + `<div class="ruler">`
+  root.innerHTML = head(false) + (readings && readings.q ? `<p class="ruler-q">${readings.q}</p>` : "") + `<div class="ruler">`
     + `<div class="marks">${[1, 2, 3, 4, 5, 6].map(g => `<div>${col(g)}</div>`).join("")}</div>`
     + `<div class="cells">${[1, 2, 3, 4, 5, 6].map(g => `<button type="button" class="cell${g > 3 ? " pos" : " neg"}" data-g="${g}">${g}</button>`).join("")}</div>`
     + `<div class="sides"><span>${T.neg}</span><span>${T.pos}</span></div></div>`
-    + `<p class="caption" aria-live="polite">${S.start || ""}</p>`;
+    + `<p class="caption" aria-live="polite">${S.start || ""}</p>`
+    // con le frasi del MANUAL, sotto il righello restano tutte visibili, e quella del grado scelto si accende
+    + (readings ? `<ol class="readings">${[1, 2, 3, 4, 5, 6].map(g => `<li data-g="${g}"><b>${g}</b> ${readings[g]}</li>`).join("")}</ol>` : "");
   for (const m of marks) {
     const d = Dice.make(m.g, m.tint || "", fill(S.die_aria || "{name}: {g}", {name: S.marks[m.id].name, g: m.g}));
     d.classList.add("fixed"); d.removeAttribute("tabindex"); d.setAttribute("role", "img");
     root.querySelector(`[data-mark="${m.id}"] .mark-die`).append(d);
   }
   const cap = root.querySelector(".caption");
-  const pick = (b, text) => {
+  const pick = (b, text, g) => {
     root.querySelectorAll(".cell, .mark").forEach(x => x.classList.toggle("on", x === b));
+    root.querySelectorAll(".readings li").forEach(x => x.classList.toggle("on", +x.dataset.g === g));
     cap.textContent = text;
   };
+  const cellText = g => `${g}: ${T.reading[g]}. ${readings ? readings[g] : T.formula[g]}`;
   root.querySelector(".ruler").addEventListener("click", ev => {
     const c = ev.target.closest(".cell"), m = ev.target.closest(".mark");
-    if (c) { const g = +c.dataset.g; pick(c, `${g}: ${T.reading[g]}. ${T.formula[g]}`); }
-    else if (m) pick(m, S.marks[m.dataset.mark].line);
+    if (c) { const g = +c.dataset.g; pick(c, cellText(g), g); }
+    else if (m) pick(m, S.marks[m.dataset.mark].line, marks.find(x => x.id === m.dataset.mark).g);
   });
+  root.querySelectorAll(".readings li").forEach(li => li.addEventListener("click", () => root.querySelector(`.cell[data-g="${li.dataset.g}"]`).click()));
+  // con le frasi, si parte dal grado dell'esempio già scelto
+  if (readings && marks[0]) { const g = marks[0].g; pick(root.querySelector(`.cell[data-g="${g}"]`), cellText(g), g); }
   root.rnp = {pick: g => root.querySelector(`.cell[data-g="${g}"]`).click()};
 }
 
@@ -86,13 +95,51 @@ function layout(root, cfg, T, art){
     row.append(d);
   });
   const grid = root.querySelector(".grid");
-  const label = x => { const k = +x.dataset.n; x.setAttribute("aria-label", fill(T.card_face_aria, {name: T.faces[Rules.shown(k, st[k].back).face][0]})); };
-  const turn = x => { const k = +x.dataset.n; st[k].back = !st[k].back; x.classList.toggle("back", st[k].back); Sfx.play("flip", on()); label(x); };
+  const label = x => { const k = +x.dataset.n; x.setAttribute("aria-label", fill(T.card_zoom_aria, {name: T.faces[Rules.shown(k, st[k].back).face][0]})); };
+  // la carta si apre grande; girata lì, resta girata anche qui
+  const open = x => { const k = +x.dataset.n; Zoom.open(k, st[k], T, art, () => { x.classList.toggle("back", st[k].back); label(x); }, on); };
   grid.querySelectorAll(".tarot").forEach(label);
-  grid.addEventListener("click", ev => { const x = ev.target.closest(".tarot"); if (x) turn(x); });
-  grid.addEventListener("keydown", ev => { const x = ev.target.closest(".tarot"); if (x) key(ev, () => turn(x)); });
+  grid.addEventListener("click", ev => { const x = ev.target.closest(".tarot"); if (x) open(x); });
+  grid.addEventListener("keydown", ev => { const x = ev.target.closest(".tarot"); if (x) key(ev, () => open(x)); });
   root.rnp = {state: st};
 }
 
 return {ruler, card, layout};
+})();
+
+/* Una carta da vicino: si apre grande al centro dello schermo, con il tasto per vedere l'altra faccia.
+   Serve da telefono, dove nei tavoli le carte sono piccole. Si chiude con la X, toccando fuori o con Esc. */
+const Zoom = (() => {
+let box = null, last = null;
+// n: il Tarocco; st: il suo stato {h, back}, che il tasto cambia; done: dopo ogni giro; on: il suono
+function open(n, st, T, art, done, on){
+  close();
+  last = document.activeElement;
+  box = document.createElement("div");
+  box.className = "rnp-table rnp-zoom";
+  box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true");
+  box.innerHTML = `<div class="zoom-in"><button type="button" class="zoom-x" aria-label="${T.zoom.close}">&times;</button>`
+    + `<div class="s-graphic">${Tarot.card(Rules.TAROTS[n], n, {h: false, back: st.back}, T, art)}</div>`
+    + `<button type="button" class="zoom-turn main">${T.zoom.turn}</button></div>`;
+  document.body.append(box);
+  const c = box.querySelector(".tarot");
+  c.removeAttribute("tabindex"); c.setAttribute("role", "img");
+  const label = () => c.setAttribute("aria-label", T.faces[Rules.shown(n, st.back).face][0]);
+  label();
+  const turn = () => { st.back = !st.back; c.classList.toggle("back", st.back); Sfx.play("flip", on ? on() : Sfx.enabled(true)); label(); if (done) done(); };
+  box.querySelector(".zoom-turn").onclick = turn;
+  c.addEventListener("click", turn);
+  box.querySelector(".zoom-x").onclick = close;
+  box.addEventListener("click", ev => { if (ev.target === box) close(); });
+  document.addEventListener("keydown", esc);
+  box.querySelector(".zoom-turn").focus();
+}
+function esc(ev){ if (ev.key === "Escape") close(); }
+function close(){
+  if (!box) return;
+  box.remove(); box = null;
+  document.removeEventListener("keydown", esc);
+  if (last && last.focus) last.focus();
+}
+return {open, close};
 })();

@@ -1,0 +1,10 @@
+{
+  "about": "Come si gioca, tappa 3, Il risultato: cosa succede al cancello per ogni grado; il tiro di Chiara sul 3. Le frasi stanno nel MANUAL, nella tabella sotto il richiamo.",
+  "kind": "ruler",
+  "marks": [
+    {
+      "id": "roll",
+      "g": 3
+    }
+  ]
+}

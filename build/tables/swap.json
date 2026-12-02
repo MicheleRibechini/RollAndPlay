@@ -1,0 +1,40 @@
+{
+  "about": "Come si gioca, tappa 5, Scambiare: lo scambio tra Thaddeus a 6 e il tiro a 4, che Tommaso scarta.",
+  "start": {
+    "dice": [
+      3,
+      4,
+      5
+    ],
+    "hero": 6,
+    "tarots": {
+      "skill": "skill h"
+    },
+    "phase": "kharma"
+  },
+  "gestures": [
+    "swap"
+  ],
+  "steps": [
+    {
+      "do": "swap",
+      "say": "swap"
+    }
+  ],
+  "rewind": true,
+  "goal": {
+    "do": "swap"
+  },
+  "expect": {
+    "phase": "kharma",
+    "dice": [
+      3,
+      5,
+      6
+    ],
+    "hero": 4,
+    "tarots": {
+      "skill": "skill h"
+    }
+  }
+}

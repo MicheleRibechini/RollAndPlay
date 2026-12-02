@@ -119,7 +119,12 @@ VIEWS_JS = """() => {
            c.rnp.turn(); has("carta, girata", c.querySelector(".legend").textContent, "Orgoglio");
            has("carta, girata", c.querySelector(".legend").textContent, "lo peggiora"); }
   const l = q("tarot-layout");
-  if (l) { l.querySelector(".tarot").click(); if (!l.rnp.state[0].back) bad.push("disposizione: il Talento non si è girato");
+  if (l) { l.querySelector(".tarot").click();
+           const z = document.querySelector(".rnp-zoom");
+           if (!z) bad.push("disposizione: il tocco non ingrandisce la carta");
+           else { z.querySelector(".zoom-turn").click(); z.querySelector(".zoom-x").click(); }
+           if (!l.rnp.state[0].back) bad.push("disposizione: il Talento non si è girato");
+           if (document.querySelector(".rnp-zoom")) bad.push("disposizione: la carta ingrandita non si chiude");
            const dice = [...l.querySelectorAll(".ex-dice .die")].map(d => +d.dataset.v);
            if (JSON.stringify(dice) !== "[1,3,5]") bad.push(`disposizione: dadi ${dice}`); }
   return bad;
@@ -173,13 +178,21 @@ def main():
             sel = f".rnp-table[data-table='{tid}']"
             problems += [f"tavolo dell'esempio {tid}: {x}" for x in pg.evaluate(
                 "([sel, cfg]) => { const r = document.querySelector(sel).rnp, s = r.engine.snapshot(), bad = [];"
-                " for (const k of ['phase', 'dice']) if (JSON.stringify(s[k]) !== JSON.stringify(cfg.expect[k])) bad.push(`${k}: ${JSON.stringify(s[k])}`);"
+                " const want = cfg.rewind ? {dice: [...cfg.start.dice].sort((a, b) => a - b)} : cfg.expect;"
+                " for (const k of ['phase', 'dice']) if (k in want && JSON.stringify(s[k]) !== JSON.stringify(want[k])) bad.push(`${k}: ${JSON.stringify(s[k])}`);"
                 " return bad; }", [sel, cfg])]
             goal = cfg.get("goal")
-            if goal and goal.get("tarot"):
+            if goal:
                 pg.evaluate(f"() => document.querySelector(\"{sel}\").rnp.tryStart()")
-                idx = pg.evaluate(f"() => __rnp.Rules.tarotOf('{goal['tarot']}')")
-                pg.locator(f"{sel} .tarot[data-n='{idx}']").click()
+                if goal.get("tarot"):
+                    idx = pg.evaluate(f"() => __rnp.Rules.tarotOf('{goal['tarot']}')")
+                    pg.locator(f"{sel} .tarot[data-n='{idx}']").click()
+                elif goal["do"] in ("swap", "shift"):
+                    pg.locator(f"{sel} .hero-a .die").click()
+                elif goal["do"] == "tie":
+                    pg.locator(f"{sel} .ex-dice .die.can").first.click()
+                else:
+                    pg.evaluate(f"() => document.querySelector(\"{sel}\").rnp.rollAgain()")
                 pg.wait_for_timeout(300)
                 cap = pg.locator(f"{sel} .caption").text_content()
                 if "{" in cap or not cap.strip():
@@ -196,12 +209,15 @@ def main():
                 continue
             sel = f".rnp-table[data-table='{tid}']"
             before = pg2.evaluate(f"() => document.querySelector(\"{sel}\").rnp.engine.snapshot().dice")
+            if "dice" in cfg.get("hide", []) or not cfg.get("start", {}).get("dice"):
+                continue
             if before != sorted(cfg["start"]["dice"]):
                 problems.append(f"tavolo dell'esempio {tid}: prima di entrare nello schermo non mostra lo stato di partenza ({before})")
             pg2.locator(sel).scroll_into_view_if_needed()
-            pg2.wait_for_timeout(4500)
+            pg2.wait_for_timeout(9000 if cfg.get("rewind") or len(cfg["steps"]) > 1 else 5000)
             after = pg2.evaluate(f"() => document.querySelector(\"{sel}\").rnp.engine.snapshot().dice")
-            if after != cfg["expect"]["dice"]:
+            want = sorted(cfg["start"]["dice"]) if cfg.get("rewind") else cfg["expect"]["dice"]
+            if after != want:
                 problems.append(f"tavolo dell'esempio {tid}: entrato nello schermo non si è rigiocato ({after})")
         problems += [f"errore nella pagina, animazioni vere: {e}" for e in errors]
         b.close()

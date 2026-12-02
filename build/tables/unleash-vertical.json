@@ -1,0 +1,40 @@
+{
+  "about": "Come si gioca, tappa 5, Un Tarocco verticale: alla grata Chiara sprigiona il Dovere.",
+  "start": {
+    "dice": [
+      2,
+      3,
+      5
+    ],
+    "tarots": {
+      "skill": "pride"
+    },
+    "phase": "kharma"
+  },
+  "gestures": [
+    "unleash"
+  ],
+  "steps": [
+    {
+      "do": "unleash",
+      "tarot": "duty",
+      "say": "unleash"
+    }
+  ],
+  "goal": {
+    "do": "unleash",
+    "tarot": "duty"
+  },
+  "expect": {
+    "phase": "kharma",
+    "dice": [
+      2,
+      4,
+      5
+    ],
+    "tarots": {
+      "skill": "pride",
+      "duty": "obsession"
+    }
+  }
+}

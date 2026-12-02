@@ -1,0 +1,46 @@
+{
+  "about": "Come si gioca, tappa 5, Sprigionare: al portone la Competenza si sprigiona, poi Thaddeus avvicina.",
+  "start": {
+    "dice": [
+      1,
+      2,
+      4
+    ],
+    "hero": 5,
+    "tarots": {
+      "skill": "skill h"
+    },
+    "phase": "kharma"
+  },
+  "gestures": [
+    "unleash"
+  ],
+  "steps": [
+    {
+      "do": "unleash",
+      "tarot": "skill",
+      "say": "unleash"
+    },
+    {
+      "do": "shift",
+      "say": "shift"
+    }
+  ],
+  "goal": {
+    "do": "unleash",
+    "tarot": "skill",
+    "only": true
+  },
+  "expect": {
+    "phase": "kharma",
+    "dice": [
+      1,
+      4,
+      4
+    ],
+    "hero": 4,
+    "tarots": {
+      "skill": "pride"
+    }
+  }
+}

@@ -18,7 +18,9 @@ La build controlla ogni configurazione e si ferma con un errore se trova una chi
 | `sound` | `false` se il tavolo parte con il suono spento; assente, parte acceso (Michele, 2 dicembre 2026). La scelta del lettore, quando c'è, vale per tutti i tavoli. Il rigioco automatico è sempre muto. | Sì |
 | `gestures` | I gesti permessi: `reroll` (ritirare), `unleash` (sprigionare), `swap` (scambio), `shift` (avvicinamento), `tie` (dadi uguali). Un gesto non permesso dà il messaggio `not_here`. Senza la chiave, tutti. | Sì |
 | `steps` | I passi da rigiocare, sotto. Con i passi, un tavolo `play` è un tavolo dell'esempio: rigioco e Prova tu. | Sì |
-| `goal` | L'obiettivo di Prova tu: `{"do": "reroll", "tarot": "skill"}`, il gesto che l'esempio chiede. I messaggi stanno nei testi, sotto `try`. | Sì |
+| `goal` | L'obiettivo di Prova tu: `{"do": "reroll", "tarot": "skill"}`, il gesto che l'esempio chiede (`reroll`, `unleash`, `swap`, `shift`, `tie`). Con `"only": true` gli altri Tarocchi non rispondono. `{"do": "roll"}` e `{"do": "trial"}` danno il tasto Tira, a ripetizione: un tiro a caso, e nella Prova anche il passo della Prova. Senza `goal`, niente Prova tu. I messaggi stanno nei testi, sotto `try`. | Sì |
+| `hide` | Cosa non si vede: `["tarots"]` (il tiro, la Prova), `["dice"]` (il Falò). | Sì |
+| `rewind` | `true` se l'esempio mostra un gesto che poi non si fa: dopo il rigioco il tavolo torna allo stato di partenza, con la frase `rewound`. | Sì |
 | `expect` | Lo stato finale atteso dopo i passi, nella forma di `start` più `phase`. Obbligatorio se ci sono passi. | Sì, nella verifica |
 
 ### Stato (`start`, `expect`)
@@ -53,8 +55,8 @@ Ogni passo può avere `say`, la chiave della frase da mostrare in quel passo, so
 I testi di un tavolo stanno in `i18n/<lingua>/tables.json`, sotto il suo id:
 
 - sandbox: `note` (per modo) e, per una Prova, `trial` con `name`, `lines` (le frasi del Narratore: `start`, poi `up`, `down` e `stop` per grado) ed `events` (le Eventualità per risultato del dado);
-- tavolo dell'esempio: `start` (la riga sotto i dadi prima del rigioco), `say` (una frase per passo), `try` (Prova tu: `start`; `done`, `same_die`, `other_die` per il verdetto; `result`, cosa è successo; `again`, se tocca di nuovo). Variabili: `{card}`, `{Card}` (con l'articolo), `{which}`, `{from_the}`, `{to}`, `{row}`, `{v}`;
-- righello: `start`, `die_aria`, `marks`;
+- tavolo dell'esempio: `start` (la riga sotto i dadi prima del rigioco), `say` (una frase per passo), `hero` e `trial` (il nome sotto il dado dell'Eroe o della Prova), `rewound` (con `rewind`), `try` (Prova tu: `start`; il verdetto, `done` oppure, con un altro Tarocco, `same_die` e `other_die` per ritirare, `same_effect` e `other_effect` per sprigionare; `only`, con `goal.only`; `result`, cosa è successo; `again`, se tocca di nuovo; per la Prova `up`, `down`, `won`, `lost`, `stopped`). Variabili: `{card}`, `{Card}` (con l'articolo), `{which}`, `{from_the}`, `{to}`, `{row}`, `{v}`, `{v_the}`; nella Prova `{side}`, `{action}`, `{g}`;
+- righello: `start`, `die_aria`, `marks`. Le frasi per grado, se servono, stanno nel MANUAL: una tabella sotto il richiamo, `> | 3 | No, ma... |`, con in testa la domanda; la build le passa al righello;
 - carta annotata: `turn` (il tasto) e `legend`, una frase per numero (`name_auspicious`, `name_ominous`, `traits`, `omen`, `die`, `unleash`, più `better` e `worse`);
 - disposizione: `start`.
 
@@ -65,18 +67,16 @@ I testi comuni a tutti i tavoli stanno in `i18n/<lingua>/table.json`: tra questi
 | Tavolo | Tappa | `kind` |
 |---|---|---|
 | `kairos` | 1, Il Kairos | `ruler` |
+| `roll` | 3, Tre dadi | `play`, Tira a ripetizione |
+| `gate` | 3, Il risultato | `ruler`, con le frasi dal MANUAL |
 | `tarot-layout` | 4, apertura | `layout` |
 | `tarot-card` | 4, I Tarocchi | `card` |
-| `reroll` | 4, Ritirare | `play`, con passi e Prova tu |
-
-## Esempio minimo
-
-```json
-{
-  "about": "Come si gioca, tappa 4, Ritirare: Davide ritira l'1 con la Competenza.",
-  "start": {"dice": [1, 3, 5]},
-  "gestures": ["reroll"],
-  "steps": [{"do": "reroll", "tarot": "skill", "to": 4}],
-  "expect": {"phase": "fate", "dice": [3, 4, 5], "tarots": {"skill": "skill h"}}
-}
-```
+| `reroll` | 4, Ritirare | `play` |
+| `swap` | 5, Scambiare | `play`, `rewind` |
+| `shift` | 5, Avvicinare | `play` |
+| `tie` | 5, Spareggiare | `play`, `rewind` |
+| `unleash` | 5, Sprigionare | `play`, `goal.only` |
+| `unleash-vertical` | 5, Un Tarocco verticale | `play` |
+| `narrator-turn` | 6, Il Turno del Narratore | `play` |
+| `trial` | 7, La Prova | `play`, modo `trial`, Tira a ripetizione |
+| `bonfire` | 8, Il Falò | `play`, senza Prova tu |

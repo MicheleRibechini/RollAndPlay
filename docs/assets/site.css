@@ -326,3 +326,9 @@ footer{text-align:center;color:var(--ink-soft);font:italic 500 1rem "Cormorant G
   .nb-wide th,.nb-wide td{padding:4px 2px;font-size:.7rem;hyphens:auto;overflow-wrap:anywhere}
   .nb-wide th:first-child,.nb-wide td:first-child{font-size:.8rem}
 }
+/* invito a Prova un Turno, prima del gioco in una pagina: un pulsante grande e centrato */
+.try-big{text-align:center;margin:34px auto 30px;max-width:780px;padding:0 16px}
+.try-big .try-btn{display:inline-block;font-size:1.25rem;font-weight:700;letter-spacing:.02em;padding:16px 42px;border-radius:99px;
+  background:var(--accent);color:var(--paper);text-decoration:none;box-shadow:0 3px 10px rgba(0,0,0,.22)}
+.try-big .try-btn:hover{filter:brightness(1.1)}
+.try-big p{margin:10px 0 0;color:var(--ink-soft);font-size:.95rem}

@@ -195,7 +195,7 @@
    senza barra delle fasi; le carte stanno in colonna sopra i dadi che ritirano */
 .rnp-table.ex,.rnp-table.v-ruler,.rnp-table.v-card{margin:14px 0 22px}
 .rnp-table .head.solo:empty{display:none}
-.rnp-table.ex{--cw:min(118px,21vw);--slot:var(--ch)}
+.rnp-table.ex{--cw:min(150px,21vw);--slot:var(--ch)}
 .rnp-table.ex .ex-board{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 10px 12px}
 .rnp-table.ex .grid{margin-top:0;grid-template-columns:repeat(3,var(--slot));gap:10px 10px}
 .rnp-table.ex .slot{width:var(--slot)}
@@ -250,3 +250,29 @@
 .rnp-table .ruler .mark-die .die{--s:34px}
 .rnp-table .ruler .mark-name{font-size:.68rem}
 }
+/* righello con le frasi del MANUAL (il cancello, tappa 3): tutte visibili sotto, quella scelta accesa */
+.rnp-table .readings{max-width:520px;margin:6px auto 0;padding:0;list-style:none;font-size:.88rem;line-height:1.35;color:var(--ink-soft)}
+.rnp-table .readings li{display:flex;gap:10px;padding:4px 8px;border-radius:6px;cursor:pointer}
+.rnp-table .readings li b{flex:none;width:1.2em;text-align:center;color:var(--ink)}
+.rnp-table .readings li.on{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--ink)}
+.rnp-table .readings li.on b{color:var(--accent)}
+/* attori sotto i dadi: il dado dell'Eroe o della Prova, con il nome */
+.rnp-table.ex .ex-actors{display:flex;justify-content:center;gap:34px;margin-top:20px}
+.rnp-table.ex .actor{display:flex;flex-direction:column;align-items:center;gap:8px}
+.rnp-table.ex .actor[hidden]{display:none}
+.rnp-table.ex .actor .die{--s:46px}
+.rnp-table.ex .actor-name{font-size:.8rem;color:var(--ink);text-align:center;max-width:150px;line-height:1.2}
+.rnp-table.ex .hero-a .die.can{cursor:pointer}
+.rnp-table.ex .ex-dice .die.can{cursor:pointer}
+.rnp-table .ex-btns .act,.rnp-table .ex-btns .stop{font-size:1rem;padding:8px 22px}
+.rnp-table .ex-btns [hidden]{display:none}
+/* una carta da vicino: al centro dello schermo, sopra la pagina */
+.rnp-table.rnp-zoom{position:fixed;inset:0;z-index:1000;backdrop-filter:blur(2px);margin:0;display:flex;align-items:center;justify-content:center;
+  background:rgba(10,12,16,.72);--cw:min(300px,64vw,calc((100vh - 140px) / 1.4))}
+.rnp-zoom .zoom-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:18px}
+.rnp-zoom .slot{width:var(--cw);height:var(--ch)}
+.rnp-zoom .zoom-turn{background:var(--accent);border-color:var(--accent);color:var(--paper);font-size:1rem;padding:9px 22px;border-radius:99px}
+.rnp-zoom .zoom-x{position:absolute;top:-6px;right:-46px;width:36px;height:36px;border-radius:50%;padding:0;font-size:1.5rem;line-height:1;
+  background:var(--card);color:var(--ink)}
+@media (max-width:620px){.rnp-zoom .zoom-x{right:-6px;top:-44px}}
+.rnp-table .ruler-q{max-width:520px;margin:0 auto 8px;font-family:"Cormorant Garamond",Georgia,serif;font-size:1.15rem;color:var(--accent);text-align:center}

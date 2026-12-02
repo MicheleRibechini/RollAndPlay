@@ -1,0 +1,39 @@
+{
+  "about": "Come si gioca, tappa 5, Spareggiare: i due 5 diventerebbero 4 e 6, e Tommaso non lo fa.",
+  "start": {
+    "dice": [
+      3,
+      5,
+      5
+    ],
+    "tarots": {
+      "skill": "skill h"
+    },
+    "phase": "kharma"
+  },
+  "gestures": [
+    "tie"
+  ],
+  "steps": [
+    {
+      "do": "tie",
+      "value": 5,
+      "say": "tie"
+    }
+  ],
+  "rewind": true,
+  "goal": {
+    "do": "tie"
+  },
+  "expect": {
+    "phase": "kharma",
+    "dice": [
+      3,
+      4,
+      6
+    ],
+    "tarots": {
+      "skill": "skill h"
+    }
+  }
+}

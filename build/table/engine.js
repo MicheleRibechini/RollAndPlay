@@ -190,7 +190,8 @@ function create(cfg = {}, rng = Math.random){
 
 // un tavolo d'esempio rigiocato da capo: lo stato di partenza, poi i passi. Se un passo non riesce, si ferma lì
 function replay(cfg){
-  const e = create(cfg, () => { throw new Error("un passo senza valore ha chiesto un numero a caso"); });
+  // il rigioco mostra l'esempio: tutti i gesti valgono, anche quelli che Prova tu non permette
+  const e = create(Object.assign({}, cfg, {gestures: undefined}), () => { throw new Error("un passo senza valore ha chiesto un numero a caso"); });
   if (cfg.start && cfg.start.dice) e.roll(cfg.start.dice);
   if (cfg.start && cfg.start.phase === "kharma") e.toKharma();
   for (const [i, step] of (cfg.steps || []).entries()) {

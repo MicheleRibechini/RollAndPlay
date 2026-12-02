@@ -68,7 +68,7 @@
     "nav_try": "Prova",
     "try_title": "Prova un Turno",
     "try_subtitle": "Prova a giocare",
-    "try_cta": "Prova un Turno: tira, ritira con i Tarocchi, sposta i gradi con il Kharma.",
+    "try_cta_sub": "Tira i dadi, ritira con i Tarocchi, sposta i gradi con il Kharma.",
     "try_noscript": "La prova del Turno ha bisogno di JavaScript."
   },
   "placeholders": {

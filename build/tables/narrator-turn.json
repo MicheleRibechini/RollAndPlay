@@ -1,0 +1,42 @@
+{
+  "about": "Come si gioca, tappa 6, Il Turno del Narratore: Irene fa ritirare a Chiara il dado alto con il Riscatto.",
+  "start": {
+    "dice": [
+      2,
+      4,
+      5
+    ],
+    "tarots": {
+      "skill": "pride",
+      "duty": "obsession"
+    }
+  },
+  "gestures": [
+    "reroll"
+  ],
+  "steps": [
+    {
+      "do": "reroll",
+      "tarot": "redemption",
+      "to": 3,
+      "say": "reroll"
+    }
+  ],
+  "goal": {
+    "do": "reroll",
+    "tarot": "redemption"
+  },
+  "expect": {
+    "phase": "fate",
+    "dice": [
+      2,
+      3,
+      4
+    ],
+    "tarots": {
+      "skill": "pride",
+      "duty": "obsession",
+      "redemption": "redemption h"
+    }
+  }
+}

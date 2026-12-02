@@ -206,6 +206,12 @@
     "replay": "Rigioca",
     "try": "Prova tu",
     "restart": "Ricomincia",
-    "back": "Torna all'esempio"
-  }
+    "back": "Torna all'esempio",
+    "roll": "Tira"
+  },
+  "zoom": {
+    "close": "Chiudi",
+    "turn": "Vedi l'altra faccia"
+  },
+  "card_zoom_aria": "{name}: tocca per vederlo da vicino"
 }

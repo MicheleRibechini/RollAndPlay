@@ -69,17 +69,17 @@
     }
   },
   "tarot-layout": {
-    "start": "I Tarocchi al centro del tavolo, sopra i dadi di Chiara: ogni colonna sta sopra un dado. Tocca un Tarocco per girarlo."
+    "start": "I Tarocchi al centro del tavolo, sopra i dadi di Chiara: ogni colonna sta sopra un dado. Tocca un Tarocco per ingrandirlo e vedere l'altra faccia."
   },
   "tarot-card": {
     "turn": "Gira",
     "legend": {
       "name_auspicious": "Il nome, {name}. È la faccia fausta: aiuta gli Eroi.",
       "name_ominous": "Il nome, {name}. È la faccia infausta: li ostacola.",
-      "traits": "I due Tratti. {t1} dice quale dado ritira, {t2} con quale esito si sprigiona e cosa fa.",
+      "traits": "I due Tratti, {t1} e {t2}. Le icone in basso, 4 e 5, dicono le stesse cose.",
       "omen": "Il presagio, «{omen}»: una frase da rendere vera nella storia.",
-      "die": "I tre esagoni: quello pieno dice quale dado ritira, {which}.",
-      "unleash": "Il riquadro con la spunta o la X: si sprigiona con un {need}, e {effect}.",
+      "die": "I tre esagoni, come {t1}: quello pieno è il dado che ritira, {which}.",
+      "unleash": "Il riquadro con la spunta o la X, come {t2}: si sprigiona con un {need}, e {effect}.",
       "better": "lo migliora",
       "worse": "lo peggiora"
     }
@@ -90,12 +90,138 @@
       "reroll": "Davide ruota in orizzontale la Competenza e ritira l'1. Esce 4: in fila 3, 4, 5. Risultato 4."
     },
     "try": {
-      "start": "Prova tu: ritira l'1, come Davide. Tocca un Tarocco.",
+      "start": "Prova tu: ritira l'1, come Davide. Tocca un Tarocco per ritirare.",
       "done": "Come Davide: {card} ritira il dado più basso, l'1.",
       "same_die": "{Card} ritira lo stesso dado, l'1. Davide sceglie la Competenza: si sprigiona con un Negativo, e lo migliora.",
       "other_die": "{Card} ritira {which}, {from_the}. Davide vuole ritirare l'1, il più basso.",
       "result": "Esce {to}: in fila {row}, risultato {v}.",
-      "again": "Hai già ritirato. Per provare un altro Tarocco, tocca Ricomincia."
+      "again": "Qui si ritira con un Tarocco solo. Al tavolo potete usarne altri, uno dopo l'altro. Per provarne un altro, tocca Ricomincia."
+    }
+  },
+  "roll": {
+    "start": "Chiara tira 3 dadi.",
+    "say": {
+      "roll": "Escono 5, 1 e 3. In fila sono 1, 3, 5: il dado di mezzo è il 3."
+    },
+    "try": {
+      "start": "Prova tu: tocca Tira quante volte vuoi.",
+      "result": "In fila {row}: il dado di mezzo è {v_the}."
+    }
+  },
+  "gate": {
+    "start": "",
+    "marks": {
+      "roll": {
+        "name": "il tiro di Chiara",
+        "line": "Il tiro di Chiara è a 3: Negativo, con un'Opportunità. No, ma riuscite a nascondervi dietro le casse."
+      }
+    }
+  },
+  "swap": {
+    "hero": "Thaddeus",
+    "start": "Al cancello: in fila 3, 4, 5, Thaddeus a 6.",
+    "say": {
+      "swap": "Scambio: il dado di mezzo va a 6, ma in fila diventa il più alto. In fila 3, 5, 6: risultato 5. Thaddeus scende a 4."
+    },
+    "rewound": "Due punti di Thaddeus per uno solo sul tiro: Tommaso non lo fa. Di nuovo 3, 4, 5, Thaddeus a 6.",
+    "try": {
+      "start": "Prova tu: tocca il dado di Thaddeus per scambiarlo con il tiro.",
+      "done": "Scambiati: il tiro va a 6, Thaddeus a 4.",
+      "result": "In fila {row}: risultato {v}.",
+      "again": "Lo scambio è fatto. Per rifarlo, tocca Ricomincia."
+    }
+  },
+  "shift": {
+    "hero": "Thaddeus",
+    "start": "Al cancello: in fila 3, 4, 5, Thaddeus a 6.",
+    "say": {
+      "shift": "Thaddeus a 6 e il tiro a 4 diventano 5 e 5. In fila 3, 5, 5: risultato 5."
+    },
+    "try": {
+      "start": "Prova tu: tocca il dado di Thaddeus per avvicinarlo al tiro.",
+      "done": "Avvicinati: Thaddeus scende a 5, il tiro sale a 5.",
+      "result": "In fila {row}: risultato {v}.",
+      "again": "Thaddeus e il tiro sono pari, a 5: non c'è più niente da avvicinare. Per rifarlo, tocca Ricomincia."
+    }
+  },
+  "tie": {
+    "start": "In fila 3, 5, 5: due 5.",
+    "say": {
+      "tie": "Spareggio: i due 5 diventano 4 e 6. In fila 3, 4, 6: il risultato scende a 4."
+    },
+    "rewound": "Meglio un 5 che un 4: Tommaso non spareggia. Di nuovo 3, 5, 5.",
+    "try": {
+      "start": "Prova tu: tocca uno dei due 5 per spareggiarli.",
+      "done": "Spareggiati: 4 e 6.",
+      "result": "In fila {row}: risultato {v}.",
+      "again": "Non ci sono più due dadi uguali. Per rifarlo, tocca Ricomincia."
+    }
+  },
+  "unleash": {
+    "hero": "Thaddeus",
+    "start": "Al portone: in fila 1, 2, 4, risultato 2. La Competenza è in orizzontale, Thaddeus a 5.",
+    "say": {
+      "unleash": "Tommaso sprigiona la Competenza: il dado di mezzo va a 3, in fila 1, 3, 4. La Competenza torna in verticale e si gira sull'Orgoglio.",
+      "shift": "Poi avvicina Thaddeus a 5 e il tiro a 3: diventano 4 e 4. In fila 1, 4, 4: risultato 4."
+    },
+    "try": {
+      "start": "Prova tu: il risultato è 2, Negativo. Tocca il Tarocco in orizzontale per sprigionarlo.",
+      "done": "Come Tommaso: {card} si sprigiona con un Negativo.",
+      "result": "In fila {row}: risultato {v}.",
+      "only": "Qui si sprigiona il Tarocco in orizzontale, la Competenza. Quelli in verticale li vedi più avanti, in Un Tarocco verticale.",
+      "again": "La Competenza si è già sprigionata. Per rifarlo, tocca Ricomincia."
+    }
+  },
+  "unleash-vertical": {
+    "start": "Alla grata: in fila 2, 3, 5, risultato 3. Tutti i Tarocchi sono in verticale.",
+    "say": {
+      "unleash": "Chiara sprigiona il Dovere: il dado di mezzo va a 4, in fila 2, 4, 5. Il Dovere si gira sull'Ossessione."
+    },
+    "try": {
+      "start": "Prova tu: il risultato è 3, Negativo. Tocca un Tarocco in verticale per sprigionarlo.",
+      "done": "Come Chiara: {card} si sprigiona con un Negativo e lo migliora.",
+      "same_effect": "Anche {card} si sprigiona con un Negativo e lo migliora. Chiara sceglie il Dovere: devo farlo.",
+      "other_effect": "{Card} si sprigiona con un Negativo, ma è una faccia infausta: lo peggiora.",
+      "result": "In fila {row}: risultato {v}.",
+      "again": "Qui si sprigiona un Tarocco solo. Per provarne un altro, tocca Ricomincia."
+    }
+  },
+  "narrator-turn": {
+    "start": "Il Turno di Irene, sullo stesso tiro: in fila 2, 4, 5, risultato 4.",
+    "say": {
+      "reroll": "Chiara ruota in orizzontale il Riscatto e ritira il 5. Esce 3: in fila 2, 3, 4. Risultato 3."
+    },
+    "try": {
+      "start": "Prova tu: Irene ti chiede di ritirare il dado più alto con il Riscatto.",
+      "done": "Come chiede Irene: {card} ritira il dado più alto, {from_the}.",
+      "same_die": "{Card} ritira lo stesso dado, ma Irene ha chiesto il Riscatto.",
+      "other_die": "{Card} ritira {which}. Irene ha chiesto il Riscatto, sul dado più alto.",
+      "result": "Esce {to}: in fila {row}, risultato {v}.",
+      "again": "Irene ha chiesto un Tarocco solo. Per riprovare, tocca Ricomincia."
+    }
+  },
+  "trial": {
+    "trial": "gli uomini dell'usuraio (Prova)",
+    "start": "La Prova parte a 3. Chiara tira 2, 5, 6: risultato 5.",
+    "say": {
+      "outcome": "5: successo. La Prova sale a 4: sì, ma. Se ne stanno andando, ma torneranno. Vi basta così?"
+    },
+    "try": {
+      "start": "Prova tu: la Prova parte da 3. Tocca Tira; ogni successo la alza di 1, ogni fallimento la abbassa di 1.",
+      "result": "In fila {row}: risultato {v}.",
+      "up": "In fila {row}: risultato {v}, successo. La Prova sale a {g}.",
+      "down": "In fila {row}: risultato {v}, fallimento. La Prova scende a {g}.",
+      "won": "In fila {row}: risultato {v}, successo. La Prova è a 6: di solito qui il Narratore la chiude. Per ricominciare, tocca Ricomincia.",
+      "lost": "In fila {row}: risultato {v}, fallimento. La Prova è a 1: di solito qui il Narratore la chiude. Per ricominciare, tocca Ricomincia.",
+      "stopped": "Basta così: la Prova si chiude a {g}, con un successo. Per ricominciare, tocca Ricomincia.",
+      "again": ""
+    }
+  },
+  "bonfire": {
+    "hero": "Thaddeus",
+    "start": "Prima del Falò: il Riscatto in orizzontale, Orgoglio e Ossessione sul tavolo, Thaddeus a 4.",
+    "say": {
+      "bonfire": "Falò: tutti i Tarocchi tornano in verticale, sulla faccia fausta. Thaddeus torna a 6."
     }
   }
 }
