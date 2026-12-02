@@ -18,8 +18,9 @@ function afterStep(T, S, v, step, evt){
   return {text, event: events, msgs};
 }
 const opening = (T, S, g) => line(T, g, S.lines.start);
+const stop = (T, S, g) => line(T, g, S.lines.stop[g]);
 // quante frasi ha l'Eventualità di un risultato (0 se non ce n'è)
 const eventCount = (S, v) => (S.events[v] || []).length;
 
-return {line, afterStep, opening, eventCount};
+return {line, afterStep, opening, stop, eventCount};
 })();

@@ -22,6 +22,7 @@ La build controlla ogni configurazione e si ferma con un errore se trova una chi
 - `dice`: i tre dadi del tiro, per esempio `[1, 3, 5]`. In `start` sono il primo tiro; senza, il primo tiro è a caso. In `expect` sono in ordine crescente.
 - `hero`: il grado dell'Eroe. Di partenza 6.
 - `trial`: il grado della Prova, solo con il modo `trial`. Di partenza 2.
+- `trial_closed`: solo in `expect`, `true` se la Prova è chiusa (a 1, a 6 o con Basta così).
 - `tarots`: solo i Tarocchi che non sono verticali e fausti. Ogni Tarocco si chiama con la sua faccia fausta: `talent`, `passion`, `ambition`, `skill`, `duty`, `redemption`. Lo stato è la faccia che si vede, più ` h` se è in orizzontale: `{"skill": "skill h"}`, `{"passion": "nightmare"}`.
 - `phase`: solo in `expect` (`fate`, `kharma`, `outcome`). In `start` vale solo `kharma`, per un tavolo che parte dal Kharma.
 
@@ -38,13 +39,14 @@ Una lista di oggetti con `do`. I valori a caso si scrivono sempre: un passo che 
 | `swap`, `shift` | | Scambio o avvicinamento tra Eroe e dado di mezzo. |
 | `tie` | `value` | Dadi uguali: i due dadi a quel valore. |
 | `outcome` | | Esito; nella Prova anche il passo della Prova. |
+| `stop` | | Basta così: chiude la Prova dopo un successo che l'ha portata a 4 o a 5. |
 | `bonfire` | | Falò. |
 
 Ogni passo può avere `say`, la chiave della frase da mostrare in quel passo (fase 2, in `i18n/<lingua>/tables.json`).
 
 ## Testi
 
-I testi di un tavolo stanno in `i18n/<lingua>/tables.json`, sotto il suo id: `note` (per modo) e, per una Prova, `trial` con `name`, `lines` (le frasi del Narratore: `start`, `up` e `down` per grado) ed `events` (le Eventualità per risultato del dado). I testi comuni a tutti i tavoli stanno in `i18n/<lingua>/table.json`.
+I testi di un tavolo stanno in `i18n/<lingua>/tables.json`, sotto il suo id: `note` (per modo) e, per una Prova, `trial` con `name`, `lines` (le frasi del Narratore: `start`, poi `up`, `down` e `stop` per grado) ed `events` (le Eventualità per risultato del dado). I testi comuni a tutti i tavoli stanno in `i18n/<lingua>/table.json`.
 
 ## Esempio minimo
 

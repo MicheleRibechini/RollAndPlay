@@ -1,0 +1,11 @@
+{
+  "about": "Verifica: Basta così dopo un successo che porta la Prova a 5.",
+  "modes": ["trial"],
+  "start": {"dice": [2, 5, 6], "trial": 4},
+  "steps": [
+    {"do": "kharma"},
+    {"do": "outcome"},
+    {"do": "stop"}
+  ],
+  "expect": {"phase": "outcome", "dice": [2, 5, 6], "trial": 5, "trial_closed": true}
+}

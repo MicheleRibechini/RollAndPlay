@@ -18,7 +18,7 @@ function create(cfg = {}, rng = Math.random){
     dice: [1, 2, 3].map((v, id) => ({id, v})),          // in ordine di fila: dopo ogni azione, crescente
     hero: start.hero ?? Rules.HERO_START,
     tarots: Rules.TAROTS.map(() => ({h: false, back: false})),
-    trial: {g: start.trial ?? Rules.TRIAL.start, ended: false},
+    trial: {g: start.trial ?? Rules.TRIAL.start, ended: false, canStop: false},
     events: {}};                                         // a che frase è arrivata ogni Eventualità
   const isTrial = () => s.mode === "trial";
   const vals = () => s.dice.map(d => d.v);
@@ -51,7 +51,7 @@ function create(cfg = {}, rng = Math.random){
 
     // ---------- turno: un tiro nuovo; con il Falò, Tarocchi verticali e fausti ed Eroe al grado di partenza
     newTurn(bonfire){
-      s.phase = "roll";
+      s.phase = "roll"; s.trial.canStop = false;
       const msgs = [];
       if (bonfire) {
         s.tarots.forEach(t => { t.h = false; t.back = false; });
@@ -131,8 +131,14 @@ function create(cfg = {}, rng = Math.random){
     // il passo della Prova dopo l'Esito: a parte, perché l'interfaccia lo mostra dopo l'Esito
     advanceTrial(){
       const v = mid(), from = s.trial.g, st = Rules.trialStep(from, v);
-      s.trial.g = st.to; s.trial.ended = st.ended;
-      return {v, from, to: st.to, up: st.up, ended: st.ended};
+      s.trial.g = st.to; s.trial.ended = st.ended; s.trial.canStop = st.canStop;
+      return {v, from, to: st.to, up: st.up, ended: st.ended, canStop: st.canStop};
+    },
+    // "Basta così": dopo un successo a 4 o a 5 la Prova si chiude lì, finché non si tira di nuovo
+    stopTrial(){
+      if (s.phase !== "outcome" || !s.trial.canStop) return {ok: false, msgs: []};
+      s.trial.ended = true; s.trial.canStop = false;
+      return {ok: true, g: s.trial.g, msgs: [log("trial.stopped", {g: s.trial.g})]};
     },
     // la frase successiva di un'Eventualità (lista di n frasi, a rotazione), o -1 se a quel risultato non ce n'è
     event(v, n){
@@ -141,7 +147,7 @@ function create(cfg = {}, rng = Math.random){
       return i;
     },
     newTrial(){
-      s.trial = {g: start.trial ?? Rules.TRIAL.start, ended: false};
+      s.trial = {g: start.trial ?? Rules.TRIAL.start, ended: false, canStop: false};
       return {g: s.trial.g, msgs: [log("trial.start", {g: s.trial.g})]};
     },
     // cambio di scheda: registro e Tarocchi da capo, Eroe al grado di partenza
@@ -163,6 +169,7 @@ function create(cfg = {}, rng = Math.random){
         case "swap": case "shift": return api.hero(step.do);
         case "tie": return api.tie(dieWith(step.value));
         case "outcome": { const r = api.conclude(); if (r.trial) api.advanceTrial(); return r; }
+        case "stop": return api.stopTrial();
         case "bonfire": return api.newTurn(true);
         default: throw new Error(`Passo sconosciuto: ${step.do}`);
       }
@@ -175,7 +182,7 @@ function create(cfg = {}, rng = Math.random){
         if (how !== Rules.TAROTS[n].auspicious.face) tarots[Rules.TAROTS[n].auspicious.face] = how;
       });
       const snap = {phase: s.phase, dice: vals(), hero: s.hero, tarots};
-      if (isTrial()) snap.trial = s.trial.g;
+      if (isTrial()) { snap.trial = s.trial.g; snap.trial_closed = s.trial.ended; }
       return snap;
     }};
   return api;

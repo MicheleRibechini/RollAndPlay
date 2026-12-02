@@ -8,7 +8,7 @@ const NEXT_ICON = {
   restart: `<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 3.5 L9 8 L4.5 12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 3.5 V12.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`};
 const MARKUP = `<div class="tabs" role="tablist"></div>
 <p class="note"></p>
-<div class="bar"><div class="phases"></div><div class="bar-btns"><button type="button" class="bonfire"></button><button type="button" class="phase-btn"></button></div></div>
+<div class="bar"><div class="phases"></div><div class="bar-btns"><button type="button" class="bonfire"></button><button type="button" class="stop" hidden></button><button type="button" class="phase-btn"></button></div></div>
 <p class="hint" aria-live="polite"></p>
 <div class="board">
   <div class="hero hero-card"><div class="hero-name"></div><div class="hero-sub"></div><div class="slot-die"></div><div class="hero-help"></div></div>
@@ -25,7 +25,7 @@ function create(root, T, S, e, art, modes){
   root.innerHTML = MARKUP;
   const $ = sel => root.querySelector(sel);
   const hc = $(".hero-card"), tc = $(".trial-card");
-  const el = {tabs: $(".tabs"), note: $(".note"), phases: $(".phases"), bonfire: $(".bonfire"), next: $(".phase-btn"),
+  const el = {tabs: $(".tabs"), note: $(".note"), phases: $(".phases"), bonfire: $(".bonfire"), stop: $(".stop"), next: $(".phase-btn"),
     hint: $(".hint"), board: $(".board"), row: $(".row"), result: $(".result"), grid: $(".grid"), log: $(".log ol"),
     heroSlot: hc.querySelector(".slot-die"), trialCard: tc, trialSlot: tc.querySelector(".slot-die"), track: $(".trial-track"),
     narrator: $(".narrator"), line: $(".narrator .line"), evt: $(".narrator .evt"), evtNote: $(".narrator .evt-note"), who: $(".narrator .who")};
@@ -69,6 +69,7 @@ function create(root, T, S, e, art, modes){
     const td = el.trialSlot.firstChild;
     if (td) td.setAttribute("aria-label", fill(T.trial.die_aria, {g: st.trial.g}));
     el.bonfire.textContent = T.again; el.bonfire.title = T.again_title;
+    el.stop.textContent = T.trial.stop; el.stop.title = T.trial.stop_title;
     hc.querySelector(".hero-name").textContent = T.hero;
     hc.querySelector(".hero-sub").textContent = T.hero_sub;
     hc.querySelector(".hero-help").textContent = T.hero_help;
@@ -84,6 +85,9 @@ function create(root, T, S, e, art, modes){
     const trial = e.isTrial(), restart = st.phase === "outcome" && trial && st.trial.ended;
     el.next.innerHTML = `<span>${restart ? T.trial.next_new : T.next[st.phase]}</span>${st.phase === "roll" ? "" : NEXT_ICON[restart ? "restart" : "next"]}`;
     el.next.disabled = busy || st.phase === "roll";
+    // Basta così: solo nella Prova, all'Esito di un successo che l'ha portata a 4 o a 5
+    el.stop.hidden = !(trial && st.phase === "outcome" && st.trial.canStop);
+    el.stop.disabled = busy;
     const dice = [...el.row.children];
     if (dice.length === 3 && st.phase !== "roll") {
       // il risultato lo dicono i dadi che si vedono: durante un'animazione il motore è già avanti
@@ -108,7 +112,7 @@ function create(root, T, S, e, art, modes){
     el.hint.classList.remove("warn");
     const v = e.mid(), side = Rules.outcome(v);
     if (st.phase === "outcome" && e.isTrial())
-      el.hint.textContent = fill(st.trial.ended ? T.trial.hint.end : T.trial.hint.outcome,
+      el.hint.textContent = fill(st.trial.ended ? T.trial.hint.end : st.trial.canStop ? T.trial.hint.outcome_stop : T.trial.hint.outcome,
                                  {v, side: T[side], action: T.trial.action[side], g: st.trial.g});
     else if (st.phase === "outcome") el.hint.textContent = fill(T.hint.outcome, {v, side: T[side], formula: T.formula[v]});
     else el.hint.textContent = T.hint[st.phase];

@@ -297,8 +297,8 @@ def render_callout(lines, merge=False):
         # sottotitolo fuori dalla testa di una sottosezione: resta una riga d'invito nel testo
         text = " ".join(x.strip() for x in [title] + content if x.strip())
         return f"<p class='sub-lead lead-inline'>{inline(text)}</p>"
-    if kind == "scroll":
-        # esempi di gioco: ogni battuta e ogni azione va su una riga sua, come in Obsidian
+    if kind in ("example", "scroll"):
+        # esempi di gioco ([!example]; [!scroll] è il nome di prima): ogni battuta e ogni azione va su una riga sua, come in Obsidian
         body = "".join(f"<p>{inline(x.strip())}</p>" for x in content if x.strip())
     else:
         body = render_blocks(content, merge)

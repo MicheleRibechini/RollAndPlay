@@ -142,6 +142,14 @@ function mount(root){
     ui.narrate(a.text, a.event);
     ui.show(a.msgs);
   }
+  async function stop(){
+    if (busy) return;
+    const r = e.stopTrial();
+    if (!r.ok) return;
+    ui.narrate(Narrator.stop(T, S.trial, r.g), "");
+    ui.show(r.msgs);
+    update(); ui.hint();
+  }
   async function next(){
     if (busy) return;
     if (st.phase === "fate") { ui.show(e.toKharma().msgs); update(); ui.hint(); return; }
@@ -176,6 +184,7 @@ function mount(root){
   });
   el.next.onclick = next;
   el.bonfire.onclick = bonfire;
+  el.stop.onclick = stop;
   if (modes.length > 1) el.tabs.addEventListener("click", ev => { const b = ev.target.closest(".tab"); if (b) switchMode(b.dataset.mode); });
 
   ui.renderCards(); ui.renderText();

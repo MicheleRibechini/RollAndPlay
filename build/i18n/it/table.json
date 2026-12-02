@@ -148,9 +148,12 @@
       "neg": "fallimento"
     },
     "next_new": "Nuova Prova",
+    "stop": "Basta così",
+    "stop_title": "Basta così: la Prova si chiude qui, con un successo",
     "hint": {
       "outcome": "Esito: {v}, {side}, {action}. La Prova è a {g}. Nuovo tiro: Tarocchi e grado dell'Eroe restano come sono. Falò: l'Eroe riposa, la Prova resta dov'è.",
-      "end": "Esito: {v}, {side}, {action}. Basta così: la Prova si chiude a {g}. Nuova Prova: riparte da 2, con Tarocchi ed Eroe come li hai lasciati."
+      "end": "Esito: {v}, {side}, {action}. Basta così: la Prova si chiude a {g}. Nuova Prova: riparte da 2, con Tarocchi ed Eroe come li hai lasciati.",
+      "outcome_stop": "Esito: {v}, {side}, {action}. La Prova è a {g}: Basta così la chiude qui; Nuovo tiro rischia per avere di più. Falò: l'Eroe riposa, la Prova resta dov'è."
     },
     "events_note": "Il simulatore non gestisce le Eventualità. Al tavolo il Narratore le racconta, e può tradurle in un grado +1 o -1, o in un nuovo Attante.",
     "log": {
@@ -161,7 +164,8 @@
       "event": "{event}",
       "won": "Basta così: la Prova è vinta.",
       "lost": "Basta così: la Prova è persa.",
-      "bonfire": "Falò: i Tarocchi tornano in verticale e fausti, l'Eroe torna a 6. La Prova resta a {g}."
+      "bonfire": "Falò: i Tarocchi tornano in verticale e fausti, l'Eroe torna a 6. La Prova resta a {g}.",
+      "stopped": "Basta così: la Prova si chiude a {g}, con un successo."
     },
     "thinking": "..."
   }

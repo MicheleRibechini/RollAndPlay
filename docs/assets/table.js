@@ -229,8 +229,9 @@ const TAROTS = [
   {auspicious: {face: "skill",      effect: "comforting"}, ominous: {face: "pride",      effect: "punishing"}, die: 0},
   {auspicious: {face: "duty",       effect: "comforting"}, ominous: {face: "obsession",  effect: "punishing"}, die: 1},
   {auspicious: {face: "redemption", effect: "comforting"}, ominous: {face: "trauma",     effect: "punishing"}, die: 2}];
-// la Prova: parte da un grado, si muove di 1 a ogni Esito, a 1 o a 6 si chiude
-const TRIAL = {start: 2, step: 1, close: [MIN, MAX]};
+// la Prova: parte da un grado, si muove di 1 a ogni Esito, a 1 o a 6 si chiude;
+// dopo un successo che la porta a 4 o a 5 si può dire "Basta così" e chiuderla lì (Michele, 2 dicembre 2026)
+const TRIAL = {start: 2, step: 1, close: [MIN, MAX], stop: [4, 5]};
 const HERO_START = 6;
 
 const outcome = v => v >= 4 ? "pos" : "neg";
@@ -262,7 +263,8 @@ function tie(values, i){
 function trialStep(g, v){
   const up = outcome(v) === "pos";
   const to = Math.min(MAX, Math.max(MIN, g + (up ? TRIAL.step : -TRIAL.step)));
-  return {up, to, ended: TRIAL.close.includes(to)};
+  const ended = TRIAL.close.includes(to);
+  return {up, to, ended, canStop: up && !ended && TRIAL.stop.includes(to)};
 }
 
 return {MIN, MAX, PHASES, DIE_TRAITS, EFFECTS, TAROTS, TRIAL, HERO_START,
@@ -392,7 +394,7 @@ function create(cfg = {}, rng = Math.random){
     dice: [1, 2, 3].map((v, id) => ({id, v})),          // in ordine di fila: dopo ogni azione, crescente
     hero: start.hero ?? Rules.HERO_START,
     tarots: Rules.TAROTS.map(() => ({h: false, back: false})),
-    trial: {g: start.trial ?? Rules.TRIAL.start, ended: false},
+    trial: {g: start.trial ?? Rules.TRIAL.start, ended: false, canStop: false},
     events: {}};                                         // a che frase è arrivata ogni Eventualità
   const isTrial = () => s.mode === "trial";
   const vals = () => s.dice.map(d => d.v);
@@ -425,7 +427,7 @@ function create(cfg = {}, rng = Math.random){
 
     // ---------- turno: un tiro nuovo; con il Falò, Tarocchi verticali e fausti ed Eroe al grado di partenza
     newTurn(bonfire){
-      s.phase = "roll";
+      s.phase = "roll"; s.trial.canStop = false;
       const msgs = [];
       if (bonfire) {
         s.tarots.forEach(t => { t.h = false; t.back = false; });
@@ -505,8 +507,14 @@ function create(cfg = {}, rng = Math.random){
     // il passo della Prova dopo l'Esito: a parte, perché l'interfaccia lo mostra dopo l'Esito
     advanceTrial(){
       const v = mid(), from = s.trial.g, st = Rules.trialStep(from, v);
-      s.trial.g = st.to; s.trial.ended = st.ended;
-      return {v, from, to: st.to, up: st.up, ended: st.ended};
+      s.trial.g = st.to; s.trial.ended = st.ended; s.trial.canStop = st.canStop;
+      return {v, from, to: st.to, up: st.up, ended: st.ended, canStop: st.canStop};
+    },
+    // "Basta così": dopo un successo a 4 o a 5 la Prova si chiude lì, finché non si tira di nuovo
+    stopTrial(){
+      if (s.phase !== "outcome" || !s.trial.canStop) return {ok: false, msgs: []};
+      s.trial.ended = true; s.trial.canStop = false;
+      return {ok: true, g: s.trial.g, msgs: [log("trial.stopped", {g: s.trial.g})]};
     },
     // la frase successiva di un'Eventualità (lista di n frasi, a rotazione), o -1 se a quel risultato non ce n'è
     event(v, n){
@@ -515,7 +523,7 @@ function create(cfg = {}, rng = Math.random){
       return i;
     },
     newTrial(){
-      s.trial = {g: start.trial ?? Rules.TRIAL.start, ended: false};
+      s.trial = {g: start.trial ?? Rules.TRIAL.start, ended: false, canStop: false};
       return {g: s.trial.g, msgs: [log("trial.start", {g: s.trial.g})]};
     },
     // cambio di scheda: registro e Tarocchi da capo, Eroe al grado di partenza
@@ -537,6 +545,7 @@ function create(cfg = {}, rng = Math.random){
         case "swap": case "shift": return api.hero(step.do);
         case "tie": return api.tie(dieWith(step.value));
         case "outcome": { const r = api.conclude(); if (r.trial) api.advanceTrial(); return r; }
+        case "stop": return api.stopTrial();
         case "bonfire": return api.newTurn(true);
         default: throw new Error(`Passo sconosciuto: ${step.do}`);
       }
@@ -549,7 +558,7 @@ function create(cfg = {}, rng = Math.random){
         if (how !== Rules.TAROTS[n].auspicious.face) tarots[Rules.TAROTS[n].auspicious.face] = how;
       });
       const snap = {phase: s.phase, dice: vals(), hero: s.hero, tarots};
-      if (isTrial()) snap.trial = s.trial.g;
+      if (isTrial()) { snap.trial = s.trial.g; snap.trial_closed = s.trial.ended; }
       return snap;
     }};
   return api;
@@ -590,10 +599,11 @@ function afterStep(T, S, v, step, evt){
   return {text, event: events, msgs};
 }
 const opening = (T, S, g) => line(T, g, S.lines.start);
+const stop = (T, S, g) => line(T, g, S.lines.stop[g]);
 // quante frasi ha l'Eventualità di un risultato (0 se non ce n'è)
 const eventCount = (S, v) => (S.events[v] || []).length;
 
-return {line, afterStep, opening, eventCount};
+return {line, afterStep, opening, stop, eventCount};
 })();
 // ===== ui.js
 /* Interfaccia di un tavolo: schede, barra delle fasi, spiegazione, carte, risultato, registro.
@@ -606,7 +616,7 @@ const NEXT_ICON = {
   restart: `<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 3.5 L9 8 L4.5 12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 3.5 V12.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`};
 const MARKUP = `<div class="tabs" role="tablist"></div>
 <p class="note"></p>
-<div class="bar"><div class="phases"></div><div class="bar-btns"><button type="button" class="bonfire"></button><button type="button" class="phase-btn"></button></div></div>
+<div class="bar"><div class="phases"></div><div class="bar-btns"><button type="button" class="bonfire"></button><button type="button" class="stop" hidden></button><button type="button" class="phase-btn"></button></div></div>
 <p class="hint" aria-live="polite"></p>
 <div class="board">
   <div class="hero hero-card"><div class="hero-name"></div><div class="hero-sub"></div><div class="slot-die"></div><div class="hero-help"></div></div>
@@ -623,7 +633,7 @@ function create(root, T, S, e, art, modes){
   root.innerHTML = MARKUP;
   const $ = sel => root.querySelector(sel);
   const hc = $(".hero-card"), tc = $(".trial-card");
-  const el = {tabs: $(".tabs"), note: $(".note"), phases: $(".phases"), bonfire: $(".bonfire"), next: $(".phase-btn"),
+  const el = {tabs: $(".tabs"), note: $(".note"), phases: $(".phases"), bonfire: $(".bonfire"), stop: $(".stop"), next: $(".phase-btn"),
     hint: $(".hint"), board: $(".board"), row: $(".row"), result: $(".result"), grid: $(".grid"), log: $(".log ol"),
     heroSlot: hc.querySelector(".slot-die"), trialCard: tc, trialSlot: tc.querySelector(".slot-die"), track: $(".trial-track"),
     narrator: $(".narrator"), line: $(".narrator .line"), evt: $(".narrator .evt"), evtNote: $(".narrator .evt-note"), who: $(".narrator .who")};
@@ -667,6 +677,7 @@ function create(root, T, S, e, art, modes){
     const td = el.trialSlot.firstChild;
     if (td) td.setAttribute("aria-label", fill(T.trial.die_aria, {g: st.trial.g}));
     el.bonfire.textContent = T.again; el.bonfire.title = T.again_title;
+    el.stop.textContent = T.trial.stop; el.stop.title = T.trial.stop_title;
     hc.querySelector(".hero-name").textContent = T.hero;
     hc.querySelector(".hero-sub").textContent = T.hero_sub;
     hc.querySelector(".hero-help").textContent = T.hero_help;
@@ -682,6 +693,9 @@ function create(root, T, S, e, art, modes){
     const trial = e.isTrial(), restart = st.phase === "outcome" && trial && st.trial.ended;
     el.next.innerHTML = `<span>${restart ? T.trial.next_new : T.next[st.phase]}</span>${st.phase === "roll" ? "" : NEXT_ICON[restart ? "restart" : "next"]}`;
     el.next.disabled = busy || st.phase === "roll";
+    // Basta così: solo nella Prova, all'Esito di un successo che l'ha portata a 4 o a 5
+    el.stop.hidden = !(trial && st.phase === "outcome" && st.trial.canStop);
+    el.stop.disabled = busy;
     const dice = [...el.row.children];
     if (dice.length === 3 && st.phase !== "roll") {
       // il risultato lo dicono i dadi che si vedono: durante un'animazione il motore è già avanti
@@ -706,7 +720,7 @@ function create(root, T, S, e, art, modes){
     el.hint.classList.remove("warn");
     const v = e.mid(), side = Rules.outcome(v);
     if (st.phase === "outcome" && e.isTrial())
-      el.hint.textContent = fill(st.trial.ended ? T.trial.hint.end : T.trial.hint.outcome,
+      el.hint.textContent = fill(st.trial.ended ? T.trial.hint.end : st.trial.canStop ? T.trial.hint.outcome_stop : T.trial.hint.outcome,
                                  {v, side: T[side], action: T.trial.action[side], g: st.trial.g});
     else if (st.phase === "outcome") el.hint.textContent = fill(T.hint.outcome, {v, side: T[side], formula: T.formula[v]});
     else el.hint.textContent = T.hint[st.phase];
@@ -880,6 +894,14 @@ function mount(root){
     ui.narrate(a.text, a.event);
     ui.show(a.msgs);
   }
+  async function stop(){
+    if (busy) return;
+    const r = e.stopTrial();
+    if (!r.ok) return;
+    ui.narrate(Narrator.stop(T, S.trial, r.g), "");
+    ui.show(r.msgs);
+    update(); ui.hint();
+  }
   async function next(){
     if (busy) return;
     if (st.phase === "fate") { ui.show(e.toKharma().msgs); update(); ui.hint(); return; }
@@ -914,6 +936,7 @@ function mount(root){
   });
   el.next.onclick = next;
   el.bonfire.onclick = bonfire;
+  el.stop.onclick = stop;
   if (modes.length > 1) el.tabs.addEventListener("click", ev => { const b = ev.target.closest(".tab"); if (b) switchMode(b.dataset.mode); });
 
   ui.renderCards(); ui.renderText();

@@ -38,8 +38,11 @@ RULES_JS = """() => {
   t("Ambizione a 6", Rules.unleash(2, false, 6).key, "no_move");
   t("Trauma a 1", Rules.unleash(5, true, 1).key, "no_move");
   t("Competenza a 3", Rules.unleash(3, false, 3), {ok: true, to: 4});
-  t("Prova da 5 con Positivo", Rules.trialStep(5, 4), {up: true, to: 6, ended: true});
-  t("Prova da 2 con Negativo", Rules.trialStep(2, 3), {up: false, to: 1, ended: true});
+  t("Prova da 5 con Positivo", Rules.trialStep(5, 4), {up: true, to: 6, ended: true, canStop: false});
+  t("Prova da 2 con Negativo", Rules.trialStep(2, 3), {up: false, to: 1, ended: true, canStop: false});
+  t("Prova da 3 con Positivo: Basta così", Rules.trialStep(3, 5).canStop, true);
+  t("Prova da 4 con Positivo: Basta così", Rules.trialStep(4, 6).canStop, true);
+  t("Prova da 5 con Negativo: niente Basta così", Rules.trialStep(5, 2).canStop, false);
   t("Tarocco di Orgoglio", Rules.tarotOf("pride"), 3);
   return bad;
 }"""

@@ -19,7 +19,7 @@ TAROT_IDS = ["talent", "passion", "ambition", "skill", "duty", "redemption"]   #
 MODES = ["turn", "trial"]
 GESTURES = ["reroll", "unleash", "swap", "shift", "tie"]
 STEPS = {"roll": ["dice"], "reroll": ["tarot", "to"], "kharma": [], "unleash": ["tarot"], "swap": [], "shift": [],
-         "tie": ["value"], "outcome": [], "bonfire": []}
+         "tie": ["value"], "outcome": [], "stop": [], "bonfire": []}
 KEYS = {"about", "modes", "hash", "start", "gestures", "steps", "goal", "expect"}
 START_KEYS = {"dice", "hero", "trial", "tarots", "phase"}
 

@@ -21,8 +21,9 @@ const TAROTS = [
   {auspicious: {face: "skill",      effect: "comforting"}, ominous: {face: "pride",      effect: "punishing"}, die: 0},
   {auspicious: {face: "duty",       effect: "comforting"}, ominous: {face: "obsession",  effect: "punishing"}, die: 1},
   {auspicious: {face: "redemption", effect: "comforting"}, ominous: {face: "trauma",     effect: "punishing"}, die: 2}];
-// la Prova: parte da un grado, si muove di 1 a ogni Esito, a 1 o a 6 si chiude
-const TRIAL = {start: 2, step: 1, close: [MIN, MAX]};
+// la Prova: parte da un grado, si muove di 1 a ogni Esito, a 1 o a 6 si chiude;
+// dopo un successo che la porta a 4 o a 5 si può dire "Basta così" e chiuderla lì (Michele, 2 dicembre 2026)
+const TRIAL = {start: 2, step: 1, close: [MIN, MAX], stop: [4, 5]};
 const HERO_START = 6;
 
 const outcome = v => v >= 4 ? "pos" : "neg";
@@ -54,7 +55,8 @@ function tie(values, i){
 function trialStep(g, v){
   const up = outcome(v) === "pos";
   const to = Math.min(MAX, Math.max(MIN, g + (up ? TRIAL.step : -TRIAL.step)));
-  return {up, to, ended: TRIAL.close.includes(to)};
+  const ended = TRIAL.close.includes(to);
+  return {up, to, ended, canStop: up && !ended && TRIAL.stop.includes(to)};
 }
 
 return {MIN, MAX, PHASES, DIE_TRAITS, EFFECTS, TAROTS, TRIAL, HERO_START,
