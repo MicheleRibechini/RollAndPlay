@@ -16,8 +16,10 @@
 .rnp-table .bar .phases{margin:0}
 .rnp-table .bar-btns{display:flex;align-items:center;gap:8px}
 .rnp-table .bonfire{font-size:.8rem;padding:6px 12px;background:transparent;color:var(--ink-soft)}
-/* Basta così: secondario come il Falò, ma con il bordo d'accento, perché è una scelta che chiude la Prova */
-.rnp-table .stop{font-size:.85rem;padding:6px 14px;border-color:var(--accent);color:var(--accent);background:transparent;font-weight:700}
+/* Basta così: importante quanto il pulsante di fase, perché è l'altra scelta dell'Esito (Michele, 2 dicembre 2026) */
+.rnp-table .stop{font-size:1rem;font-weight:700;padding:9px 22px;border-radius:99px;background:var(--accent);border-color:var(--accent);color:var(--paper);
+  box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.rnp-table .stop:hover:not(:disabled){filter:brightness(1.1)}
 .rnp-table .stop[hidden]{display:none}
 .rnp-table .phase-btn{font-size:1rem;font-weight:700;padding:9px 22px;border-radius:99px;background:var(--accent);border-color:var(--accent);color:var(--paper);
   box-shadow:0 2px 6px rgba(0,0,0,.18);min-width:190px}
@@ -128,6 +130,7 @@
 .rnp-table .bar{margin:12px -4px 0;padding:6px 4px}
 .rnp-table .bar-btns{width:100%}
 .rnp-table .phase-btn{flex:1;min-width:0}
+.rnp-table .stop{flex:1;min-width:0;padding:9px 12px}
 .rnp-table .phase{font-size:.7rem;padding:3px 8px}
 .rnp-table .hint{min-height:calc(4 * 1.45em)}
 .rnp-table .board{gap:16px}
