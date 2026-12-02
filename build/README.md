@@ -34,6 +34,26 @@ Lo script scrive `docs/index.html`, `docs/<setting>/index.html` e `docs/assets/`
 - `sandbox/`: la pagina Prova un Turno (RNP-SITE, Prova un Turno), con le schede Un Turno e Una Prova. `sandbox.html` è il frammento che va nel corpo della pagina, `sandbox.css` il suo CSS, tutto dentro `.sandbox` e inserito nella pagina, `sandbox.js` il codice, copiato in `docs/assets/sandbox.js`. I testi stanno nel file di lingua, chiave `sandbox`, e arrivano al codice in `window.RNP.sandbox`. Le frasi del Narratore della Prova stanno nella chiave `sandbox.prova`. Le regole del Turno e della Prova sono scritte nel codice: quando cambiano in RNP-DESIGN, va cambiato anche `sandbox.js`.
 - `i18n/<lingua>.json`: tutti i testi dell'interfaccia, i testi segnaposto, i testi delle schede dei setting (`settings`, vedi sotto), le frasi che lo script riconosce nei MANUAL e la tabella che dà a ogni termine un codice indipendente dalla lingua.
 
+## Convenzioni dei nomi
+
+Decise da Michele il 2 dicembre 2026 (RNP-SITE, Indirizzi).
+
+- **In inglese** tutto ciò che è codice: file, cartelle, identificatori, chiavi dei file di configurazione e di lingua, classi CSS, nomi dei tavoli, il richiamo nel MANUAL (`> [!table]`).
+- **Termini di gioco:** si usa la colonna Inglese del glossario di RNP-DESIGN (Fate, Trial, Swap, Unleash, Auspicious, Ominous...), così la fonte resta una. Se il glossario non ha ancora il termine, il codice usa un nome provvisorio e la mancanza va nel TODO.
+- **In italiano** restano i testi, che stanno nei file di lingua, e gli indirizzi pubblici (`prova/`).
+- Quello che oggi è in italiano si rinomina nella fase 1 dei tavoli interattivi, che tocca comunque gli stessi file: `sandbox/` diventa `table/`, le chiavi `prova`, `say`, `evt` diventano `trial`, `lines`, `events`, `.prova-card` diventa `.trial-card`, e così via.
+
+## Tavoli interattivi (piano)
+
+Piano approvato da Michele il 2 dicembre 2026 (RNP-SITE, Tavoli interattivi), da costruire a fasi. Lo scopo dell'architettura: ogni cambio tocca pochi file piccoli, così costa poco a Michele e a Claude.
+
+- **Motore a moduli piccoli** in `build/table/`, ognuno sotto le 300 righe (ipotesi): `dice.js` (disegno e animazioni dei dadi), `tarot.js` (carte e caricamento delle illustrazioni), `rules.js` (le regole come dati: quale dado ritira ogni Tarocco, innesco, effetto, gesti del Kharma e loro limiti), `engine.js` (stato e azioni), `narrator.js` (frasi del Narratore), `ui.js` (barra delle fasi, spiegazioni, schede). La build li unisce in un file solo, `docs/assets/table.js`: niente strumenti in più, e la pagina funziona anche aperta dal disco. Una regola che cambia tocca solo `rules.js`. La sandbox di Prova un Turno diventa una configurazione del motore.
+- **Tavoli come configurazioni:** `build/tables/<id>.json`, 10-30 righe: stato di partenza, gesti permessi, passi da rigiocare, obiettivo di Prova tu, stato finale atteso. Lo schema sta in `build/tables/README.md`, una pagina: per fare un tavolo nuovo si leggono lo schema e un esempio, non il motore.
+- **Testi divisi per area:** `i18n/<lingua>/site.json` (il sito), `i18n/<lingua>/table.json` (il motore), `i18n/<lingua>/tables.json` (i singoli tavoli). Prende il posto di `i18n/<lingua>.json`.
+- **Build:** la gestione dei tavoli sta in un modulo a parte, `build/tables.py`, non in `build-site.py`. Un richiamo `> [!table] <id>` senza configurazione ferma la build con un errore chiaro.
+- **Verifica automatica:** `build/tests/check_tables.py`, che usa solo Claude, in un browser senza finestra: per ogni tavolo rigioca i passi e controlla di arrivare allo stato atteso, poi fa una prova veloce della sandbox. Se una regola cambiata rompe un esempio del manuale, si vede subito. Michele non deve installare niente.
+- **Illustrazioni dei Tarocchi:** `assets/tarot/<face>.webp`, una per faccia, con il nome inglese della faccia: `talent`, `impetus`, `passion`, `nightmare`, `ambition`, `aberration`, `skill`, `pride`, `duty`, `obsession`, `redemption`, `trauma`. Solo l'illustrazione, in formato 5:7 (ipotesi: 1000x1400 px); nome, Tratti, presagio e icone li disegna il codice sopra, quindi l'area utile è quella centrale, misura esatta da fissare nella fase 1. Se un file manca, la carta usa l'illustrazione generata. Il prototipo dei Tarocchi carica le stesse immagini con un percorso relativo.
+
 ## Schede dei setting
 
 Un setting si gestisce in tre punti, sempre con lo stesso codice (il nome della cartella nel vault, in minuscolo).
