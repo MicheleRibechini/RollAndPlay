@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roll&amp;Play · prototipo dei Tarocchi</title>
+<style>
+:root{--paper:#dfe6ec;--card:#eef2f5;--ink:#1b1f27;--ink-soft:#3f4754;--line:#a9b6c3;--accent:#6b1d27;
+  /* le due facce: il rosso del fuoco e della vita, il blu spento del freddo e della morte */
+  --fausta:#c8341f;--fausta-2:#e0592c;--fausta-ink:#fff6ec;
+  --infausta:#4f5d6c;--infausta-2:#3a4552;--infausta-ink:#dfe5ea;
+  --cream:#f8f3ea;--cream-ink:#2a2522;
+  --cw:min(156px,27vw);--ch:calc(var(--cw) * 1.65)}
+:root[data-theme="dark"]{--paper:#14181e;--card:#1b2129;--ink:#dde3e9;--ink-soft:#a9b3be;--line:#3a4451;--accent:#d07c86}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.5 "Nunito Sans",system-ui,sans-serif;transition:background .3s,color .3s}
+main{max-width:900px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.3rem;margin:0 0 4px}
+p.note{color:var(--ink-soft);margin:0 0 18px;font-size:.92rem}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+button{font:inherit;font-size:.9rem;padding:6px 11px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--accent)}
+
+/* il tavolo: 3 colonne (dado più basso, di mezzo, più alto) per 2 righe (si sprigiona con Positivo, con Negativo) */
+.grid{display:grid;grid-template-columns:auto repeat(3,auto);gap:10px 14px;justify-content:center;align-items:center}
+.axis{font-size:.78rem;color:var(--ink-soft);text-align:center;letter-spacing:.04em;text-transform:uppercase}
+.axis.row{writing-mode:vertical-rl;transform:rotate(180deg)}
+.slot{width:var(--ch);height:var(--ch);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.acts{display:flex;gap:6px}
+.acts button{font-size:.78rem;padding:3px 8px}
+
+/* la carta: due facce, si ruota (orizzontale, bloccata) e si gira (sprigionata) */
+.tarot{width:var(--cw);height:var(--ch);perspective:900px;transition:transform .45s cubic-bezier(.3,.7,.3,1);
+  cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;outline:none}
+.tarot:focus-visible .flip{outline:2px solid var(--accent);outline-offset:4px;border-radius:calc(var(--cw) * .07)}
+.tarot.h{transform:rotate(90deg)}
+.flip{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.4,.1,.2,1)}
+.tarot.back .flip{transform:rotateY(180deg)}
+.side{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:calc(var(--cw) * .07);
+  box-shadow:0 2px 3px rgba(0,0,0,.18),0 8px 18px rgba(0,0,0,.14);overflow:hidden}
+.side.b{transform:rotateY(180deg)}
+.side{--hex-ink:var(--cream)}
+.s-pieno .side{--hex-ink:var(--c)}
+.side.fausta{--c:var(--fausta)}
+.side.infausta{--c:var(--infausta)}
+.art{position:absolute;inset:0;width:100%;height:100%;display:none}
+.content{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;text-align:center;
+  padding:calc(var(--cw) * .1) calc(var(--cw) * .11) calc(var(--cw) * .11)}
+.frame{position:absolute;inset:calc(var(--cw) * .035);border-radius:calc(var(--cw) * .05);pointer-events:none}
+
+.name{font-family:Georgia,"Times New Roman",serif;font-size:calc(var(--cw) * .118);letter-spacing:.05em;text-transform:uppercase;
+  white-space:nowrap;line-height:1.1;margin-top:calc(var(--cw) * .02)}
+.name.long{font-size:calc(var(--cw) * .104);letter-spacing:.03em}
+.traits{font-size:calc(var(--cw) * .066);letter-spacing:.02em;white-space:nowrap;margin-top:calc(var(--cw) * .03);opacity:.9}
+/* spazio centrale: qui andrà l'illustrazione */
+.center{flex:1;width:100%;display:flex;align-items:center;justify-content:center}
+.sigil{font-size:calc(var(--cw) * .34);line-height:1;opacity:.55}
+.omen{font-family:Georgia,serif;font-style:italic;font-size:calc(var(--cw) * .078);line-height:1.25;margin-bottom:calc(var(--cw) * .04)}
+.omen::before{content:"«"}.omen::after{content:"»"}
+:root[lang="en"] .omen::before{content:"\201C"}:root[lang="en"] .omen::after{content:"\201D"}
+/* piede: a sinistra i tre dadi uno sopra l'altro, a destra esito e spostamento */
+.foot{width:100%;display:flex;justify-content:space-between;align-items:flex-end}
+.foot svg{display:block}
+.hexes,.effect{width:calc(var(--cw) * .1);height:calc(var(--cw) * .26)}
+
+/* stile pieno */
+.s-pieno .side.fausta{background:radial-gradient(ellipse at 50% 30%,var(--fausta-2),var(--fausta) 62%);color:var(--fausta-ink)}
+.s-pieno .side.infausta{background:radial-gradient(ellipse at 50% 30%,var(--infausta),var(--infausta-2) 70%);color:var(--infausta-ink)}
+.s-pieno .frame{border:1px solid currentColor;opacity:.45}
+/* stile cornice */
+.s-cornice .side{background:var(--cream);color:var(--cream-ink)}
+.s-cornice .frame{border:calc(var(--cw) * .022) solid var(--c)}
+.s-cornice .name,.s-cornice .sigil,.s-cornice .foot{color:var(--c)}
+/* stile grafico: carta chiara, il disegno porta il colore su tutta la carta */
+.s-grafico .side{background:var(--cream);color:var(--cream-ink)}
+.s-grafico .art{display:block}
+.s-grafico .sigil{display:none}
+.s-grafico .frame{border:1px solid var(--c);opacity:.6}
+.s-grafico .name,.s-grafico .foot{color:var(--c)}
+.s-grafico .plate{background:var(--cream);border-radius:calc(var(--cw) * .04);padding:calc(var(--cw) * .02) calc(var(--cw) * .045) calc(var(--cw) * .025);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 35%,transparent)}
+.s-grafico .foot .plate{padding:calc(var(--cw) * .018);box-shadow:none}
+.s-grafico .omen{background:var(--cream);border-radius:calc(var(--cw) * .04);padding:calc(var(--cw) * .02) calc(var(--cw) * .05)}
+
+/* telefono: niente etichette delle righe, carte più piccole; in orizzontale la carta si riduce per restare nella sua casella */
+@media (max-width:620px){
+  :root{--cw:23vw}
+  .grid{grid-template-columns:repeat(3,auto);gap:8px 6px}
+  .grid > .axis.row,.grid > .corner{display:none}
+  .slot{width:calc(var(--cw) * 1.25)}
+  .tarot.h{transform:rotate(90deg) scale(.76)}
+  .acts{gap:3px}
+  .acts button{font-size:.66rem;padding:2px 5px}
+}
+</style>
+</head>
+<body>
+<main>
+<h1 id="title"></h1>
+<p class="note" id="note"></p>
+<div class="controls">
+  <button id="lang"></button>
+  <button id="style"></button>
+  <button id="reset"></button>
+  <button id="theme"></button>
+</div>
+<div class="grid s-grafico" id="grid"></div>
+</main>
+
+<script>
+"use strict";
+// Dizionario: tutto il testo visibile passa da qui. Nel sito vero starà nei file di lingua della build.
+// Le voci inglesi sono una proposta da verificare (RNP-TODO, Lingue e traduzioni).
+const DICT = {
+  it: {
+    title: "Prototipo dei Tarocchi",
+    note: "Sei carte, due facce ciascuna. Ruota: la carta va in orizzontale (ha ritirato ed è bloccata) o torna in verticale. Sprigiona: la carta torna in verticale e si gira sull'altra faccia. Sulla carta: un clic o un tocco la ruota, due veloci la sprigionano. In basso a sinistra il dado che il Tarocco ritira (in alto il più alto); in basso a destra l'esito con cui si sprigiona e come sposta il dado di mezzo.",
+    lang: "English", style: {pieno: "Stile: pieno", cornice: "Stile: cornice", grafico: "Stile: grafico"},
+    reset: "Falò: tutto in verticale e fausto", theme_dark: "Tema scuro", theme_light: "Tema chiaro",
+    rotate: "Ruota", unleash: "Sprigiona",
+    card_label: "Tarocco: un clic o Invio lo ruota, due clic veloci o Maiuscole e Invio lo sprigionano",
+    col: ["Dado più basso", "Dado di mezzo", "Dado più alto"], row: ["Si sprigiona con Positivo", "Si sprigiona con Negativo"],
+    die_label: ["ritira il dado più basso", "ritira il dado di mezzo", "ritira il dado più alto"],
+    eff_label: {pos: "si sprigiona con Positivo", neg: "si sprigiona con Negativo", up: "e porta il dado di mezzo su di 1", down: "e porta il dado di mezzo giù di 1"},
+    tags: {facile: "Facile", incerto: "Incerto", difficile: "Difficile",
+           efficace: "Efficace", consolante: "Consolante", costoso: "Costoso", punitivo: "Punitivo"},
+    faces: {
+      talento: ["Talento", "il destino migliore"], impeto: ["Impeto", "costi quel che costi"],
+      competenza: ["Competenza", "non andrà così male"], orgoglio: ["Orgoglio", "è in gioco il mio valore"],
+      passione: ["Passione", "mi piacerà"], incubo: ["Incubo", "non lo sopporto"],
+      dovere: ["Dovere", "devo farlo"], ossessione: ["Ossessione", "non posso fallire"],
+      ambizione: ["Ambizione", "più difficile, ma meglio"], aberrazione: ["Aberrazione", "non dovrei riuscirci"],
+      riscatto: ["Riscatto", "supererò me stesso"], trauma: ["Trauma", "non ci riuscirò"]}
+  },
+  en: {
+    title: "Tarot prototype",
+    note: "Six cards, two faces each. Rotate: the card turns sideways (it rerolled and is locked) or back upright. Unleash: the card turns upright and flips to its other face. On the card: one click or tap rotates it, two quick ones unleash it. Bottom left, the die the Tarot rerolls (highest on top); bottom right, the outcome that unleashes it and how it moves the middle die.",
+    lang: "Italiano", style: {pieno: "Style: full", cornice: "Style: frame", grafico: "Style: graphic"},
+    reset: "Campfire: all upright and auspicious", theme_dark: "Dark theme", theme_light: "Light theme",
+    rotate: "Rotate", unleash: "Unleash",
+    card_label: "Tarot: one click or Enter rotates it, a quick double click or Shift and Enter unleashes it",
+    col: ["Lowest die", "Middle die", "Highest die"], row: ["Unleashed on a Positive", "Unleashed on a Negative"],
+    die_label: ["rerolls the lowest die", "rerolls the middle die", "rerolls the highest die"],
+    eff_label: {pos: "unleashed on a Positive", neg: "unleashed on a Negative", up: "and moves the middle die up by 1", down: "and moves the middle die down by 1"},
+    tags: {facile: "Easy", incerto: "Uncertain", difficile: "Hard",
+           efficace: "Effective", consolante: "Consoling", costoso: "Costly", punitivo: "Punishing"},
+    faces: {
+      talento: ["Talent", "the best of fates"], impeto: ["Impetus", "whatever it takes"],
+      competenza: ["Skill", "it won't be that bad"], orgoglio: ["Pride", "my worth is at stake"],
+      passione: ["Passion", "I'll love it"], incubo: ["Nightmare", "I can't stand it"],
+      dovere: ["Duty", "I have to"], ossessione: ["Obsession", "I cannot fail"],
+      ambizione: ["Ambition", "harder, but better"], aberrazione: ["Aberration", "I shouldn't pull this off"],
+      riscatto: ["Redemption", "I'll rise above myself"], trauma: ["Trauma", "I won't make it"]}
+  }
+};
+
+// Le sei carte, nell'ordine della disposizione ufficiale (RNP-DESIGN, Tarocchi):
+// righe per esito con cui si sprigionano, colonne per dado ritirato.
+const DIE = ["facile", "incerto", "difficile"];
+const EFFECT = {efficace: ["pos", "up"], consolante: ["neg", "up"], costoso: ["pos", "down"], punitivo: ["neg", "down"]};
+const CARDS = [
+  {f: ["talento", "efficace"],      i: ["impeto", "costoso"],      die: 0, row: 0},
+  {f: ["passione", "efficace"],     i: ["incubo", "costoso"],      die: 1, row: 0},
+  {f: ["ambizione", "efficace"],    i: ["aberrazione", "costoso"], die: 2, row: 0},
+  {f: ["competenza", "consolante"], i: ["orgoglio", "punitivo"],   die: 0, row: 1},
+  {f: ["dovere", "consolante"],     i: ["ossessione", "punitivo"], die: 1, row: 1},
+  {f: ["riscatto", "consolante"],   i: ["trauma", "punitivo"],     die: 2, row: 1}];
+const SIGIL = {fausta: "☀", infausta: "☽"};   // sole e luna
+const STYLES = ["grafico", "pieno", "cornice"];
+
+// ---------- icone del piede
+function hexPts(cx, cy, r){   // esagono con la punta in alto
+  return [0,1,2,3,4,5].map(k => { const a = Math.PI / 180 * (60 * k - 90);
+    return `${(cx + r * Math.cos(a)).toFixed(2)},${(cy + r * Math.sin(a)).toFixed(2)}`; }).join(" ");
+}
+function hexStack(die, label){
+  // tre dadi uno sopra l'altro: in alto il più alto, in basso il più basso; acceso quello che il Tarocco ritira
+  let g = `<rect x=".7" y=".7" width="12.6" height="34.6" rx="3" fill="none" stroke="currentColor" stroke-width="1.1"/>`;
+  [2, 1, 0].forEach((d, k) => {
+    const on = d === die, cy = 7.6 + k * 10.4;
+    g += `<polygon points="${hexPts(7, cy, 4.6)}" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1" stroke-linejoin="round" opacity="${on ? 1 : .75}"/>`;
+  });
+  return `<svg class="hexes" viewBox="0 0 14 36" role="img" aria-label="${label}">${g}</svg>`;
+}
+function effectIcon(eff, label){
+  // un rettangolo verticale: sopra la spunta (Positivo) o la X (Negativo), sotto il dado di mezzo con +1 o -1
+  const [when, dir] = EFFECT[eff];
+  const mark = when === "pos"
+    ? `<path d="M3.6 8.6 L6.1 11.1 L10.6 5.9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`
+    : `<path d="M4.3 5.8 L9.7 11.2 M9.7 5.8 L4.3 11.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`;
+  return `<svg class="effect" viewBox="0 0 14 36" role="img" aria-label="${label}">`
+    + `<rect x=".7" y=".7" width="12.6" height="34.6" rx="3" fill="none" stroke="currentColor" stroke-width="1.1"/>${mark}`
+    + `<polygon points="${hexPts(7, 25.6, 5.6)}" fill="currentColor" stroke="currentColor" stroke-width=".8" stroke-linejoin="round"/>`
+    + `<text x="7" y="27.6" text-anchor="middle" font-family="Nunito Sans,system-ui,sans-serif" font-weight="800" font-size="5.4" fill="var(--hex-ink)">${dir === "up" ? "+1" : "-1"}</text></svg>`;
+}
+
+// ---------- illustrazione dello stile grafico: un primo abbozzo, uguale per tutte le carte della stessa faccia,
+// con piccole variazioni per carta (numero dei raggi, stelle, macchie), in attesa di una grafica per ciascuna
+function rng(seed){ let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+function artFausta(seed){
+  const R = rng(seed + 11), n = 36 + 4 * (seed % 3), cx = 50, cy = 69;
+  let rays = "";
+  for (let k = 0; k < n; k++) {
+    const a = 2 * Math.PI * k / n, long = k % 2 === 0, r0 = 24 + 2 * R(), r1 = long ? 120 : 44 + 14 * R();
+    rays += `<line x1="${(cx + r0 * Math.cos(a)).toFixed(1)}" y1="${(cy + r0 * Math.sin(a)).toFixed(1)}" x2="${(cx + r1 * Math.cos(a)).toFixed(1)}" y2="${(cy + r1 * Math.sin(a)).toFixed(1)}"`
+          + ` stroke="var(--fausta)" stroke-width="${long ? .55 : .9}" stroke-linecap="round" opacity="${long ? .45 : .7}"/>`;
+  }
+  return `<svg class="art" viewBox="0 0 100 165" preserveAspectRatio="xMidYMid slice" aria-hidden="true">`
+    + `<defs><radialGradient id="glow${seed}" cx="${cx}" cy="${cy}" r="62" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="var(--fausta-2)" stop-opacity=".22"/><stop offset="1" stop-color="var(--fausta-2)" stop-opacity="0"/></radialGradient>`
+    + `<radialGradient id="sun${seed}" cx=".45" cy=".4"><stop offset="0" stop-color="#ffcf7a"/><stop offset=".6" stop-color="var(--fausta-2)"/><stop offset="1" stop-color="var(--fausta)"/></radialGradient></defs>`
+    + `<rect width="100" height="165" fill="url(#glow${seed})"/>` + rays
+    + `<circle cx="${cx}" cy="${cy}" r="19" fill="none" stroke="var(--fausta)" stroke-width=".5" opacity=".7"/>`
+    + `<circle cx="${cx}" cy="${cy}" r="13" fill="url(#sun${seed})"/></svg>`;
+}
+function artInfausta(seed){
+  const R = rng(seed + 7), cx = 50, cy = 69;
+  let blots = "", stars = "";
+  // macchie d'ombra lungo i bordi
+  for (let k = 0; k < 22; k++) {
+    const edge = k % 4, t = R();
+    const x = edge === 0 ? -4 + 8 * R() : edge === 1 ? 104 - 8 * R() : t * 100;
+    const y = edge === 2 ? -4 + 8 * R() : edge === 3 ? 169 - 8 * R() : t * 165;
+    blots += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(5 + 11 * R()).toFixed(1)}" ry="${(4 + 12 * R()).toFixed(1)}" fill="var(--infausta-2)" opacity="${(.28 + .3 * R()).toFixed(2)}"/>`;
+  }
+  // macchie più piccole, sparse anche verso il centro, lontane dalla luna
+  for (let k = 0; k < 10; k++) {
+    let x, y; do { x = 6 + 88 * R(); y = 12 + 140 * R(); } while (Math.hypot(x - cx, y - cy) < 30);
+    blots += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(2.5 + 5 * R()).toFixed(1)}" ry="${(2 + 4.5 * R()).toFixed(1)}" fill="var(--infausta-2)" opacity="${(.25 + .3 * R()).toFixed(2)}"/>`;
+  }
+  // stelle a quattro punte, sparse attorno alla luna
+  for (let k = 0; k < 11; k++) {
+    let x, y; do { x = 8 + 84 * R(); y = 30 + 95 * R(); } while (Math.hypot(x - cx, y - cy) < 25);
+    const s = 1.2 + 2.4 * R();
+    stars += `<path d="M${x} ${y - s} L${x + s * .28} ${y - s * .28} L${x + s} ${y} L${x + s * .28} ${y + s * .28} L${x} ${y + s} L${x - s * .28} ${y + s * .28} L${x - s} ${y} L${x - s * .28} ${y - s * .28} Z" fill="var(--infausta)" opacity="${(.5 + .5 * R()).toFixed(2)}"/>`;
+  }
+  return `<svg class="art" viewBox="0 0 100 165" preserveAspectRatio="xMidYMid slice" aria-hidden="true">`
+    + `<defs><filter id="blur${seed}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.2"/></filter>`
+    + `<mask id="moon${seed}"><rect width="100" height="165" fill="white"/><circle cx="${cx + 7}" cy="${cy - 4}" r="13.5" fill="black"/></mask></defs>`
+    + `<g filter="url(#blur${seed})">${blots}</g>` + stars
+    + `<circle cx="${cx}" cy="${cy}" r="22" fill="none" stroke="var(--infausta)" stroke-width=".6" stroke-dasharray="1.5 2.5" opacity=".8"/>`
+    + `<circle cx="${cx}" cy="${cy}" r="16" fill="var(--infausta)" mask="url(#moon${seed})"/></svg>`;
+}
+
+// ---------- carte
+let lang = "it", style = "grafico";
+const state = CARDS.map(() => ({h: false, back: false}));   // back: mostra la faccia infausta
+
+function side(card, n, which){
+  const [key, eff] = which === "fausta" ? card.f : card.i, D = DICT[lang];
+  const [name, omen] = D.faces[key], [when, dir] = EFFECT[eff];
+  const art = which === "fausta" ? artFausta(n + 1) : artInfausta(n + 1);
+  return `<div class="side ${which} ${which === "infausta" ? "b" : ""}">${art}<div class="frame"></div><div class="content">`
+    + `<div class="plate"><div class="name${name.length > 9 ? " long" : ""}">${name}</div>`
+    + `<div class="traits">${D.tags[DIE[card.die]]} · ${D.tags[eff]}</div></div>`
+    + `<div class="center"><div class="sigil" aria-hidden="true">${SIGIL[which]}</div></div>`
+    + `<div class="omen">${omen}</div>`
+    + `<div class="foot"><div class="plate">${hexStack(card.die, D.die_label[card.die])}</div>`
+    + `<div class="plate">${effectIcon(eff, `${D.eff_label[when]} ${D.eff_label[dir]}`)}</div></div>`
+    + `</div></div>`;
+}
+
+const grid = document.getElementById("grid");
+function render(){
+  const D = DICT[lang];
+  document.documentElement.lang = lang;
+  for (const id of ["title", "note"]) document.getElementById(id).textContent = D[id];
+  document.getElementById("lang").textContent = D.lang;
+  document.getElementById("style").textContent = D.style[style];
+  document.getElementById("reset").textContent = D.reset;
+  document.getElementById("theme").textContent = document.documentElement.dataset.theme === "dark" ? D.theme_light : D.theme_dark;
+  grid.className = `grid s-${style}`;
+  let html = `<div class="corner"></div>` + D.col.map(c => `<div class="axis">${c}</div>`).join("");
+  for (let r = 0; r < 2; r++) {
+    html += `<div class="axis row">${D.row[r]}</div>`;
+    CARDS.forEach((c, n) => {
+      if (c.row !== r) return;
+      const s = state[n];
+      html += `<div class="slot"><div class="tarot${s.h ? " h" : ""}${s.back ? " back" : ""}" data-n="${n}" tabindex="0" role="button" aria-label="${D.card_label}">`
+        + `<div class="flip">${side(c, n, "fausta")}${side(c, n, "infausta")}</div></div>`
+        + `<div class="acts"><button data-a="rotate" data-n="${n}">${D.rotate}</button>`
+        + `<button data-a="unleash" data-n="${n}">${D.unleash}</button></div></div>`;
+    });
+  }
+  grid.innerHTML = html;
+}
+
+function act(n, a){
+  const s = state[n], el = grid.querySelector(`.tarot[data-n="${n}"]`);
+  if (a === "rotate") { s.h = !s.h; el.classList.toggle("h", s.h); return; }
+  // sprigiona: prima torna in verticale, poi si gira sull'altra faccia
+  const wasH = s.h; s.h = false; s.back = !s.back;
+  el.classList.remove("h");
+  setTimeout(() => el.classList.toggle("back", s.back), wasH ? 380 : 0);
+}
+// sulla carta: un clic o un tocco la ruota, due veloci la sprigionano.
+// Il primo clic aspetta un attimo: se arriva il secondo, la carta non ruota e si sprigiona.
+const DOUBLE = 280, pending = {};
+grid.addEventListener("click", e => {
+  const b = e.target.closest("button[data-a]");
+  if (b) { act(+b.dataset.n, b.dataset.a); return; }
+  const card = e.target.closest(".tarot"); if (!card) return;
+  const n = +card.dataset.n;
+  if (pending[n]) { clearTimeout(pending[n]); pending[n] = null; act(n, "unleash"); return; }
+  pending[n] = setTimeout(() => { pending[n] = null; act(n, "rotate"); }, DOUBLE);
+});
+grid.addEventListener("keydown", e => {
+  const card = e.target.closest(".tarot"); if (!card) return;
+  if (e.key === "Enter") { e.preventDefault(); act(+card.dataset.n, e.shiftKey ? "unleash" : "rotate"); }
+});
+document.getElementById("lang").onclick = () => { lang = lang === "it" ? "en" : "it"; render(); };
+document.getElementById("style").onclick = () => { style = STYLES[(STYLES.indexOf(style) + 1) % STYLES.length]; render(); };
+document.getElementById("reset").onclick = () => {
+  state.forEach((s, n) => { s.h = false; s.back = false;
+    grid.querySelector(`.tarot[data-n="${n}"]`).classList.remove("h", "back"); });
+};
+document.getElementById("theme").onclick = () => {
+  const dark = document.documentElement.dataset.theme !== "dark";
+  document.documentElement.dataset.theme = dark ? "dark" : "light"; render();
+};
+render();
+</script>
+</body>
+</html>

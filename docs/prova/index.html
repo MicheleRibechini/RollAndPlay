@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prova un Turno · Roll &amp; Play</title>
+<script>try{var t=localStorage.getItem("rnp-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Nunito+Sans:ital,wght@0,400;0,600;0,700;1,400;1,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css"><style>/* Sandbox del Turno (RNP-SITE, Prova un Turno): regole tutte dentro .sandbox.
+   I colori della pagina vengono dalla palette del sito; qui solo carte, dadi e misure. */
+.sandbox{--shade:rgba(27,31,39,.30);
+  --fausta:#c8341f;--fausta-2:#e0592c;--fausta-ink:#fff6ec;
+  --infausta:#4f5d6c;--infausta-2:#3a4552;--infausta-ink:#dfe5ea;
+  --cream:#f8f3ea;--cream-ink:#2a2522;--ok:#2f6b3f;
+  --cw:min(118px,26vw);--ch:calc(var(--cw) * 1.65)}
+:root[data-theme="dark"] .sandbox{--shade:rgba(0,0,0,.65);--ok:#7cc08f}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sandbox{--shade:rgba(0,0,0,.65);--ok:#7cc08f}}
+.sandbox button{font:inherit;font-size:.9rem;padding:6px 11px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.sandbox button:hover:not(:disabled){border-color:var(--accent)}
+.sandbox button:disabled{opacity:.45;cursor:default}
+.sandbox button.main{border-color:var(--accent);font-weight:700}
+.sandbox .controls{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.sandbox .controls button{font-size:.8rem;padding:4px 10px;background:transparent;color:var(--ink-soft)}
+.sandbox .flow{display:flex;flex-direction:column;align-items:center;margin:16px 0 0}
+.sandbox .phase-btn{font-size:1.05rem;font-weight:700;padding:11px 26px;border-radius:99px;background:var(--accent);border-color:var(--accent);color:var(--paper);
+  box-shadow:0 2px 6px rgba(0,0,0,.18);min-width:220px}
+.sandbox .phase-btn:hover:not(:disabled){filter:brightness(1.1)}
+.sandbox .phase-btn:disabled{background:transparent;color:var(--ink-soft);border-color:var(--line);box-shadow:none;opacity:.7}
+.sandbox .flow .hint{text-align:center;margin:10px 0 0;max-width:560px}
+.sandbox .phases{display:flex;gap:6px;margin:0 0 8px;flex-wrap:wrap}
+.sandbox .phase{font-size:.78rem;letter-spacing:.05em;text-transform:uppercase;padding:3px 10px;border-radius:99px;border:1px solid var(--line);color:var(--ink-soft)}
+.sandbox .phase.on{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+.sandbox .phase.done{opacity:.55}
+.sandbox .hint{min-height:3em;font-size:.92rem;color:var(--ink-soft);margin:0 0 12px}
+.sandbox .hint.warn{color:var(--accent)}
+.sandbox .table{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 14px 22px;display:flex;align-items:center;justify-content:center;gap:28px;flex-wrap:wrap}
+.sandbox .hero{width:132px;border-radius:12px;background:var(--cream);color:var(--cream-ink);box-shadow:0 2px 3px rgba(0,0,0,.18),0 8px 18px rgba(0,0,0,.12);
+  padding:10px 10px 12px;text-align:center;position:relative}
+.sandbox .hero::before{content:"";position:absolute;inset:4px;border:1.5px solid #6b1d27;border-radius:9px;pointer-events:none;opacity:.7}
+/* la carta Eroe è chiara anche nel tema scuro: colori suoi, non della pagina */
+.sandbox .hero-name{color:#6b1d27 !important;font-family:"Cormorant Garamond",Georgia,serif;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);font-size:1rem}
+.sandbox .hero-sub{font-size:.72rem;color:#5d554d}
+.sandbox .hero .die{margin:14px auto 18px}
+.sandbox .hero-help{font-size:.68rem;line-height:1.3;color:#5d554d}
+.sandbox .roll{display:flex;flex-direction:column;align-items:center;padding-top:34px}
+.sandbox .row{display:flex;justify-content:center;gap:18px}
+.sandbox .result{text-align:center;margin-top:30px;min-height:1.5em;color:var(--ink-soft)}
+.sandbox .result b{color:var(--accent);font-size:1.25em}
+.sandbox .die{--s:64px;width:var(--s);height:var(--s);position:relative;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;outline:none}
+.sandbox .die:focus-visible .body{outline:2px solid var(--accent);outline-offset:4px;border-radius:12px}
+.sandbox .die .shadow{position:absolute;left:8%;right:8%;bottom:-10px;height:16px;border-radius:50%;
+  background:radial-gradient(ellipse at center,var(--shade),transparent 70%);transform-origin:center}
+.sandbox .die .body{position:absolute;inset:0;transform-origin:50% 60%}
+.sandbox .die svg.face{position:absolute;inset:0;width:100%;height:100%}
+.sandbox .row .die::after{content:"";position:absolute;left:22%;right:22%;bottom:-20px;height:4px;border-radius:2px;
+  background:var(--accent);opacity:0;transform:scaleX(.3);transition:opacity .25s,transform .25s}
+.sandbox .row .die.mid::after{opacity:1;transform:scaleX(1)}
+.sandbox .can{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--ok) 75%,transparent))}
+.sandbox .tarot.can .flip{box-shadow:0 0 0 3px var(--ok);border-radius:calc(var(--cw) * .07)}
+.sandbox .tarot.dim{opacity:.55}
+.sandbox .nope{animation:nope .35s}
+@keyframes nope{20%{translate:-5px 0}40%{translate:5px 0}60%{translate:-3px 0}80%{translate:3px 0}}
+.sandbox .grid{display:grid;grid-template-columns:repeat(3,auto);gap:4px 6px;justify-content:center;margin-top:16px}
+.sandbox .slot{width:var(--ch);height:var(--ch);display:flex;align-items:center;justify-content:center}
+.sandbox .log{margin-top:16px;font-size:.85rem;color:var(--ink-soft);border-top:1px solid var(--line);padding-top:8px}
+.sandbox .log ol{margin:0;padding-left:1.4em}
+.sandbox .log li{margin:2px 0}
+.sandbox .tarot{width:var(--cw);height:var(--ch);perspective:900px;transition:transform .45s cubic-bezier(.3,.7,.3,1);
+  cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;outline:none}
+.sandbox .tarot:focus-visible .flip{outline:2px solid var(--accent);outline-offset:4px;border-radius:calc(var(--cw) * .07)}
+.sandbox .tarot.h{transform:rotate(90deg)}
+.sandbox .flip{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.4,.1,.2,1)}
+.sandbox .tarot.back .flip{transform:rotateY(180deg)}
+.sandbox .side{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:calc(var(--cw) * .07);
+  box-shadow:0 2px 3px rgba(0,0,0,.18),0 8px 18px rgba(0,0,0,.14);overflow:hidden}
+.sandbox .side.b{transform:rotateY(180deg)}
+.sandbox .side{--hex-ink:var(--cream)}
+.sandbox .s-pieno .side{--hex-ink:var(--c)}
+.sandbox .side.fausta{--c:var(--fausta)}
+.sandbox .side.infausta{--c:var(--infausta)}
+.sandbox .art{position:absolute;inset:0;width:100%;height:100%;display:none}
+.sandbox .content{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;text-align:center;
+  padding:calc(var(--cw) * .1) calc(var(--cw) * .11) calc(var(--cw) * .11)}
+.sandbox .frame{position:absolute;inset:calc(var(--cw) * .035);border-radius:calc(var(--cw) * .05);pointer-events:none}
+.sandbox .name{font-family:"Cormorant Garamond",Georgia,serif;font-size:calc(var(--cw) * .118);letter-spacing:.05em;text-transform:uppercase;
+  white-space:nowrap;line-height:1.1;margin-top:calc(var(--cw) * .02)}
+.sandbox .name.long{font-size:calc(var(--cw) * .104);letter-spacing:.03em}
+.sandbox .traits{font-size:calc(var(--cw) * .066);letter-spacing:.02em;white-space:nowrap;margin-top:calc(var(--cw) * .03);opacity:.9}
+.sandbox .center{flex:1;width:100%;display:flex;align-items:center;justify-content:center}
+.sandbox .sigil{font-size:calc(var(--cw) * .34);line-height:1;opacity:.55}
+.sandbox .omen{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:calc(var(--cw) * .078);line-height:1.25;margin-bottom:calc(var(--cw) * .04)}
+.sandbox .omen::before{content:"«"}
+.sandbox .omen::after{content:"»"}
+:root[lang="en"] .sandbox .omen::before{content:"\201C"}
+:root[lang="en"] .sandbox .omen::after{content:"\201D"}
+.sandbox .foot{width:100%;display:flex;justify-content:space-between;align-items:flex-end}
+.sandbox .foot svg{display:block}
+.sandbox .hexes,.sandbox .effect{width:calc(var(--cw) * .1);height:calc(var(--cw) * .26)}
+.sandbox .s-pieno .side.fausta{background:radial-gradient(ellipse at 50% 30%,var(--fausta-2),var(--fausta) 62%);color:var(--fausta-ink)}
+.sandbox .s-pieno .side.infausta{background:radial-gradient(ellipse at 50% 30%,var(--infausta),var(--infausta-2) 70%);color:var(--infausta-ink)}
+.sandbox .s-pieno .frame{border:1px solid currentColor;opacity:.45}
+.sandbox .s-cornice .side{background:var(--cream);color:var(--cream-ink)}
+.sandbox .s-cornice .frame{border:calc(var(--cw) * .022) solid var(--c)}
+.sandbox .s-cornice .name,.sandbox .s-cornice .sigil,.sandbox .s-cornice .foot{color:var(--c)}
+.sandbox .s-grafico .side{background:var(--cream);color:var(--cream-ink)}
+.sandbox .s-grafico .art{display:block}
+.sandbox .s-grafico .sigil{display:none}
+.sandbox .s-grafico .frame{border:1px solid var(--c);opacity:.6}
+.sandbox .s-grafico .name,.sandbox .s-grafico .foot{color:var(--c)}
+.sandbox .s-grafico .plate{background:var(--cream);border-radius:calc(var(--cw) * .04);padding:calc(var(--cw) * .02) calc(var(--cw) * .045) calc(var(--cw) * .025);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 35%,transparent)}
+.sandbox .s-grafico .foot .plate{padding:calc(var(--cw) * .018);box-shadow:none}
+.sandbox .s-grafico .omen{background:var(--cream);border-radius:calc(var(--cw) * .04);padding:calc(var(--cw) * .02) calc(var(--cw) * .05)}
+.sandbox .grid{--x:0}
+@media (max-width:620px){
+.sandbox{--cw:26vw}
+.sandbox .slot{width:calc(var(--cw) * 1.22)}
+.sandbox .tarot.h{transform:rotate(90deg) scale(.74)}
+.sandbox .table{gap:16px}
+.sandbox .die{--s:52px}
+.sandbox .row{gap:12px}
+.sandbox .hero{width:112px}
+}
+.sandbox .sb-lead{color:var(--ink-soft);font-size:.95rem}
+.sandbox p{margin:0}
+</style>
+</head>
+<body>
+<nav class="topbar"><div class='links'><a class='home' href='../' title='Home'>Roll &amp; Play</a><a href='../#play'>Come si gioca</a></div><button type="button" class="theme-toggle" aria-label="Cambia tema chiaro o scuro" title="Cambia tema chiaro o scuro"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 2a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button></nav>
+<div class="wrap">
+<header class='masthead'><div class='kicker'>Roll &amp; Play</div><h1>Prova un Turno</h1><div class='sub'>Il Turno di Roll&amp;Play, da provare con un tiro, sei Tarocchi e un Eroe</div><div class='ornament' aria-hidden='true'>✠</div></header>
+<main>
+<div class="sandbox">
+<p class="sb-lead" id="note"></p>
+<div class="controls">
+  <button id="again"></button>
+</div>
+<div class="phases" id="phases"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="dBody" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#f4f3ee"/><stop offset="1" stop-color="#dcdbd3"/>
+    </linearGradient>
+    <linearGradient id="dEdge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset=".5" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#9c9a90" stop-opacity=".55"/>
+    </linearGradient>
+    <linearGradient id="dRim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ecebe5"/><stop offset="1" stop-color="#bdbbb1"/>
+    </linearGradient>
+    <radialGradient id="dPip" cx=".4" cy=".35" r=".75">
+      <stop offset="0" stop-color="#3a3f4a"/><stop offset="1" stop-color="#11141a"/>
+    </radialGradient>
+    <symbol id="base" viewBox="0 0 100 100">
+      <rect x="3" y="3" width="94" height="94" rx="20" fill="url(#dBody)"/>
+      <rect x="4.5" y="4.5" width="91" height="91" rx="18.5" fill="none" stroke="url(#dEdge)" stroke-width="3"/>
+      <rect x="3" y="3" width="94" height="94" rx="20" fill="none" stroke="#8d8b82" stroke-opacity=".45" stroke-width="1"/>
+    </symbol>
+  </defs>
+</svg>
+
+
+<div class="table">
+  <div class="hero" id="hero">
+    <div class="hero-name" id="hero-name"></div>
+    <div class="hero-sub" id="hero-sub"></div>
+    <div id="hero-slot"></div>
+    <div class="hero-help" id="hero-help"></div>
+  </div>
+  <div class="roll">
+    <div class="row" id="row"></div>
+    <div class="result" id="result"></div>
+  </div>
+</div>
+<div class="flow">
+  <button id="next" class="phase-btn"></button>
+  <p class="hint" id="hint" aria-live="polite"></p>
+</div>
+<div class="grid s-grafico" id="grid"></div>
+<div class="log"><ol id="log"></ol></div>
+<noscript><p>La prova del Turno ha bisogno di JavaScript.</p></noscript>
+</div>
+
+</main>
+<footer>Che il Mondo vi resista.<br><small class='version'>Versione 0.32<br>261202-005019</small></footer>
+</div>
+<script>window.RNP={"sandbox": {"note": "Sei Tarocchi nella disposizione ufficiale, un Eroe a 6, un tiro alla volta: finito un Turno, il Nuovo tiro tiene Tarocchi e grado dell'Eroe come li hai lasciati, il Falò rimette tutto come all'inizio. Sorte: tocca un Tarocco in verticale, ruota e ritira il suo dado. Kharma: tocca un Tarocco per sprigionarlo, il dado dell'Eroe per avvicinarlo al tiro (doppio tocco: scambio), un dado del tiro uguale a un altro per spareggiarli. Il Narratore qui approva sempre; al tavolo ogni scambio e avvicinamento va giustificato.", "next": {"sorte": "Passa al Kharma", "kharma": "Concludi il Kharma", "roll": "Il fato tira...", "esito": "Nuovo tiro"}, "again": "Falò", "again_title": "Falò: Tarocchi in verticale e fausti, Eroe a 6, poi un tiro nuovo", "phases": {"roll": "Tiro", "sorte": "Sorte", "kharma": "Kharma", "esito": "Esito"}, "hero": "Eroe", "hero_sub": "il suo grado", "hero_help": "Kharma: un tocco avvicina, due tocchi scambiano", "hero_aria": "Dado dell'Eroe", "die_aria": "Dado del tiro", "card_aria": "Tarocco", "result": "Risultato {v}: {side}", "pos": "Positivo", "neg": "Negativo", "formula": {"1": "No, e...", "2": "No.", "3": "No, ma...", "4": "Sì, ma...", "5": "Sì.", "6": "Sì, e..."}, "hint": {"roll": "Il fato tira i dadi...", "sorte": "Sorte: tocca un Tarocco in verticale per ritirare il dado che indica. Quando hai finito, passa al Kharma: non si torna indietro.", "kharma": "Kharma: in verde ciò che si può toccare. Quando hai finito, concludi il Kharma.", "esito": "Esito: {v}, {side}. {formula} Nuovo tiro: tieni Tarocchi e grado dell'Eroe come sono. Falò: rimetti tutto come all'inizio."}, "which": ["il dado più basso", "il dado di mezzo", "il dado più alto"], "log": {"roll": "Tiro {n}: in fila {fila}, risultato {v}.", "falo": "Falò: i Tarocchi tornano in verticale e fausti, l'Eroe torna a 6.", "reroll": "{card} ruota in orizzontale e ritira {which}: il {from} diventa {to}. In fila {fila}, risultato {v}.", "locked": "{card} è in orizzontale: ha già ritirato, ora si può solo sprigionare nel Kharma.", "sorte_only": "Nella Sorte si usano solo i Tarocchi.", "to_kharma": "Fine della Sorte: si passa al Kharma.", "unleash": "Sprigioni {card}: il dado di mezzo va da {from} a {to}, la carta si gira su {other}. In fila {fila}, risultato {v}.", "unleash_h": "Sprigioni {card}: il dado di mezzo va da {from} a {to}, la carta torna in verticale e si gira su {other}. In fila {fila}, risultato {v}.", "no_outcome": "{card} si sprigiona con un {need}, e adesso il risultato è {v}, {have}.", "no_move": "{card} non può spostare il dado di mezzo: è già a {v}.", "approach": "Avvicini l'Eroe e il tiro: {h1} e {m1} diventano {h2} e {m2}. In fila {fila}, risultato {v}.", "approach_one": "Avvicini l'Eroe e il tiro: {h1} e {m1} diventano {h2} e {m2} (con 1 di differenza è come uno scambio). In fila {fila}, risultato {v}.", "swap": "Scambi l'Eroe e il tiro: {h1} e {m1} diventano {h2} e {m2}. In fila {fila}, risultato {v}.", "equal": "L'Eroe e il dado di mezzo valgono già {v}: non c'è niente da avvicinare o scambiare.", "tie": "Spareggi i due {v}: diventano {up} e {down}. In fila {fila}, risultato {r}.", "no_tie": "Nessun altro dado vale {v}: non c'è niente da spareggiare.", "tie_edge": "Due {v} non si spareggiano: un dado uscirebbe da 1-6.", "esito": "Esito: {v}, {side}. {formula}", "closed": "Il Turno è chiuso: Nuovo tiro per continuare, Falò per ricominciare."}, "tags": {"facile": "Facile", "incerto": "Incerto", "difficile": "Difficile", "efficace": "Efficace", "consolante": "Consolante", "costoso": "Costoso", "punitivo": "Punitivo"}, "die_label": ["ritira il dado più basso", "ritira il dado di mezzo", "ritira il dado più alto"], "eff_label": {"pos": "si sprigiona con Positivo", "neg": "si sprigiona con Negativo", "up": "e porta il dado di mezzo su di 1", "down": "e porta il dado di mezzo giù di 1"}, "faces": {"talento": ["Talento", "il destino migliore"], "impeto": ["Impeto", "costi quel che costi"], "competenza": ["Competenza", "non andrà così male"], "orgoglio": ["Orgoglio", "è in gioco il mio valore"], "passione": ["Passione", "mi piacerà"], "incubo": ["Incubo", "non lo sopporto"], "dovere": ["Dovere", "devo farlo"], "ossessione": ["Ossessione", "non posso fallire"], "ambizione": ["Ambizione", "più difficile, ma meglio"], "aberrazione": ["Aberrazione", "non dovrei riuscirci"], "riscatto": ["Riscatto", "supererò me stesso"], "trauma": ["Trauma", "non ci riuscirò"]}}};</script><script src="../assets/site.js"></script><script src="../assets/sandbox.js"></script>
+</body>
+</html>

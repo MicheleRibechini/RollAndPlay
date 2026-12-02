@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roll&amp;Play · prototipo dei dadi</title>
+<style>
+:root{--paper:#dfe6ec;--card:#eef2f5;--ink:#1b1f27;--ink-soft:#3f4754;--line:#a9b6c3;--accent:#6b1d27;--shade:rgba(27,31,39,.30)}
+:root[data-theme="dark"]{--paper:#14181e;--card:#1b2129;--ink:#dde3e9;--ink-soft:#a9b3be;--line:#3a4451;--accent:#d07c86;--shade:rgba(0,0,0,.65)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.5 "Nunito Sans",system-ui,sans-serif;transition:background .3s,color .3s}
+main{max-width:720px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.3rem;margin:0 0 4px}
+p.note{color:var(--ink-soft);margin:0 0 20px;font-size:.92rem}
+
+/* tavolo */
+.table{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:84px 16px 28px;position:relative}
+.row{display:flex;justify-content:center;gap:22px}
+.die{--s:72px;width:var(--s);height:var(--s);position:relative;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;outline:none}
+.die:focus-visible .body{outline:2px solid var(--accent);outline-offset:4px;border-radius:12px}
+.die .shadow{position:absolute;left:8%;right:8%;bottom:-10px;height:16px;border-radius:50%;
+  background:radial-gradient(ellipse at center,var(--shade),transparent 70%);transform-origin:center}
+.die .body{position:absolute;inset:0;transform-origin:50% 60%}
+.die svg.face{position:absolute;inset:0;width:100%;height:100%}
+.die::after{content:"";position:absolute;left:22%;right:22%;bottom:-22px;height:4px;border-radius:2px;
+  background:var(--accent);opacity:0;transform:scaleX(.3);transition:opacity .25s,transform .25s}
+.die.mid::after{opacity:1;transform:scaleX(1)}
+.result{text-align:center;margin-top:34px;min-height:1.5em;color:var(--ink-soft)}
+.result b{color:var(--accent);font-size:1.2em}
+
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}
+button{font:inherit;font-size:.92rem;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:disabled{opacity:.5;cursor:default}
+label{font-size:.92rem;display:inline-flex;align-items:center;gap:6px;color:var(--ink-soft)}
+.faces{display:flex;gap:12px;margin-top:28px;flex-wrap:wrap}
+.faces svg{width:48px;height:48px}
+</style>
+</head>
+<body>
+<main>
+<h1>Prototipo dei dadi</h1>
+<p class="note">Facce in SVG, nessuna immagine esterna. Il dado sale senza ruotare; verso la cima comincia a girare, sfocato passando in modo continuo su tutte le facce, atterra; poi i tre dadi si mettono in fila e il dado di mezzo si segna. Due viste: di tre quarti (tre facce, coerenti con un dado vero) e dall'alto. Un clic o un tocco su un dado lo ritira.</p>
+
+<!-- le sei facce: un solo simbolo per faccia, colori nel gradiente -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="dBody" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#f4f3ee"/><stop offset="1" stop-color="#dcdbd3"/>
+    </linearGradient>
+    <linearGradient id="dEdge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset=".5" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#9c9a90" stop-opacity=".55"/>
+    </linearGradient>
+    <linearGradient id="dRim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ecebe5"/><stop offset="1" stop-color="#bdbbb1"/>
+    </linearGradient>
+    <radialGradient id="dPip" cx=".4" cy=".35" r=".75">
+      <stop offset="0" stop-color="#3a3f4a"/><stop offset="1" stop-color="#11141a"/>
+    </radialGradient>
+    <symbol id="base" viewBox="0 0 100 100">
+      <rect x="3" y="3" width="94" height="94" rx="20" fill="url(#dBody)"/>
+      <rect x="4.5" y="4.5" width="91" height="91" rx="18.5" fill="none" stroke="url(#dEdge)" stroke-width="3"/>
+      <rect x="3" y="3" width="94" height="94" rx="20" fill="none" stroke="#8d8b82" stroke-opacity=".45" stroke-width="1"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="table">
+  <div class="row" id="row"></div>
+  <div class="result" id="result">Premi «Tira».</div>
+</div>
+
+<div class="controls">
+  <button id="roll">Tira</button>
+  <button id="script">Esempio: 5, 1, 3</button>
+  <button id="reroll" disabled>Sorte: ritira il più basso</button>
+  <button id="view">Vista dall'alto</button>
+  <button id="theme">Tema scuro</button>
+  <label><input type="checkbox" id="slow"> al rallentatore</label>
+</div>
+
+<div class="faces" id="faces"></div>
+</main>
+
+<script>
+"use strict";
+const NS = "http://www.w3.org/2000/svg";
+// posizioni dei punti su una griglia 3x3 (x, y in un viewBox 0-100)
+const P = {tl:[28,28], tr:[72,28], ml:[28,50], c:[50,50], mr:[72,50], bl:[28,72], br:[72,72]};
+const PIPS = {1:["c"], 2:["tr","bl"], 3:["tr","c","bl"], 4:["tl","tr","bl","br"],
+              5:["tl","tr","c","bl","br"], 6:["tl","tr","ml","mr","bl","br"]};
+
+function pips(n){
+  let out = "";
+  for (const k of PIPS[n]) {
+    const [x, y] = P[k], r = n === 1 ? 10 : 8.5;
+    // incavo: un bordo chiaro sotto, il punto scuro sopra
+    out += `<circle cx="${x + .6}" cy="${y + 1.2}" r="${r}" fill="#ffffff" opacity=".9"/>`
+         + `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#dPip)"/>`;
+  }
+  return out;
+}
+// vista di tre quarti: per ogni faccia in alto, le facce a sinistra e a destra di un dado vero
+// (facce opposte che sommano 7, 1-2-3 in senso antiorario attorno al loro vertice)
+const SIDES = {1:[2,3], 2:[4,6], 3:[5,1], 4:[6,2], 5:[1,3], 6:[4,5]};
+const S = 46, C = .866 * S, H = .5 * S, OX = 50, OY = 4;
+const ISO = {   // matrici affini: dal quadrato 0-100 della faccia allo schermo
+  top:   [C/100, H/100, -C/100, H/100, OX, OY],
+  left:  [C/100, H/100, 0, S/100, OX - C, OY + H],
+  right: [C/100, -H/100, 0, S/100, OX, OY + S]};
+const HEX = [[OX,OY],[OX+C,OY+H],[OX+C,OY+H+S],[OX,OY+2*S],[OX-C,OY+H+S],[OX-C,OY+H]].map(p => p.join(",")).join(" ");
+let view = "iso";
+function faceSvg(n){
+  const s = document.createElementNS(NS, "svg");
+  s.setAttribute("viewBox", "0 0 100 100");
+  s.setAttribute("class", "face");
+  if (view === "top") {
+    s.innerHTML = `<use href="#base"/>` + pips(n);
+  } else {
+    const [l, r] = SIDES[n];
+    const face = (m, v, shade) => `<g transform="matrix(${m.join(" ")})">`
+      + `<rect x="0" y="0" width="100" height="100" rx="26" fill="url(#dBody)"/>` + pips(v)
+      + (shade ? `<rect x="0" y="0" width="100" height="100" rx="26" fill="#1b1f27" opacity="${shade}"/>` : "") + `</g>`;
+    // spigoli e punte smussati: un contorno spesso con giunzioni tonde, e tutto il dado
+    // rimpicciolito quanto basta perché resti delle stesse dimensioni
+    s.innerHTML = `<g transform="translate(50 50) scale(.93) translate(-50 -50)">`
+      + `<polygon points="${HEX}" fill="url(#dRim)" stroke="url(#dRim)" stroke-width="9" stroke-linejoin="round"/>`
+      + face(ISO.left, l, .10) + face(ISO.right, r, .24) + face(ISO.top, n, 0) + `</g>`;
+  }
+  s.dataset.v = n;
+  return s;
+}
+const row = document.getElementById("row"), result = document.getElementById("result");
+const slow = document.getElementById("slow");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const speed = () => slow.checked ? 4 : 1;
+
+// ogni dado tiene le sei facce impilate: se ne vedono al massimo due, mentre gira
+function makeDie(v){
+  const d = document.createElement("div");
+  d.className = "die"; d.dataset.v = v;
+  d.tabIndex = 0; d.setAttribute("role", "button"); d.setAttribute("aria-label", "Ritira questo dado");
+  d.innerHTML = `<div class="shadow"></div><div class="body"></div>`;
+  const body = d.querySelector(".body");
+  for (let n = 1; n <= 6; n++) body.append(faceSvg(n));
+  showFace(d, v);
+  return d;
+}
+function showFaces(d, a, b, mix){
+  // a sotto, piena; b sopra, con opacità mix: un crossfade continuo tra due facce vicine
+  for (const f of d.querySelectorAll("svg.face")) {
+    const v = +f.dataset.v;
+    f.style.opacity = v === a ? 1 : v === b ? mix : 0;
+    f.style.zIndex = v === b ? 2 : 1;
+  }
+}
+function showFace(d, n){ showFaces(d, n, 0, 0); d.dataset.v = n; }
+
+// curve
+const clamp = x => Math.min(1, Math.max(0, x));
+const outQ = x => 1 - (1 - x) * (1 - x), inQ = x => x * x;
+const bump = x => Math.sin(Math.PI * clamp(x));
+// ordine delle facce nel giro: mescolato, così il passaggio non sembra un conteggio
+const CYCLE = [1, 5, 3, 6, 2, 4];
+
+// tempi del tiro, in frazioni della durata
+const A = .07;                       // fine della carica (schiacciamento)
+const UP = .40;                      // punto più alto
+const DOWN = .70;                    // appoggio
+const HEIGHT = 70;
+// la rotazione parte al 90% della salita e finisce al 10% della discesa
+const SPIN0 = A + (UP - A) * (1 - Math.sqrt(.1));
+const SPIN1 = UP + (DOWN - UP) * Math.sqrt(.1);
+
+function rollDie(d, final, delay){
+  if (reduce) { showFace(d, final); return Promise.resolve(); }
+  const T = 1100 * speed(), body = d.querySelector(".body"), shadow = d.querySelector(".shadow");
+  const start = CYCLE.indexOf(+d.dataset.v);
+  // passi nel giro: almeno 12, e l'ultimo cade sulla faccia finale
+  let k = 12; while (CYCLE[(start + k) % 6] !== final) k++;
+  let landed = false;   // la faccia finale è già al suo posto
+  return new Promise(res => setTimeout(() => {
+    const t0 = performance.now();
+    const frame = now => {
+      const u = clamp((now - t0) / T);
+      // altezza
+      let y = 0;
+      if (u > A && u <= UP) y = -HEIGHT * outQ((u - A) / (UP - A));
+      else if (u > UP && u < DOWN) y = -HEIGHT * (1 - inQ((u - UP) / (DOWN - UP)));
+      else if (u >= .78 && u < .92) y = -9 * bump((u - .78) / .14);           // rimbalzo
+      // schiacciamento: carica, partenza, appoggio, secondo appoggio
+      let sx = 1, sy = 1;
+      const sq = (c, w, amt) => { const b = bump((u - c) / w); sx += amt * b; sy -= amt * 1.15 * b; };
+      if (u < A + .02) sq(0, A + .02, .14);
+      if (u > A && u < A + .10) sq(A, .10, -.08);
+      if (u > DOWN && u < .78) sq(DOWN, .08, .16);
+      if (u > .92) sq(.92, .08, .05);
+      // rotazione, lineare, e sfocatura solo mentre gira
+      const sp = clamp((u - SPIN0) / (SPIN1 - SPIN0));
+      const spinning = u > SPIN0 && u < SPIN1;
+      const r = 360 * sp;
+      const blur = spinning ? 2.6 * Math.min(1, sp / .15, (1 - sp) / .25) : 0;
+      body.style.transform = `translateY(${y + (1 - sy) * 36}px) rotate(${r}deg) scale(${sx},${sy})`;
+      body.style.filter = blur > .05 ? `blur(${blur.toFixed(2)}px)` : "";
+      // facce: prima la partenza, poi un passaggio continuo, poi la finale
+      // il passaggio tra le facce finisce all'85% del giro: l'ultimo tratto, ancora sfocato,
+      // è già sulla faccia finale, e la discesa parte nitida
+      const phi = Math.min(1, sp / .85) * k;
+      if (spinning && phi < k) {
+        const i = Math.floor(phi);
+        showFaces(d, CYCLE[(start + i) % 6], CYCLE[(start + i + 1) % 6], phi - i);
+      } else if (u > SPIN0 && !landed) { showFace(d, final); landed = true; }
+      // ombra: si stringe e schiarisce con l'altezza
+      const h = -Math.min(0, y) / HEIGHT;
+      shadow.style.transform = `scale(${(1 - .55 * h) * sx})`;
+      shadow.style.opacity = 1 - .65 * h;
+      if (u < 1) requestAnimationFrame(frame);
+      else { body.style.transform = body.style.filter = ""; shadow.style.transform = shadow.style.opacity = ""; showFace(d, final); res(); }
+    };
+    requestAnimationFrame(frame);
+  }, delay * speed()));
+}
+
+function sortRow(){
+  // FLIP: posizione prima, riordino nel DOM, posizione dopo, animazione della differenza
+  const dice = [...row.children];
+  const before = new Map(dice.map(d => [d, d.getBoundingClientRect().left]));
+  dice.sort((a, b) => a.dataset.v - b.dataset.v).forEach(d => row.append(d));
+  const T = 420 * speed();
+  for (const d of dice) {
+    const dx = before.get(d) - d.getBoundingClientRect().left;
+    if (!dx || reduce) continue;
+    d.animate([{transform:`translate(${dx}px,0)`}, {transform:`translate(${dx/2}px,-14px)`, offset:.5},
+               {transform:"translate(0,0)"}], {duration:T, easing:"ease-in-out"});
+  }
+  return new Promise(res => setTimeout(res, reduce ? 0 : T));
+}
+
+function markMid(){
+  [...row.children].forEach((d, i) => d.classList.toggle("mid", i === 1));
+  const v = row.children[1].dataset.v;
+  const fila = [...row.children].map(d => d.dataset.v).join(", ");
+  result.innerHTML = `In fila ${fila}. Risultato <b>${v}</b>.`;
+}
+
+const btns = [...document.querySelectorAll(".controls button")].filter(b => b.id !== "theme");
+let rolling = false;
+const busy = on => { rolling = on; btns.forEach(b => b.disabled = on || (b.id === "reroll" && !row.children.length)); };
+
+async function roll(values){
+  busy(true);
+  [...row.children].forEach(d => d.classList.remove("mid"));
+  result.textContent = "…";
+  if (row.children.length !== 3) { row.replaceChildren(...values.map(() => makeDie(1 + Math.floor(Math.random()*6)))); }
+  await Promise.all([...row.children].map((d, i) => rollDie(d, values[i], i * 90)));
+  await new Promise(r => setTimeout(r, 180 * speed()));
+  await sortRow(); markMid(); busy(false);
+}
+const rnd = () => [0,0,0].map(() => 1 + Math.floor(Math.random() * 6));
+
+document.getElementById("roll").onclick = () => roll(rnd());
+document.getElementById("script").onclick = () => roll([5, 1, 3]);
+// ritirare un dado: quello più basso con il pulsante, oppure uno qualsiasi con un clic o un tocco
+async function reroll(d){
+  if (rolling || !d) return;
+  busy(true);
+  [...row.children].forEach(x => x.classList.remove("mid"));
+  await rollDie(d, 1 + Math.floor(Math.random() * 6), 0);
+  await new Promise(r => setTimeout(r, 180 * speed()));
+  await sortRow(); markMid(); busy(false);
+}
+document.getElementById("reroll").onclick = () => reroll(row.children[0]);
+row.addEventListener("click", e => reroll(e.target.closest(".die")));
+row.addEventListener("keydown", e => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.closest(".die")) { e.preventDefault(); reroll(e.target.closest(".die")); }
+});
+document.getElementById("view").onclick = e => {
+  view = view === "iso" ? "top" : "iso";
+  e.target.textContent = view === "iso" ? "Vista dall'alto" : "Vista di tre quarti";
+  for (const d of [...row.children]) { const v = +d.dataset.v; d.replaceWith(Object.assign(makeDie(v), {className: d.className})); }
+  faces.replaceChildren(...[1,2,3,4,5,6].map(faceSvg));
+};
+document.getElementById("theme").onclick = e => {
+  const dark = document.documentElement.dataset.theme !== "dark";
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  e.target.textContent = dark ? "Tema chiaro" : "Tema scuro";
+};
+
+// le sei facce, ferme, per guardarle da vicino
+const faces = document.getElementById("faces");
+for (let n = 1; n <= 6; n++) faces.append(faceSvg(n));
+row.replaceChildren(makeDie(1), makeDie(2), makeDie(3));
+busy(false);
+</script>
+</body>
+</html>

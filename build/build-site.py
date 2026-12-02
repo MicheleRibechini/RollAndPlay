@@ -689,7 +689,7 @@ class Site:
         return (f"<div class='placeholder'><span class='ph-label'>{esc(ui['placeholder_label'])}</span>"
                 f"<p>{esc(text)}</p></div>")
 
-    def shell(self, L, root, title, topbar, header, main, extra_css="", data=None):
+    def shell(self, L, root, title, topbar, header, main, extra_css="", data=None, scripts=()):
         ui = L["ui"]
         data_js = f"<script>window.RNP={json.dumps(data, ensure_ascii=False)};</script>" if data else ""
         return f"""<!doctype html>
@@ -713,7 +713,7 @@ class Site:
 </main>
 <footer>{esc(ui['footer'])}<br><small class='version'>{esc(ui['version'])} {esc(self.release)}<br>{self.version}</small></footer>
 </div>
-{data_js}<script src="{root}assets/site.js"></script>
+{data_js}<script src="{root}assets/site.js"></script>{''.join(f'<script src="{root}assets/{x}"></script>' for x in scripts)}
 </body>
 </html>
 """
@@ -949,7 +949,7 @@ class Site:
                 sub["id"] = anchor_id(sub["title"])
         parts = [("intro", ui["nav_intro"], block("intro")),
                  ("settings", ui["nav_settings"], f"<p class='sec-lead'>{esc(ui['settings_lead'])}</p>{carousel}"),
-                 ("play", ui["nav_play"], block("play")),
+                 ("play", ui["nav_play"], block("play") + prose(f"<p class='try-cta'><a href='{root}prova/'>{esc(ui['try_cta'])}</a></p>")),
                  ("narrator", ui["nav_narrator"], block("narrator")),
                  ("contacts", ui["nav_contacts"], contacts_html)]
         # sezioni richiudibili e indipendenti, aperte all'inizio: la home resta una pagina da scorrere
@@ -965,10 +965,25 @@ class Site:
         topbar = ("<div class='links'>"
                   + "".join(self.nav_item(ui, f"#{k}", esc(t), menus.get(k),
                                           items=setting_items if k == "settings" else None)
-                            for k, t, _ in parts) + "</div>")
+                            for k, t, _ in parts)
+                  + f"<a href='{root}prova/'>{esc(ui['nav_try'])}</a></div>")
         main += self.credits(L, [(name, c) for _, name, c in rendered])
         header = self.masthead(ui["home_title"], ui["home_subtitle"])
         return self.shell(L, root, ui["home_title"], topbar, header, main)
+
+    # ---------- pagina Prova un Turno
+
+    def try_page(self, L):
+        """La sandbox del Turno (RNP-SITE, Prova un Turno): un tiro, sei Tarocchi, un Eroe.
+        Frammento, CSS e JavaScript stanno in build/sandbox/; i testi nel file di lingua, chiave "sandbox"."""
+        ui, root = L["ui"], self.prefix(L["lang"], 1)
+        frag = read_text(HERE / "sandbox" / "sandbox.html").replace("{noscript}", esc(ui["try_noscript"]))
+        css = read_text(HERE / "sandbox" / "sandbox.css")
+        topbar = (f"<div class='links'><a class='home' href='{root}' title='{esc(ui['back_home'])}'>{esc(ui['brand'])}</a>"
+                  f"<a href='{root}#play'>{esc(ui['nav_play'])}</a></div>")
+        header = self.masthead(ui["try_title"], ui["try_subtitle"], ui["brand"])
+        return self.shell(L, root, f"{ui['try_title']} · {ui['brand']}", topbar, header, frag, css,
+                          {"sandbox": L["sandbox"]}, ["sandbox.js"])
 
     # ---------- pagina del setting
 
@@ -1067,6 +1082,7 @@ class Site:
         self.start_page("RNP-MANUAL", root)
         pages[f"{base}index.html"] = self.home(L)
         self.end_page("RNP-MANUAL", "", L["ui"]["home_title"])
+        pages[f"{base}prova/index.html"] = self.try_page(L)
         for s in self.settings:
             name = f"{s['dir'].name.upper()}-MANUAL"
             self.start_page(name, self.prefix(L["lang"], 1))
@@ -1077,6 +1093,7 @@ class Site:
     def build(self):
         self.write("assets/site.css", palette_css(self.palette) + "\n" + self.css)
         self.write("assets/site.js", self.js)
+        self.write("assets/sandbox.js", read_text(HERE / "sandbox" / "sandbox.js"))
         self.write(".nojekyll", "")
         langs = [self.lang(lc) for lc in self.config["languages"]]
         for card in self.cards:
