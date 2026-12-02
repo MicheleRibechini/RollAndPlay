@@ -275,8 +275,8 @@
       "prova": "Una Prova"
     },
     "prova": {
-      "note": "Una Prova è un conflitto troppo grande per un solo tiro. Questa Prova specifica riguarda la scalata di una parete rocciosa: in cima c'è una vecchia torre di guardia, e l'Eroe deve accendere il fuoco del segnale prima del tramonto. Il Narratore ha deciso di farla iniziare a Kairos 2 e di concluderla automaticamente se il grado arriverà ad 1 o 6. A ogni passo legge il grado come risposta alla domanda: accendi il segnale in tempo? Ogni tiro si gioca come in Un Turno, e Tarocchi e grado dell'Eroe restano da un tiro all'altro: spenderli subito o tenerli per dopo è la tua scelta. Il Falò lo chiama il Narratore: l'Eroe riposa, la Prova resta dov'è. Il dado della Prova non si tocca.",
-      "name": "La parete (Prova)",
+      "note": "Una Prova è un conflitto troppo grande per un solo tiro. Questa Prova specifica è una trattativa: l'Eroe deve convincere un barcaiolo a portare la Squadra oltre il fiume stanotte, con la ronda sull'argine. Il Narratore ha deciso di farla iniziare a Kairos 2 e di concluderla automaticamente se il grado arriverà ad 1 o 6. A ogni passo il grado dice com'è l'accordo in quel momento, come risposta alla domanda: il barcaiolo vi porta oltre il fiume stanotte? Il terreno si guadagna e si perde, come in un tiro alla fune. Ogni tiro si gioca come in Un Turno, e Tarocchi e grado dell'Eroe restano da un tiro all'altro: spenderli subito o tenerli per dopo è la tua scelta. Il Falò lo chiama il Narratore: l'Eroe riposa, la Prova resta dov'è. Il dado della Prova non si tocca.",
+      "name": "Il barcaiolo (Prova)",
       "sub": "Kairos",
       "help": "Successo: sale di 1. Fallimento: scende di 1.",
       "die_aria": "Dado della Prova: {g}",
@@ -292,29 +292,45 @@
         "end": "Esito: {v}, {side}, {action}. Basta così: la Prova si chiude a {g}. Nuova Prova: riparte da 2, con Tarocchi ed Eroe come li hai lasciati."
       },
       "say": {
-        "start": "il segnale, da qui, non lo accendi. Davanti a te una parete di roccia liscia e battuta dal vento, in cima la torre, e il sole è già basso. Comincia a salire.",
+        "start": "il barcaiolo guarda il fiume, guarda te, e scuote la testa: stanotte, con la ronda sull'argine, non porta nessuno.",
         "up": {
-          "3": "il segnale non lo accendi ancora, ma hai trovato un camino nella roccia che sale dritto verso la torre.",
-          "4": "lo accendi, ma tardi: il sole tocca già l'orizzonte e il fuoco si vedrà appena. Se spingi ancora, forse arrivi in tempo.",
-          "5": "sei sotto la torre con la luce ancora alta: il segnale partirà in tempo. Con un'altra spinta potresti ottenere di più.",
-          "6": "accendi il segnale in tempo, e dalla torre scorgi anche i fuochi di un accampamento oltre il bosco, che nessuno conosceva. Basta così: la Prova è vinta."
+          "3": "ancora non vi porta, ma ha smesso di scuotere la testa: ti chiede chi siete e perché tanta fretta.",
+          "4": "vi porta, ma vuole il doppio, pagato prima di salire.",
+          "5": "vi porta stanotte, al prezzo giusto. Insistere per avere di più è un rischio: può ancora ripensarci.",
+          "6": "vi porta stanotte, e conosce un approdo che la ronda non sorveglia. Basta così: affare fatto, la Prova è vinta."
         },
         "down": {
-          "1": "il segnale non parte, e la presa cede: scivoli fino a terra con una caviglia che brucia. Basta così: la Prova è persa.",
-          "2": "scivoli indietro fino all'attacco della parete: il segnale, da qui, non lo accendi.",
-          "3": "perdi quota e il segnale si allontana, ma la cengia dove ti sei fermato è sicura per riprendere fiato.",
-          "4": "lo accenderai ancora, ma una raffica ti ha fatto perdere tempo: il fuoco rischia di partire col buio."
+          "1": "non vi porta, e appena gli giri le spalle corre ad avvisare la ronda. Basta così: la Prova è persa.",
+          "2": "si irrigidisce: troppo rischioso, dice, e torna a sistemare le reti.",
+          "3": "ci ripensa e non vi porta, ma ti fa il nome di un collega meno prudente.",
+          "4": "vi porta ancora, ma la tua insistenza l'ha irritato: solo all'alba, quando la ronda cambia il turno."
         }
       },
       "evt": {
-        "1": "Imprevisto: e mentre scivoli, la borraccia vola giù nel vuoto...",
-        "3": "Opportunità: scivolando, noti un nido di corvi, e dentro qualcosa che luccica...",
-        "4": "Imprevisto: sali, ma una pietra smossa precipita verso chi ti segue...",
-        "6": "Opportunità: e più in alto noti un sentiero che nessuno sorveglia..."
+        "1": [
+          "Imprevisto: e sull'argine passa la ronda, più vicina del previsto: dovete abbassare la voce...",
+          "Imprevisto: e il barcaiolo nota l'arma che porti, e si fa più sospettoso...",
+          "Imprevisto: e comincia a piovere: il fiume si ingrossa..."
+        ],
+        "3": [
+          "Opportunità: sulla barca c'è una cassa con il sigillo del lord: forse il barcaiolo ha qualcosa da nascondere...",
+          "Opportunità: dalla riva, sua figlia ti guarda con simpatia...",
+          "Opportunità: il barcaiolo ha una mano fasciata: forse gli serve un favore più dei soldi..."
+        ],
+        "4": [
+          "Imprevisto: un ragazzino vi sta ascoltando, nascosto dietro le reti...",
+          "Imprevisto: la barca imbarca acqua, e andrà sistemata prima di partire...",
+          "Imprevisto: il barcaiolo ha bevuto, e dovrete fidarvi di un uomo brillo..."
+        ],
+        "6": [
+          "Opportunità: il barcaiolo si lascia sfuggire che anche lui ha un conto aperto con il lord...",
+          "Opportunità: conosce il nome del capo della ronda di stanotte...",
+          "Opportunità: ti offre pane e vino caldo, e un mantello per la traversata..."
+        ]
       },
       "evt_note": "Il simulatore non gestisce le Eventualità. Al tavolo il Narratore le racconta, e può tradurle in un grado +1 o -1, o in un nuovo Attante.",
       "log": {
-        "start": "La Prova comincia: la parete è a {g}.",
+        "start": "La Prova comincia: il barcaiolo è a {g}.",
         "esito": "Esito: {v}, {side}, {action}.",
         "up": "Successo: la Prova sale da {from} a {to}.",
         "down": "Fallimento: la Prova scende da {from} a {to}.",

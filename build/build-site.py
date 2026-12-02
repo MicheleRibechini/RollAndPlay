@@ -702,7 +702,7 @@ class Site:
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Nunito+Sans:ital,wght@0,400;0,600;0,700;1,400;1,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{root}assets/site.css">{f'<style>{extra_css}</style>' if extra_css else ''}
+<link rel="stylesheet" href="{root}assets/site.css?v={self.version}">{f'<style>{extra_css}</style>' if extra_css else ''}
 </head>
 <body>
 <nav class="topbar">{topbar}<button type="button" class="theme-toggle" aria-label="{esc(ui['theme_toggle'])}" title="{esc(ui['theme_toggle'])}"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 2a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button></nav>
@@ -713,7 +713,7 @@ class Site:
 </main>
 <footer>{esc(ui['footer'])}<br><small class='version'>{esc(ui['version'])} {esc(self.release)}<br>{self.version}</small></footer>
 </div>
-{data_js}<script src="{root}assets/site.js"></script>{''.join(f'<script src="{root}assets/{x}"></script>' for x in scripts)}
+{data_js}<script src="{root}assets/site.js?v={self.version}"></script>{''.join(f'<script src="{root}assets/{x}?v={self.version}"></script>' for x in scripts)}
 </body>
 </html>
 """

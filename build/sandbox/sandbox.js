@@ -151,9 +151,10 @@ function sortRow(changed){
   // FLIP: posizione prima, riordino nel DOM, posizione dopo, animazione della differenza.
   // Salta solo il dado che è cambiato (o tutti, dopo un tiro); gli altri scorrono piatti per fargli posto,
   // così non sembra che qualcuno li abbia toccati
-  const dice = [...row.children];
+  const dice = [...row.children], sorted = [...dice].sort((a, b) => a.dataset.v - b.dataset.v);
+  if (sorted.every((d, i) => d === dice[i])) return Promise.resolve();   // ordine invariato: nessuno si muove
   const before = new Map(dice.map(d => [d, d.getBoundingClientRect().left]));
-  dice.sort((a, b) => a.dataset.v - b.dataset.v).forEach(d => row.append(d));
+  sorted.forEach(d => row.append(d));
   const T = 420 * speed();
   for (const d of dice) {
     const dx = before.get(d) - d.getBoundingClientRect().left;
@@ -575,10 +576,19 @@ async function provaStep(v){
   prova = Math.min(6, Math.max(1, prova + (up ? 1 : -1)));
   provaEnded = prova === 1 || prova === 6;
   await setDie(provaDie, prova);
-  narrate(line(prova, P.say[up ? "up" : "down"][prova]), P.evt[v]);
+  const evt = pickEvt(v);
+  narrate(line(prova, P.say[up ? "up" : "down"][prova]), evt);
   sayP(up ? "up" : "down", {from, to: prova});
-  if (P.evt[v]) sayP("evt", {evt: P.evt[v]});
+  if (evt) sayP("evt", {evt});
   if (provaEnded) sayP(prova === 6 ? "won" : "lost", {});
+}
+// ogni Eventualità ha più frasi, usate a rotazione: valgono a qualsiasi grado della Prova
+const evtNext = {};
+function pickEvt(v){
+  const list = L().prova.evt[v];
+  if (!list) return "";
+  const i = evtNext[v] = ((evtNext[v] ?? Math.floor(Math.random() * list.length)) + 1) % list.length;
+  return list[i];
 }
 async function newProva(){
   prova = PROVA_START; provaEnded = false;

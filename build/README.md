@@ -13,7 +13,7 @@ python build/build-site.py --vault "C:\Users\miche\Documents\RedEnso\Roll&Play"
 - `--bump`: alza di 1 la seconda cifra del numero di versione in `site.json` (0.10, 0.11...). Si usa solo per la build da pubblicare; il footer mostra "Versione X.Y" e il momento della build, `YYMMDD-HHMMSS` (RNP-PROTOCOL, Versioning).
 - `--manual SETTING=FILE`: usa `FILE` al posto del MANUAL di quel setting. Serve per il materiale di prova, e la pagina lo dichiara con un avviso.
 
-Lo script scrive `docs/index.html`, `docs/<setting>/index.html` e `docs/assets/`, immagini dei setting comprese, ma solo i file il cui contenuto cambia: gli altri li segnala come `invariato`. Le pagine HTML cambiano sempre, perché portano il momento della build. Non cancella niente: un setting tolto dal vault va eliminato a mano da `docs/`.
+Lo script scrive `docs/index.html`, `docs/<setting>/index.html` e `docs/assets/`, immagini dei setting comprese, ma solo i file il cui contenuto cambia: gli altri li segnala come `invariato`. Le pagine HTML cambiano sempre, perché portano il momento della build. Non cancella niente: un setting tolto dal vault va eliminato a mano da `docs/`. I link a CSS e JavaScript portano `?v=` con il momento della build, così il browser non tiene la versione vecchia di un file cambiato.
 
 ## Cosa legge
 
