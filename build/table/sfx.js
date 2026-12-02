@@ -1,4 +1,4 @@
-/* Effetti sonori dei tavoli: assets/sfx/<nome>.mp3, se la build li ha trovati (roll, rotate, flip).
+/* Effetti sonori dei tavoli: assets/sfx/<nome>.mp3, se la build li ha trovati (roll, bump, rotate, flip).
    Un file che manca è un suono che non c'è, senza errori. Acceso o spento: la scelta del lettore vale per tutti
    i tavoli del sito e il browser la ricorda; senza scelta vale quella del tavolo ("sound" nella configurazione).
    Prima del primo tocco del lettore i browser non suonano: il tiro iniziale resta muto. */

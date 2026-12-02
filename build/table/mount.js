@@ -21,6 +21,11 @@ function mount(root){
   // suoni: la scelta del lettore, o quella del tavolo
   const soundOn = () => Sfx.enabled(cfg.sound);
   const sfx = name => Sfx.play(name, soundOn());
+  // dadi che cambiano valore senza essere tirati: un balzo ciascuno, un solo suono per tutti, e solo se qualcosa cambia
+  const bump = (...pairs) => {
+    if (pairs.some(([d, v]) => +d.dataset.v !== v)) sfx("bump");
+    return Promise.all(pairs.map(([d, v]) => Dice.set(d, v)));
+  };
   let busy = false, heroDie = null, trialDie = null;
   const byId = new Map();                         // id del motore -> dado nel DOM
   const update = () => ui.update(busy);
@@ -52,7 +57,7 @@ function mount(root){
     if (turned) sfx("flip");
     ui.show(r.msgs);
     ensureDice();
-    if (bonfire) await Dice.set(heroDie, st.hero);
+    if (bonfire) await bump([heroDie, st.hero]);
     update(); ui.hint();
     const rolled = e.roll(cfg.start && cfg.start.dice && st.rollNo === 0 ? cfg.start.dice : undefined);
     sfx("roll");
@@ -66,7 +71,7 @@ function mount(root){
   async function newTrial(){
     const r = e.newTrial();
     ensureTrialDie();
-    await Dice.set(trialDie, r.g);
+    await bump([trialDie, r.g]);
     ui.narrate(Narrator.opening(T, S.trial, r.g), "");
     ui.show(r.msgs);
   }
@@ -84,7 +89,7 @@ function mount(root){
     history.replaceState(null, "", h ? `#${h}` : location.pathname + location.search);
     el.log.replaceChildren();
     ui.renderCards(); ui.renderText();
-    if (heroDie) await Dice.set(heroDie, st.hero);
+    if (heroDie) await bump([heroDie, st.hero]);
     if (e.isTrial()) await newTrial();
     busy = false;
     newTurn(true, true);
@@ -112,7 +117,7 @@ function mount(root){
     const r = e.unleash(n);
     if (!r.ok) { if (r.nope) ui.nope(c); ui.show(r.msgs); return; }
     await lock(async () => {
-      await Dice.set(byId.get(r.id), r.to);
+      await bump([byId.get(r.id), r.to]);
       await sorted([r.id]);
       c.classList.remove("h"); if (r.wasH) sfx("rotate");
       await wait(r.wasH ? 380 : 0);
@@ -126,7 +131,7 @@ function mount(root){
     const r = e.hero(kind);
     if (!r.ok) { if (r.nope) ui.nope(heroDie); ui.show(r.msgs); return; }
     await lock(async () => {
-      await Promise.all([Dice.set(heroDie, r.hero), Dice.set(byId.get(r.id), r.mid)]);
+      await bump([heroDie, r.hero], [byId.get(r.id), r.mid]);
       await sorted([r.id]);
       ui.show(r.msgs);
     });
@@ -137,14 +142,14 @@ function mount(root){
     if (!r.ok) { if (r.nope) ui.nope(d); ui.show(r.msgs); return; }
     await lock(async () => {
       const [a, b] = r.ids.map(i => byId.get(i));
-      await Promise.all([Dice.set(a, r.up), Dice.set(b, r.down)]);
+      await bump([a, r.up], [b, r.down]);
       await sorted(r.ids);
       ui.show(r.msgs);
     });
   }
   async function trialStep(){
     const step = e.advanceTrial();
-    await Dice.set(trialDie, step.to);
+    await bump([trialDie, step.to]);
     const evt = e.event(step.v, Narrator.eventCount(S.trial, step.v));
     const a = Narrator.afterStep(T, S.trial, step.v, step, evt);
     ui.narrate(a.text, a.event);

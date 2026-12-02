@@ -13,7 +13,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 # ordine di unione: ogni modulo usa solo quelli prima di lui
 MODULES = ["dice.js", "rules.js", "tarot.js", "sfx.js", "engine.js", "narrator.js", "ui.js", "mount.js"]
-SOUNDS = ["roll", "rotate", "flip"]        # assets/sfx/<nome>.mp3: dado tirato, Tarocco ruotato, Tarocco girato
+SOUNDS = ["roll", "bump", "rotate", "flip"]   # assets/sfx/<nome>.mp3: dado tirato, dado che cambia valore, Tarocco ruotato e girato
 FACES = ["talent", "impetus", "passion", "nightmare", "ambition", "aberration",
          "skill", "pride", "duty", "obsession", "redemption", "trauma"]
 TAROT_IDS = ["talent", "passion", "ambition", "skill", "duty", "redemption"]   # ogni Tarocco, con la faccia fausta
