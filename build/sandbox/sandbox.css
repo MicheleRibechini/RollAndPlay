@@ -4,29 +4,31 @@
   --fausta:#c8341f;--fausta-2:#e0592c;--fausta-ink:#fff6ec;
   --infausta:#4f5d6c;--infausta-2:#3a4552;--infausta-ink:#dfe5ea;
   --cream:#f8f3ea;--cream-ink:#2a2522;--ok:#2f6b3f;
-  --cw:min(118px,26vw);--ch:calc(var(--cw) * 1.65)}
+  --cw:min(170px,21vw);--ch:calc(var(--cw) * 1.4)}
 :root[data-theme="dark"] .sandbox{--shade:rgba(0,0,0,.65);--ok:#7cc08f}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sandbox{--shade:rgba(0,0,0,.65);--ok:#7cc08f}}
 .sandbox button{font:inherit;font-size:.9rem;padding:6px 11px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 .sandbox button:hover:not(:disabled){border-color:var(--accent)}
 .sandbox button:disabled{opacity:.45;cursor:default}
 .sandbox button.main{border-color:var(--accent);font-weight:700}
-.sandbox .controls{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
-.sandbox .controls button{font-size:.8rem;padding:4px 10px;background:transparent;color:var(--ink-soft)}
-.sandbox .flow{display:flex;flex-direction:column;align-items:center;margin:16px 0 0}
-.sandbox .phase-btn{font-size:1.05rem;font-weight:700;padding:11px 26px;border-radius:99px;background:var(--accent);border-color:var(--accent);color:var(--paper);
-  box-shadow:0 2px 6px rgba(0,0,0,.18);min-width:220px}
+.sandbox .bar{position:sticky;top:var(--bar-top,52px);z-index:5;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;
+  margin:12px -8px 0;padding:8px;background:var(--paper);border-bottom:1px solid var(--line)}
+.sandbox .bar .phases{margin:0}
+.sandbox .bar-btns{display:flex;align-items:center;gap:8px}
+.sandbox .falo{font-size:.8rem;padding:6px 12px;background:transparent;color:var(--ink-soft)}
+.sandbox .phase-btn{font-size:1rem;font-weight:700;padding:9px 22px;border-radius:99px;background:var(--accent);border-color:var(--accent);color:var(--paper);
+  box-shadow:0 2px 6px rgba(0,0,0,.18);min-width:190px}
 .sandbox .phase-btn:hover:not(:disabled){filter:brightness(1.1)}
 .sandbox .phase-btn:disabled{background:transparent;color:var(--ink-soft);border-color:var(--line);box-shadow:none;opacity:.7}
-.sandbox .flow .hint{text-align:center;margin:10px 0 0;max-width:560px}
+
 .sandbox .phases{display:flex;gap:6px;margin:0 0 8px;flex-wrap:wrap}
 .sandbox .phase{font-size:.78rem;letter-spacing:.05em;text-transform:uppercase;padding:3px 10px;border-radius:99px;border:1px solid var(--line);color:var(--ink-soft)}
 .sandbox .phase.on{background:var(--accent);border-color:var(--accent);color:var(--paper)}
 .sandbox .phase.done{opacity:.55}
-.sandbox .hint{min-height:3em;font-size:.92rem;color:var(--ink-soft);margin:0 0 12px}
+.sandbox .hint{min-height:calc(3 * 1.45em);line-height:1.45;font-size:.92rem;color:var(--ink-soft);margin:10px 0 12px}
 .sandbox .hint.warn{color:var(--accent)}
 .sandbox .table{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 14px 22px;display:flex;align-items:center;justify-content:center;gap:28px;flex-wrap:wrap}
-.sandbox .hero{width:132px;border-radius:12px;background:var(--cream);color:var(--cream-ink);box-shadow:0 2px 3px rgba(0,0,0,.18),0 8px 18px rgba(0,0,0,.12);
+.sandbox .hero{width:150px;border-radius:12px;background:var(--cream);color:var(--cream-ink);box-shadow:0 2px 3px rgba(0,0,0,.18),0 8px 18px rgba(0,0,0,.12);
   padding:10px 10px 12px;text-align:center;position:relative}
 .sandbox .hero::before{content:"";position:absolute;inset:4px;border:1.5px solid #6b1d27;border-radius:9px;pointer-events:none;opacity:.7}
 /* la carta Eroe è chiara anche nel tema scuro: colori suoi, non della pagina */
@@ -36,8 +38,8 @@
 .sandbox .hero-help{font-size:.68rem;line-height:1.3;color:#5d554d}
 .sandbox .roll{display:flex;flex-direction:column;align-items:center;padding-top:34px}
 .sandbox .row{display:flex;justify-content:center;gap:18px}
-.sandbox .result{text-align:center;margin-top:30px;min-height:1.5em;color:var(--ink-soft)}
-.sandbox .result b{color:var(--accent);font-size:1.25em}
+.sandbox .result{text-align:center;margin-top:30px;height:34px;line-height:34px;white-space:nowrap;color:var(--ink-soft)}
+.sandbox .result b{color:var(--accent);font-size:1.25em;line-height:1}
 .sandbox .die{--s:64px;width:var(--s);height:var(--s);position:relative;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;outline:none}
 .sandbox .die:focus-visible .body{outline:2px solid var(--accent);outline-offset:4px;border-radius:12px}
 .sandbox .die .shadow{position:absolute;left:8%;right:8%;bottom:-10px;height:16px;border-radius:50%;
@@ -52,7 +54,7 @@
 .sandbox .tarot.dim{opacity:.55}
 .sandbox .nope{animation:nope .35s}
 @keyframes nope{20%{translate:-5px 0}40%{translate:5px 0}60%{translate:-3px 0}80%{translate:3px 0}}
-.sandbox .grid{display:grid;grid-template-columns:repeat(3,auto);gap:4px 6px;justify-content:center;margin-top:16px}
+.sandbox .grid{display:grid;grid-template-columns:repeat(3,auto);gap:18px 10px;justify-content:center;margin-top:20px}
 .sandbox .slot{width:var(--ch);height:var(--ch);display:flex;align-items:center;justify-content:center}
 .sandbox .log{margin-top:16px;font-size:.85rem;color:var(--ink-soft);border-top:1px solid var(--line);padding-top:8px}
 .sandbox .log ol{margin:0;padding-left:1.4em}
@@ -106,12 +108,19 @@
 .sandbox .grid{--x:0}
 @media (max-width:620px){
 .sandbox{--cw:26vw}
-.sandbox .slot{width:calc(var(--cw) * 1.22)}
-.sandbox .tarot.h{transform:rotate(90deg) scale(.74)}
+/* da telefono la carta in orizzontale si riduce solo quanto serve a stare nella colonna */
+.sandbox .slot{width:calc(var(--cw) * 1.2);height:var(--ch)}
+.sandbox .grid{gap:12px 6px}
+.sandbox .tarot.h{transform:rotate(90deg) scale(.857)}
+.sandbox .bar{margin:12px -4px 0;padding:6px 4px}
+.sandbox .bar-btns{width:100%}
+.sandbox .phase-btn{flex:1;min-width:0}
+.sandbox .phase{font-size:.7rem;padding:3px 8px}
+.sandbox .hint{min-height:calc(4 * 1.45em)}
 .sandbox .table{gap:16px}
 .sandbox .die{--s:52px}
 .sandbox .row{gap:12px}
-.sandbox .hero{width:112px}
+.sandbox .hero{width:120px}
 }
 .sandbox .sb-lead{color:var(--ink-soft);font-size:.95rem}
 .sandbox p{margin:0}
@@ -124,41 +133,28 @@
 .sandbox .prova-card::before{border-color:#4f5d6c}
 .sandbox .prova-card .hero-name{color:#3a4552 !important}
 .sandbox .die.fixed{cursor:default}
-/* tiro alla fune e Narratore, sotto il tavolo, a tutta larghezza */
+/* Narratore, sotto il tavolo, a tutta larghezza */
 .sandbox .prova-track{flex-basis:100%;max-width:620px;margin:6px auto 0}
 .sandbox .prova-track[hidden],.sandbox .prova-card[hidden]{display:none}
-.sandbox .tug-ends{display:flex;justify-content:space-between;font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;font-weight:700}
-.sandbox .tug-ends .neg{color:var(--infausta)}
-.sandbox .tug-ends .pos{color:var(--fausta)}
-:root[data-theme="dark"] .sandbox .tug-ends .neg{color:#9fb0c2}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sandbox .tug-ends .neg{color:#9fb0c2}}
-.sandbox .tug svg{display:block;width:100%;height:auto}
-.sandbox .tug .side-neg{fill:var(--infausta);opacity:.10}
-.sandbox .tug .side-pos{fill:var(--fausta);opacity:.10}
-.sandbox .tug .mid{stroke:var(--ink-soft);stroke-width:1;stroke-dasharray:3 3;opacity:.6}
-.sandbox .tug .tick{stroke:var(--ink-soft);stroke-width:1.2;opacity:.7}
-.sandbox .tug .num{font-size:16px;fill:var(--ink-soft);font-family:"Nunito Sans",system-ui,sans-serif}
-.sandbox .tug .num.on{fill:var(--accent);font-weight:800;font-size:20px}
-.sandbox .tug .rope{transition:transform .7s cubic-bezier(.45,-0.25,.3,1.35)}
-.sandbox .tug .knot{fill:var(--fausta);stroke:#7a1d10;stroke-width:1}
-.sandbox .tug .flag{fill:var(--fausta);opacity:.85}
-.sandbox .tug.ended .num.on{animation:tugend 1.2s ease-in-out 2}
-@keyframes tugend{50%{opacity:.25}}
-@media (prefers-reduced-motion: reduce){.sandbox .tug .rope{transition:none}}
 .sandbox .narrator{margin:12px 0 0;padding:10px 14px;border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 6%,transparent);border-radius:0 8px 8px 0}
 .sandbox .narrator .who{display:block;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:2px}
 .sandbox .narrator .line{font-family:"Cormorant Garamond",Georgia,serif;font-size:1.15rem;line-height:1.35}
 .sandbox .narrator .evt{font-style:italic;margin-top:4px}
 .sandbox .narrator .evt:empty,.sandbox .narrator .evt-note:empty{display:none}
 .sandbox .narrator .evt-note{font-size:.78rem;color:var(--ink-soft);margin-top:3px}
+/* a ogni tiro nuovo la frase sfuma e l'Eventualità si richiude piano: il riquadro resta, vuoto, in attesa dell'esito */
+.sandbox .narrator .line{transition:opacity .5s}
+.sandbox .narrator.faded .line{opacity:0}
+.sandbox .narrator .evt-wrap{display:grid;grid-template-rows:1fr;transition:grid-template-rows .5s ease-in-out,opacity .4s}
+.sandbox .narrator .evt-wrap>div{overflow:hidden;min-height:0}
+.sandbox .narrator.faded .evt-wrap{grid-template-rows:0fr;opacity:0}
 .sandbox .narrator.pop{animation:narpop .4s ease-out}
 @keyframes narpop{from{opacity:.2;transform:translateY(4px)}}
 @media (max-width:620px){
 /* nella Prova le due carte stanno affiancate, i dadi del tiro sotto */
 .sandbox .table.with-prova .roll{order:3;flex-basis:100%;padding-top:6px}
 .sandbox .table.with-prova .prova-track{order:4}
-.sandbox .prova-card .hero-name{font-size:.9rem;letter-spacing:.03em}
-.sandbox .tug .num{font-size:26px}
-.sandbox .tug .num.on{font-size:30px}
+.sandbox .prova-card .hero-name{font-size:.88rem;letter-spacing:.03em}
+
 .sandbox .table.with-prova{align-items:flex-start}
 }

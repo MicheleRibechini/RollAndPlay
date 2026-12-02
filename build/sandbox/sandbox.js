@@ -15,13 +15,14 @@ const P = {tl:[28,28], tr:[72,28], ml:[28,50], c:[50,50], mr:[72,50], bl:[28,72]
 const PIPS = {1:["c"], 2:["tr","bl"], 3:["tr","c","bl"], 4:["tl","tr","bl","br"],
               5:["tl","tr","c","bl","br"], 6:["tl","tr","ml","mr","bl","br"]};
 
-function pips(n){
+// red: il dado scuro della Prova, che sta dalla parte del Mondo
+function pips(n, red){
   let out = "";
   for (const k of PIPS[n]) {
     const [x, y] = P[k], r = n === 1 ? 10 : 8.5;
     // incavo: un bordo chiaro sotto, il punto scuro sopra
-    out += `<circle cx="${x + .6}" cy="${y + 1.2}" r="${r}" fill="#ffffff" opacity=".9"/>`
-         + `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#dPip)"/>`;
+    out += `<circle cx="${x + .6}" cy="${y + 1.2}" r="${r}" fill="${red ? "#000000" : "#ffffff"}" opacity="${red ? .6 : .9}"/>`
+         + `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#dPip${red ? "R" : ""})"/>`;
   }
   return out;
 }
@@ -35,21 +36,22 @@ const ISO = {   // matrici affini: dal quadrato 0-100 della faccia allo schermo
   right: [C/100, -H/100, 0, S/100, OX, OY + S]};
 const HEX = [[OX,OY],[OX+C,OY+H],[OX+C,OY+H+S],[OX,OY+2*S],[OX-C,OY+H+S],[OX-C,OY+H]].map(p => p.join(",")).join(" ");
 let view = "iso";
-function faceSvg(n){
+function faceSvg(n, red){
+  const R = red ? "R" : "";
   const s = document.createElementNS(NS, "svg");
   s.setAttribute("viewBox", "0 0 100 100");
   s.setAttribute("class", "face");
   if (view === "top") {
-    s.innerHTML = `<use href="#base"/>` + pips(n);
+    s.innerHTML = `<use href="#base"/>` + pips(n, red);
   } else {
     const [l, r] = SIDES[n];
     const face = (m, v, shade) => `<g transform="matrix(${m.join(" ")})">`
-      + `<rect x="0" y="0" width="100" height="100" rx="26" fill="url(#dBody)"/>` + pips(v)
+      + `<rect x="0" y="0" width="100" height="100" rx="26" fill="url(#dBody${R})"/>` + pips(v, red)
       + (shade ? `<rect x="0" y="0" width="100" height="100" rx="26" fill="#1b1f27" opacity="${shade}"/>` : "") + `</g>`;
     // spigoli e punte smussati: un contorno spesso con giunzioni tonde, e tutto il dado
     // rimpicciolito quanto basta perché resti delle stesse dimensioni
     s.innerHTML = `<g transform="translate(50 50) scale(.93) translate(-50 -50)">`
-      + `<polygon points="${HEX}" fill="url(#dRim)" stroke="url(#dRim)" stroke-width="9" stroke-linejoin="round"/>`
+      + `<polygon points="${HEX}" fill="url(#dRim${R})" stroke="url(#dRim${R})" stroke-width="9" stroke-linejoin="round"/>`
       + face(ISO.left, l, .10) + face(ISO.right, r, .24) + face(ISO.top, n, 0) + `</g>`;
   }
   s.dataset.v = n;
@@ -59,13 +61,13 @@ const row = document.getElementById("row"), result = document.getElementById("re
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const speed = () => 1;
 // ogni dado tiene le sei facce impilate: se ne vedono al massimo due, mentre gira
-function makeDie(v){
+function makeDie(v, red){
   const d = document.createElement("div");
-  d.className = "die"; d.dataset.v = v;
+  d.className = red ? "die red" : "die"; d.dataset.v = v;
   d.tabIndex = 0; d.setAttribute("role", "button"); d.setAttribute("aria-label", "Ritira questo dado");
   d.innerHTML = `<div class="shadow"></div><div class="body"></div>`;
   const body = d.querySelector(".body");
-  for (let n = 1; n <= 6; n++) body.append(faceSvg(n));
+  for (let n = 1; n <= 6; n++) body.append(faceSvg(n, red));
   showFace(d, v);
   return d;
 }
@@ -220,44 +222,44 @@ function effectIcon(eff, label){
 // con piccole variazioni per carta (numero dei raggi, stelle, macchie), in attesa di una grafica per ciascuna
 function rng(seed){ let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 function artFausta(seed){
-  const R = rng(seed + 11), n = 36 + 4 * (seed % 3), cx = 50, cy = 69;
+  const R = rng(seed + 11), n = 36 + 4 * (seed % 3), cx = 50, cy = 58;
   let rays = "";
   for (let k = 0; k < n; k++) {
     const a = 2 * Math.PI * k / n, long = k % 2 === 0, r0 = 24 + 2 * R(), r1 = long ? 120 : 44 + 14 * R();
     rays += `<line x1="${(cx + r0 * Math.cos(a)).toFixed(1)}" y1="${(cy + r0 * Math.sin(a)).toFixed(1)}" x2="${(cx + r1 * Math.cos(a)).toFixed(1)}" y2="${(cy + r1 * Math.sin(a)).toFixed(1)}"`
           + ` stroke="var(--fausta)" stroke-width="${long ? .55 : .9}" stroke-linecap="round" opacity="${long ? .45 : .7}"/>`;
   }
-  return `<svg class="art" viewBox="0 0 100 165" preserveAspectRatio="xMidYMid slice" aria-hidden="true">`
+  return `<svg class="art" viewBox="0 0 100 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">`
     + `<defs><radialGradient id="glow${seed}" cx="${cx}" cy="${cy}" r="62" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="var(--fausta-2)" stop-opacity=".22"/><stop offset="1" stop-color="var(--fausta-2)" stop-opacity="0"/></radialGradient>`
     + `<radialGradient id="sun${seed}" cx=".45" cy=".4"><stop offset="0" stop-color="#ffcf7a"/><stop offset=".6" stop-color="var(--fausta-2)"/><stop offset="1" stop-color="var(--fausta)"/></radialGradient></defs>`
-    + `<rect width="100" height="165" fill="url(#glow${seed})"/>` + rays
+    + `<rect width="100" height="140" fill="url(#glow${seed})"/>` + rays
     + `<circle cx="${cx}" cy="${cy}" r="19" fill="none" stroke="var(--fausta)" stroke-width=".5" opacity=".7"/>`
     + `<circle cx="${cx}" cy="${cy}" r="13" fill="url(#sun${seed})"/></svg>`;
 }
 function artInfausta(seed){
-  const R = rng(seed + 7), cx = 50, cy = 69;
+  const R = rng(seed + 7), cx = 50, cy = 58;
   let blots = "", stars = "";
   // macchie d'ombra lungo i bordi
   for (let k = 0; k < 22; k++) {
     const edge = k % 4, t = R();
     const x = edge === 0 ? -4 + 8 * R() : edge === 1 ? 104 - 8 * R() : t * 100;
-    const y = edge === 2 ? -4 + 8 * R() : edge === 3 ? 169 - 8 * R() : t * 165;
+    const y = edge === 2 ? -4 + 8 * R() : edge === 3 ? 144 - 8 * R() : t * 140;
     blots += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(5 + 11 * R()).toFixed(1)}" ry="${(4 + 12 * R()).toFixed(1)}" fill="var(--infausta-2)" opacity="${(.28 + .3 * R()).toFixed(2)}"/>`;
   }
   // macchie più piccole, sparse anche verso il centro, lontane dalla luna
   for (let k = 0; k < 10; k++) {
-    let x, y; do { x = 6 + 88 * R(); y = 12 + 140 * R(); } while (Math.hypot(x - cx, y - cy) < 30);
+    let x, y; do { x = 6 + 88 * R(); y = 10 + 120 * R(); } while (Math.hypot(x - cx, y - cy) < 30);
     blots += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(2.5 + 5 * R()).toFixed(1)}" ry="${(2 + 4.5 * R()).toFixed(1)}" fill="var(--infausta-2)" opacity="${(.25 + .3 * R()).toFixed(2)}"/>`;
   }
   // stelle a quattro punte, sparse attorno alla luna
   for (let k = 0; k < 11; k++) {
-    let x, y; do { x = 8 + 84 * R(); y = 30 + 95 * R(); } while (Math.hypot(x - cx, y - cy) < 25);
+    let x, y; do { x = 8 + 84 * R(); y = 22 + 80 * R(); } while (Math.hypot(x - cx, y - cy) < 25);
     const s = 1.2 + 2.4 * R();
     stars += `<path d="M${x} ${y - s} L${x + s * .28} ${y - s * .28} L${x + s} ${y} L${x + s * .28} ${y + s * .28} L${x} ${y + s} L${x - s * .28} ${y + s * .28} L${x - s} ${y} L${x - s * .28} ${y - s * .28} Z" fill="var(--infausta)" opacity="${(.5 + .5 * R()).toFixed(2)}"/>`;
   }
-  return `<svg class="art" viewBox="0 0 100 165" preserveAspectRatio="xMidYMid slice" aria-hidden="true">`
+  return `<svg class="art" viewBox="0 0 100 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">`
     + `<defs><filter id="blur${seed}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.2"/></filter>`
-    + `<mask id="moon${seed}"><rect width="100" height="165" fill="white"/><circle cx="${cx + 7}" cy="${cy - 4}" r="13.5" fill="black"/></mask></defs>`
+    + `<mask id="moon${seed}"><rect width="100" height="140" fill="white"/><circle cx="${cx + 7}" cy="${cy - 4}" r="13.5" fill="black"/></mask></defs>`
     + `<g filter="url(#blur${seed})">${blots}</g>` + stars
     + `<circle cx="${cx}" cy="${cy}" r="22" fill="none" stroke="var(--infausta)" stroke-width=".6" stroke-dasharray="1.5 2.5" opacity=".8"/>`
     + `<circle cx="${cx}" cy="${cy}" r="16" fill="var(--infausta)" mask="url(#moon${seed})"/></svg>`;
@@ -391,9 +393,10 @@ async function lock(fn){ if (busy) return; busy = true; update(); try { await fn
 // ---------- azioni
 // Nuovo tiro: Tarocchi e grado dell'Eroe restano come sono. Falò: tutto come all'inizio, poi un tiro nuovo.
 let rollNo = 0;
-async function newTurn(falo){
+async function newTurn(falo, keepNarrator){
   if (busy) return;
   busy = true; phase = "roll";
+  if (isProva() && !keepNarrator) fadeNarrator();
   if (falo) {
     cards.forEach(c => { c.h = false; c.back = false; });
     renderCards();
@@ -490,8 +493,9 @@ async function nextPhase(){
     return;
   }
   if (phase === "esito") {
-    if (isProva() && provaEnded) { busy = true; update(); await newProva(); busy = false; }
-    newTurn(false);
+    const fresh = isProva() && provaEnded;
+    if (fresh) { busy = true; update(); await newProva(); busy = false; }
+    newTurn(false, fresh);
   }
 }
 
@@ -501,49 +505,23 @@ function sayP(key, vars){
   li.textContent = t(L().prova.log[key], vars);
   document.getElementById("log").append(li);
 }
-// tiro alla fune: la corda scorre e il nodo segna il grado, tra il Mondo (1) e gli Eroi (6)
-const TUG_X = g => 75 + (g - 1) * 90, TUG_MID = 300;
-function drawTug(){
-  const el = document.getElementById("tug"), P = L().prova;
-  if (!el.firstChild) {
-    let ticks = "";
-    for (let g = 1; g <= 6; g++) {
-      const x = TUG_X(g);
-      ticks += `<line x1="${x}" y1="44" x2="${x}" y2="50" class="tick"/>`
-             + `<text x="${x}" y="77" text-anchor="middle" class="num" data-g="${g}">${g}</text>`;
-    }
-    el.innerHTML = `<div class="tug-ends"><span class="end neg"></span><span class="end pos"></span></div>`
-      + `<svg viewBox="0 0 600 82" role="img">`
-      + `<defs><pattern id="twist" width="10" height="12" patternUnits="userSpaceOnUse" patternTransform="skewX(-35)">`
-      + `<rect width="10" height="12" fill="#c9a96e"/><rect width="4" height="12" fill="#a8864f"/></pattern>`
-      + `<clipPath id="tugClip"><rect x="0" y="0" width="600" height="82"/></clipPath></defs>`
-      + `<rect x="0" y="6" width="${TUG_MID}" height="46" class="side-neg"/><rect x="${TUG_MID}" y="6" width="${TUG_MID}" height="46" class="side-pos"/>`
-      + `<line x1="${TUG_MID}" y1="4" x2="${TUG_MID}" y2="54" class="mid"/>`
-      + `<g clip-path="url(#tugClip)"><g class="rope" id="rope">`
-      + `<rect x="-700" y="22" width="2000" height="9" rx="4.5" fill="url(#twist)"/>`
-      + `<rect x="-700" y="22" width="2000" height="9" rx="4.5" fill="none" stroke="#7d6237" stroke-width=".8"/>`
-      + `<path d="M${TUG_MID} 26 l-7 22 l7 -5 l7 5 Z" class="flag"/>`
-      + `<circle cx="${TUG_MID}" cy="26.5" r="7" class="knot"/></g></g>`
-      + ticks + `</svg>`;
-  }
-  el.querySelector(".end.neg").textContent = P.tug_neg;
-  el.querySelector(".end.pos").textContent = P.tug_pos;
-  el.querySelector("svg").setAttribute("aria-label", t(P.tug_aria, {g: prova}));
-  el.querySelector("#rope").style.transform = `translateX(${TUG_X(prova) - TUG_MID}px)`;
-  el.querySelectorAll(".num").forEach(n => n.classList.toggle("on", +n.dataset.g === prova));
-  el.classList.toggle("ended", provaEnded);
-}
-function narrate(line, evt){
+// ogni frase del Narratore comincia con la risposta: il grado della Prova e la sua formula ("3: No, ma...")
+// dopo "No." e "Sì." la frase ricomincia con la maiuscola, dopo "No, ma..." continua
+const line = (g, text) => { const f = L().formula[g];
+  return `${g}: ${f} ${f.endsWith("...") ? text : text[0].toUpperCase() + text.slice(1)}`; };
+function narrate(text, evt){
   const P = L().prova;
-  document.getElementById("nar-line").textContent = line;
+  document.getElementById("nar-line").textContent = text;
   document.getElementById("nar-evt").textContent = evt || "";
   document.getElementById("nar-note").textContent = evt ? P.evt_note : "";
   const box = document.getElementById("narrator");
-  box.classList.remove("pop"); void box.offsetWidth; box.classList.add("pop");
+  box.classList.remove("pop", "faded"); void box.offsetWidth; box.classList.add("pop");
 }
+// a ogni tiro nuovo la frase precedente sfuma: adesso conta il tiro, non il racconto
+function fadeNarrator(){ document.getElementById("narrator").classList.add("faded"); }
 function ensureProvaDie(){
   if (provaDie) return;
-  provaDie = makeDie(prova);
+  provaDie = makeDie(prova, true);
   provaDie.classList.add("fixed");
   provaDie.removeAttribute("tabindex"); provaDie.setAttribute("role", "img");
   document.getElementById("prova-slot").append(provaDie);
@@ -553,24 +531,24 @@ async function provaStep(v){
   const P = L().prova, from = prova, up = v >= 4;
   prova = Math.min(6, Math.max(1, prova + (up ? 1 : -1)));
   provaEnded = prova === 1 || prova === 6;
-  drawTug();
   await setDie(provaDie, prova);
-  narrate(P.say[up ? "up" : "down"][prova], P.evt[v]);
+  narrate(line(prova, P.say[up ? "up" : "down"][prova]), P.evt[v]);
   sayP(up ? "up" : "down", {from, to: prova});
   if (P.evt[v]) sayP("evt", {evt: P.evt[v]});
   if (provaEnded) sayP(prova === 6 ? "won" : "lost", {});
 }
 async function newProva(){
   prova = PROVA_START; provaEnded = false;
-  ensureProvaDie(); drawTug();
+  ensureProvaDie();
   await setDie(provaDie, prova);
-  narrate(L().prova.say.start, "");
+  narrate(line(prova, L().prova.say.start), "");
   sayP("start", {g: prova});
 }
 async function falo(){
   if (busy) return;
-  if (isProva() && provaEnded) { busy = true; update(); await newProva(); busy = false; }
-  newTurn(true);
+  const fresh = isProva() && provaEnded;
+  if (fresh) { busy = true; update(); await newProva(); busy = false; }
+  newTurn(true, fresh);
 }
 async function switchMode(m){
   if (busy || m === mode) return;
@@ -583,7 +561,7 @@ async function switchMode(m){
   if (heroDie) await setDie(heroDie, 6);
   if (isProva()) await newProva();
   busy = false;
-  newTurn(true);
+  newTurn(true, true);
 }
 
 // ---------- eventi: un tocco, e sul dado dell'Eroe due tocchi veloci per lo scambio
@@ -603,6 +581,9 @@ heroSlot.addEventListener("keydown", e => {
 document.getElementById("next").onclick = nextPhase;
 document.getElementById("again").onclick = falo;
 document.getElementById("tabs").addEventListener("click", e => { const b = e.target.closest(".tab"); if (b) switchMode(b.dataset.mode); });
+// la barra delle fasi si ferma sotto la barra del sito
+{ const tb = document.querySelector(".topbar"), sb = document.querySelector(".sandbox");
+  if (tb && sb) sb.style.setProperty("--bar-top", `${tb.offsetHeight}px`); }
 renderText();
-(async () => { if (isProva()) await newProva(); newTurn(true); })();
+(async () => { if (isProva()) await newProva(); newTurn(true, true); })();
 })();

@@ -67,7 +67,7 @@
     "squad_heroes": "Eroi",
     "nav_try": "Prova",
     "try_title": "Prova un Turno",
-    "try_subtitle": "Il Turno di Roll&Play, da provare con un tiro, sei Tarocchi e un Eroe: un Turno alla volta, o una Prova intera",
+    "try_subtitle": "Prova a giocare",
     "try_cta": "Prova un Turno: tira, ritira con i Tarocchi, sposta i gradi con il Kharma.",
     "try_noscript": "La prova del Turno ha bisogno di JavaScript."
   },
@@ -152,7 +152,7 @@
       "esito": "Esito"
     },
     "hero": "Eroe",
-    "hero_sub": "il suo grado",
+    "hero_sub": "Kairos",
     "hero_help": "Kharma: un tocco avvicina, due tocchi scambiano",
     "hero_aria": "Dado dell'Eroe",
     "die_aria": "Dado del tiro",
@@ -275,15 +275,12 @@
       "prova": "Una Prova"
     },
     "prova": {
-      "note": "Una Prova è un conflitto troppo grande per un solo tiro. Parte da 2: ogni successo la porta su di 1, ogni fallimento giù di 1. A 6 l'Eroe la vince, a 1 la perde. Ogni tiro si gioca come in Un Turno, e Tarocchi e grado dell'Eroe restano da un tiro all'altro: spenderli subito o tenerli per dopo è la tua scelta. Il Falò lo chiama il Narratore: l'Eroe riposa, la Prova resta dov'è. Il dado della Prova non si tocca.",
-      "name": "La parete",
-      "sub": "Prova · il suo grado",
+      "note": "Una Prova è un conflitto troppo grande per un solo tiro. Questa Prova specifica riguarda la scalata di una parete rocciosa. Il Narratore ha deciso di farla iniziare a Kairos 2 e di concluderla automaticamente se il grado arriverà ad 1 o 6. A ogni passo legge il grado come risposta alla domanda: arrivi in cima? Ogni tiro si gioca come in Un Turno, e Tarocchi e grado dell'Eroe restano da un tiro all'altro: spenderli subito o tenerli per dopo è la tua scelta. Il Falò lo chiama il Narratore: l'Eroe riposa, la Prova resta dov'è. Il dado della Prova non si tocca.",
+      "name": "La parete (Prova)",
+      "sub": "Kairos",
       "help": "Sale di 1 con un successo, scende di 1 con un fallimento",
       "die_aria": "Dado della Prova: {g}",
       "who": "Narratore",
-      "tug_neg": "1 · il Mondo",
-      "tug_pos": "gli Eroi · 6",
-      "tug_aria": "La Prova è a {g}, tra il Mondo a 1 e gli Eroi a 6",
       "result": "Risultato {v}: {side}, {action}",
       "action": {
         "pos": "successo",
@@ -295,18 +292,18 @@
         "end": "Esito: {v}, {side}, {action}. Basta così: la Prova si chiude a {g}. Nuova Prova: riparte da 2, con Tarocchi ed Eroe come li hai lasciati."
       },
       "say": {
-        "start": "Davanti a te una parete di roccia, liscia e battuta dal vento. In cima c'è quello che cerchi. Comincia a salire.",
+        "start": "davanti a te una parete di roccia, liscia e battuta dal vento: in cima c'è quello che cerchi, ma da qui non ci arrivi. Comincia a salire.",
         "up": {
-          "3": "Trovi un appiglio sicuro e ti tiri su: la parete comincia a concederti qualcosa.",
-          "4": "Sali di un buon tratto. Il vento ti tira i vestiti, ma adesso la cima si vede.",
-          "5": "Le dita sfiorano il bordo: manca una presa, una sola.",
-          "6": "Basta così: sei in cima. La parete è vinta."
+          "3": "non sei ancora in cima, ma trovi un appiglio sicuro e ti tiri su.",
+          "4": "ci stai arrivando, ma il vento ti tira i vestiti e ogni presa costa fatica.",
+          "5": "le dita sfiorano il bordo: manca una presa, una sola.",
+          "6": "sei in cima, e da quassù vedi tutto quello che cercavi. Basta così: la parete è vinta."
         },
         "down": {
-          "1": "Basta così: la presa cede e scivoli fino a terra. Per oggi la parete ha vinto.",
-          "2": "Scivoli indietro di qualche metro: sei di nuovo all'attacco della parete.",
-          "3": "Una pietra si stacca sotto il piede, e perdi quota.",
-          "4": "Una raffica ti schiaccia contro la roccia: il passo guadagnato è perso."
+          "1": "non arrivi in cima, e la presa cede: scivoli fino a terra. Basta così: per oggi la parete ha vinto.",
+          "2": "scivoli indietro di qualche metro: sei di nuovo all'attacco della parete.",
+          "3": "non sei ancora in cima, ma la pietra che si stacca sotto il piede ti fa perdere solo un po' di quota.",
+          "4": "ci stai arrivando, ma una raffica ti schiaccia contro la roccia e perdi il passo guadagnato."
         }
       },
       "evt": {
