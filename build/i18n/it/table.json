@@ -7,6 +7,8 @@
   },
   "again": "Falò",
   "again_title": "Falò: Tarocchi in verticale e fausti, Eroe a 6, poi un tiro nuovo",
+  "sound_on": "Suono acceso: tocca per spegnerlo",
+  "sound_off": "Suono spento: tocca per accenderlo",
   "phases": {
     "roll": "Tiro",
     "fate": "Sorte",

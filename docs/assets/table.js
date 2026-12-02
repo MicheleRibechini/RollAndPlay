@@ -373,6 +373,40 @@ function card(tarot, n, state, T, art){
 
 return {card, side};
 })();
+// ===== sfx.js
+/* Effetti sonori dei tavoli: assets/sfx/<nome>.mp3, se la build li ha trovati (roll, rotate, flip).
+   Un file che manca è un suono che non c'è, senza errori. Acceso o spento: la scelta del lettore vale per tutti
+   i tavoli del sito e il browser la ricorda; senza scelta vale quella del tavolo ("sound" nella configurazione).
+   Prima del primo tocco del lettore i browser non suonano: il tiro iniziale resta muto. */
+const Sfx = (() => {
+const KEY = "rnp-sound", VOLUME = .7;
+let urls = {}, choice = null;                     // choice: la scelta di questa visita, se il browser non la ricorda
+const base = {};                                   // un elemento audio per suono, già caricato
+function init(map){
+  urls = map || {};
+  for (const [name, url] of Object.entries(urls)) {
+    if (base[name]) continue;
+    const a = new Audio(url); a.preload = "auto"; base[name] = a;
+  }
+}
+const has = () => Object.keys(urls).length > 0;
+function stored(){ try { const v = localStorage.getItem(KEY); if (v !== null) return v; } catch (e) { /* niente memoria */ } return choice; }
+const enabled = fallback => { const v = stored(); return v === null ? !!fallback : v === "on"; };
+function set(on){
+  choice = on ? "on" : "off";
+  try { localStorage.setItem(KEY, choice); } catch (e) { /* senza memoria vale per questa visita */ }
+  document.dispatchEvent(new CustomEvent("rnp-sound", {detail: on}));
+}
+// suona una copia, così due suoni uguali vicini si sovrappongono invece di interrompersi
+function play(name, on){
+  if (!on || !base[name]) return;
+  const a = base[name].cloneNode();
+  a.volume = VOLUME;
+  const p = a.play();
+  if (p && p.catch) p.catch(() => {});             // bloccato prima del primo tocco: niente
+}
+return {init, has, enabled, set, play};
+})();
 // ===== engine.js
 /* Stato e azioni di un tavolo. Niente disegno e niente testi: ogni azione cambia lo stato e restituisce
    cosa è successo (valori prima e dopo, quali dadi) e i messaggi come chiavi dei file di lingua con le loro
@@ -614,7 +648,11 @@ const fill = (s, v = {}) => s.replace(/\{(\w+)\}/g, (_, k) => k in v ? v[k] : `{
 const NEXT_ICON = {
   next: `<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 L10.5 8 L6 12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   restart: `<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 3.5 L9 8 L4.5 12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 3.5 V12.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`};
-const MARKUP = `<div class="tabs" role="tablist"></div>
+// altoparlante, con le onde o barrato
+const SOUND_ICON = {
+  on: `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5h3l4-3.5v12l-4-3.5h-3z" fill="currentColor"/><path d="M13.2 7.3a4 4 0 0 1 0 5.4M15.4 5.2a7 7 0 0 1 0 9.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+  off: `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5h3l4-3.5v12l-4-3.5h-3z" fill="currentColor"/><path d="M13.5 7.5l4.5 5M18 7.5l-4.5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`};
+const MARKUP = `<div class="head"><div class="tabs" role="tablist"></div><button type="button" class="sound" hidden></button></div>
 <p class="note"></p>
 <div class="bar"><div class="phases"></div><div class="bar-btns"><button type="button" class="bonfire"></button><button type="button" class="stop" hidden></button><button type="button" class="phase-btn"></button></div></div>
 <p class="hint" aria-live="polite"></p>
@@ -633,11 +671,11 @@ function create(root, T, S, e, art, modes){
   root.innerHTML = MARKUP;
   const $ = sel => root.querySelector(sel);
   const hc = $(".hero-card"), tc = $(".trial-card");
-  const el = {tabs: $(".tabs"), note: $(".note"), phases: $(".phases"), bonfire: $(".bonfire"), stop: $(".stop"), next: $(".phase-btn"),
+  const el = {tabs: $(".tabs"), note: $(".note"), phases: $(".phases"), bonfire: $(".bonfire"), stop: $(".stop"), sound: $(".sound"), next: $(".phase-btn"),
     hint: $(".hint"), board: $(".board"), row: $(".row"), result: $(".result"), grid: $(".grid"), log: $(".log ol"),
     heroSlot: hc.querySelector(".slot-die"), trialCard: tc, trialSlot: tc.querySelector(".slot-die"), track: $(".trial-track"),
     narrator: $(".narrator"), line: $(".narrator .line"), evt: $(".narrator .evt"), evtNote: $(".narrator .evt-note"), who: $(".narrator .who")};
-  if (modes.length < 2) el.tabs.remove();
+  if (modes.length < 2) { el.tabs.remove(); root.querySelector(".head").classList.add("solo"); }
   const st = e.state;
 
   // un messaggio del motore in testo: i codici delle variabili diventano parole della lingua
@@ -657,6 +695,14 @@ function create(root, T, S, e, art, modes){
       if (m.to !== "log") { el.hint.textContent = s; el.hint.classList.toggle("warn", m.to === "warn"); }
       if (m.to !== "warn") { const li = document.createElement("li"); li.textContent = s; el.log.append(li); }
     }
+  }
+  // il comando del suono: si vede solo se ci sono suoni
+  function renderSound(on){
+    el.sound.hidden = !Sfx.has();
+    el.sound.innerHTML = SOUND_ICON[on ? "on" : "off"];
+    const label = on ? T.sound_on : T.sound_off;
+    el.sound.setAttribute("aria-label", label); el.sound.title = label;
+    el.sound.setAttribute("aria-pressed", String(on));
   }
   function nope(x){ x.classList.remove("nope"); void x.offsetWidth; x.classList.add("nope"); }
 
@@ -745,7 +791,7 @@ function create(root, T, S, e, art, modes){
       el.narrator.classList.add("thinking");
     }, 500);
   }
-  return {el, text, show, nope, renderCards, renderText, update, hint, narrate, fadeNarrator};
+  return {el, text, show, nope, renderSound, renderCards, renderText, update, hint, narrate, fadeNarrator};
 }
 return {create, fill};
 })();
@@ -756,6 +802,7 @@ return {create, fill};
 (() => {
 const D = (window.RNP || {}).table;
 if (!D) return;
+Sfx.init(D.sfx);
 const wait = ms => new Promise(r => setTimeout(r, Dice.reduce() ? 0 : ms));
 const pause = ms => new Promise(r => setTimeout(r, ms));
 
@@ -769,6 +816,9 @@ function mount(root){
   const fromHash = Object.keys(hashes).find(m => location.hash === `#${hashes[m]}`);
   if (fromHash && fromHash !== st.mode) st.mode = fromHash;
   const ui = UI.create(root, T, S, e, D.art, modes), el = ui.el;
+  // suoni: la scelta del lettore, o quella del tavolo
+  const soundOn = () => Sfx.enabled(cfg.sound);
+  const sfx = name => Sfx.play(name, soundOn());
   let busy = false, heroDie = null, trialDie = null;
   const byId = new Map();                         // id del motore -> dado nel DOM
   const update = () => ui.update(busy);
@@ -794,13 +844,16 @@ function mount(root){
     if (busy) return;
     busy = true;
     if (e.isTrial() && !keepNarrator) ui.fadeNarrator();
+    const turned = bonfire && st.tarots.some(t => t.h || t.back);   // il Falò rimette a posto delle carte
     const r = e.newTurn(bonfire);
     if (bonfire) ui.renderCards();
+    if (turned) sfx("flip");
     ui.show(r.msgs);
     ensureDice();
     if (bonfire) await Dice.set(heroDie, st.hero);
     update(); ui.hint();
     const rolled = e.roll(cfg.start && cfg.start.dice && st.rollNo === 0 ? cfg.start.dice : undefined);
+    sfx("roll");
     await Promise.all(rolled.values.map((v, i) => Dice.roll(el.row.children[i], v, i * 90)));
     await pause(160);
     await sorted();
@@ -843,9 +896,10 @@ function mount(root){
       const r = e.reroll(n);
       if (!r.ok) { if (r.nope) ui.nope(c); ui.show(r.msgs); return; }
       await lock(async () => {
-        c.classList.add("h");
+        c.classList.add("h"); sfx("rotate");
         const d = byId.get(r.id);
         await wait(250);
+        sfx("roll");
         await Dice.roll(d, r.to, 0);
         await wait(140);
         await sorted([r.id]);
@@ -858,9 +912,9 @@ function mount(root){
     await lock(async () => {
       await Dice.set(byId.get(r.id), r.to);
       await sorted([r.id]);
-      c.classList.remove("h");
+      c.classList.remove("h"); if (r.wasH) sfx("rotate");
       await wait(r.wasH ? 380 : 0);
-      c.classList.toggle("back", st.tarots[n].back);
+      c.classList.toggle("back", st.tarots[n].back); sfx("flip");
       await wait(420);
       ui.show(r.msgs);
     });
@@ -937,6 +991,9 @@ function mount(root){
   el.next.onclick = next;
   el.bonfire.onclick = bonfire;
   el.stop.onclick = stop;
+  el.sound.onclick = () => Sfx.set(!soundOn());
+  document.addEventListener("rnp-sound", () => ui.renderSound(soundOn()));
+  ui.renderSound(soundOn());
   if (modes.length > 1) el.tabs.addEventListener("click", ev => { const b = ev.target.closest(".tab"); if (b) switchMode(b.dataset.mode); });
 
   ui.renderCards(); ui.renderText();

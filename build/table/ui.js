@@ -6,7 +6,11 @@ const fill = (s, v = {}) => s.replace(/\{(\w+)\}/g, (_, k) => k in v ? v[k] : `{
 const NEXT_ICON = {
   next: `<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 L10.5 8 L6 12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   restart: `<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 3.5 L9 8 L4.5 12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 3.5 V12.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`};
-const MARKUP = `<div class="tabs" role="tablist"></div>
+// altoparlante, con le onde o barrato
+const SOUND_ICON = {
+  on: `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5h3l4-3.5v12l-4-3.5h-3z" fill="currentColor"/><path d="M13.2 7.3a4 4 0 0 1 0 5.4M15.4 5.2a7 7 0 0 1 0 9.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+  off: `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5h3l4-3.5v12l-4-3.5h-3z" fill="currentColor"/><path d="M13.5 7.5l4.5 5M18 7.5l-4.5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`};
+const MARKUP = `<div class="head"><div class="tabs" role="tablist"></div><button type="button" class="sound" hidden></button></div>
 <p class="note"></p>
 <div class="bar"><div class="phases"></div><div class="bar-btns"><button type="button" class="bonfire"></button><button type="button" class="stop" hidden></button><button type="button" class="phase-btn"></button></div></div>
 <p class="hint" aria-live="polite"></p>
@@ -25,11 +29,11 @@ function create(root, T, S, e, art, modes){
   root.innerHTML = MARKUP;
   const $ = sel => root.querySelector(sel);
   const hc = $(".hero-card"), tc = $(".trial-card");
-  const el = {tabs: $(".tabs"), note: $(".note"), phases: $(".phases"), bonfire: $(".bonfire"), stop: $(".stop"), next: $(".phase-btn"),
+  const el = {tabs: $(".tabs"), note: $(".note"), phases: $(".phases"), bonfire: $(".bonfire"), stop: $(".stop"), sound: $(".sound"), next: $(".phase-btn"),
     hint: $(".hint"), board: $(".board"), row: $(".row"), result: $(".result"), grid: $(".grid"), log: $(".log ol"),
     heroSlot: hc.querySelector(".slot-die"), trialCard: tc, trialSlot: tc.querySelector(".slot-die"), track: $(".trial-track"),
     narrator: $(".narrator"), line: $(".narrator .line"), evt: $(".narrator .evt"), evtNote: $(".narrator .evt-note"), who: $(".narrator .who")};
-  if (modes.length < 2) el.tabs.remove();
+  if (modes.length < 2) { el.tabs.remove(); root.querySelector(".head").classList.add("solo"); }
   const st = e.state;
 
   // un messaggio del motore in testo: i codici delle variabili diventano parole della lingua
@@ -49,6 +53,14 @@ function create(root, T, S, e, art, modes){
       if (m.to !== "log") { el.hint.textContent = s; el.hint.classList.toggle("warn", m.to === "warn"); }
       if (m.to !== "warn") { const li = document.createElement("li"); li.textContent = s; el.log.append(li); }
     }
+  }
+  // il comando del suono: si vede solo se ci sono suoni
+  function renderSound(on){
+    el.sound.hidden = !Sfx.has();
+    el.sound.innerHTML = SOUND_ICON[on ? "on" : "off"];
+    const label = on ? T.sound_on : T.sound_off;
+    el.sound.setAttribute("aria-label", label); el.sound.title = label;
+    el.sound.setAttribute("aria-pressed", String(on));
   }
   function nope(x){ x.classList.remove("nope"); void x.offsetWidth; x.classList.add("nope"); }
 
@@ -137,7 +149,7 @@ function create(root, T, S, e, art, modes){
       el.narrator.classList.add("thinking");
     }, 500);
   }
-  return {el, text, show, nope, renderCards, renderText, update, hint, narrate, fadeNarrator};
+  return {el, text, show, nope, renderSound, renderCards, renderText, update, hint, narrate, fadeNarrator};
 }
 return {create, fill};
 })();

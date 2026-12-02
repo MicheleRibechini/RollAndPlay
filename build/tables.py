@@ -12,7 +12,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 # ordine di unione: ogni modulo usa solo quelli prima di lui
-MODULES = ["dice.js", "rules.js", "tarot.js", "engine.js", "narrator.js", "ui.js", "mount.js"]
+MODULES = ["dice.js", "rules.js", "tarot.js", "sfx.js", "engine.js", "narrator.js", "ui.js", "mount.js"]
+SOUNDS = ["roll", "rotate", "flip"]        # assets/sfx/<nome>.mp3: dado tirato, Tarocco ruotato, Tarocco girato
 FACES = ["talent", "impetus", "passion", "nightmare", "ambition", "aberration",
          "skill", "pride", "duty", "obsession", "redemption", "trauma"]
 TAROT_IDS = ["talent", "passion", "ambition", "skill", "duty", "redemption"]   # ogni Tarocco, con la faccia fausta
@@ -20,7 +21,7 @@ MODES = ["turn", "trial"]
 GESTURES = ["reroll", "unleash", "swap", "shift", "tie"]
 STEPS = {"roll": ["dice"], "reroll": ["tarot", "to"], "kharma": [], "unleash": ["tarot"], "swap": [], "shift": [],
          "tie": ["value"], "outcome": [], "stop": [], "bonfire": []}
-KEYS = {"about", "modes", "hash", "start", "gestures", "steps", "goal", "expect"}
+KEYS = {"about", "modes", "hash", "start", "gestures", "steps", "goal", "expect", "sound"}
 START_KEYS = {"dice", "hero", "trial", "tarots", "phase"}
 
 
@@ -75,6 +76,8 @@ def check(tid, cfg):
         for k in ("to", "value"):
             if k in step:
                 check_die(step[k], f"{w}, passo {i}")
+    if "sound" in cfg and not isinstance(cfg["sound"], bool):
+        fail(f"{w}: sound vale true o false")
     exp = cfg.get("expect", {})
     check_tarots(exp.get("tarots"), f"{w}, expect.tarots")
     if cfg.get("steps") and not exp:
@@ -96,6 +99,14 @@ class Tables:
                 self.art[p.stem] = p
             else:
                 print(f"ATTENZIONE: assets/tarot/{p.name} non ha il nome di una faccia dei Tarocchi, ignorato.",
+                      file=sys.stderr)
+        sfx = HERE / "assets" / "sfx"
+        self.sfx = {}
+        for p in sorted(sfx.glob("*.mp3")) if sfx.exists() else []:
+            if p.stem in SOUNDS:
+                self.sfx[p.stem] = p
+            else:
+                print(f"ATTENZIONE: assets/sfx/{p.name} non è un suono previsto ({', '.join(SOUNDS)}), ignorato.",
                       file=sys.stderr)
         self.used = []
 
@@ -125,6 +136,7 @@ class Tables:
         """window.RNP.table: testi del motore, illustrazioni, configurazioni e testi dei tavoli della pagina."""
         return {"texts": L["table"],
                 "art": {f: f"{root}assets/tarot/{f}.webp?v={self.digest(p)}" for f, p in self.art.items()},
+                "sfx": {s: f"{root}assets/sfx/{s}.mp3?v={self.digest(p)}" for s, p in self.sfx.items()},
                 "tables": {t: dict(self.configs[t], texts=L["tables"].get(t, {})) for t in self.used}}
 
     # ---------- file comuni
@@ -151,4 +163,6 @@ class Tables:
         out = {"assets/table.js": self.js()}
         for f, p in self.art.items():
             out[f"assets/tarot/{f}.webp"] = p.read_bytes()
+        for s, p in self.sfx.items():
+            out[f"assets/sfx/{s}.mp3"] = p.read_bytes()
         return out

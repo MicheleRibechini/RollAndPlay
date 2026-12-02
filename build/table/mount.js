@@ -4,6 +4,7 @@
 (() => {
 const D = (window.RNP || {}).table;
 if (!D) return;
+Sfx.init(D.sfx);
 const wait = ms => new Promise(r => setTimeout(r, Dice.reduce() ? 0 : ms));
 const pause = ms => new Promise(r => setTimeout(r, ms));
 
@@ -17,6 +18,9 @@ function mount(root){
   const fromHash = Object.keys(hashes).find(m => location.hash === `#${hashes[m]}`);
   if (fromHash && fromHash !== st.mode) st.mode = fromHash;
   const ui = UI.create(root, T, S, e, D.art, modes), el = ui.el;
+  // suoni: la scelta del lettore, o quella del tavolo
+  const soundOn = () => Sfx.enabled(cfg.sound);
+  const sfx = name => Sfx.play(name, soundOn());
   let busy = false, heroDie = null, trialDie = null;
   const byId = new Map();                         // id del motore -> dado nel DOM
   const update = () => ui.update(busy);
@@ -42,13 +46,16 @@ function mount(root){
     if (busy) return;
     busy = true;
     if (e.isTrial() && !keepNarrator) ui.fadeNarrator();
+    const turned = bonfire && st.tarots.some(t => t.h || t.back);   // il Falò rimette a posto delle carte
     const r = e.newTurn(bonfire);
     if (bonfire) ui.renderCards();
+    if (turned) sfx("flip");
     ui.show(r.msgs);
     ensureDice();
     if (bonfire) await Dice.set(heroDie, st.hero);
     update(); ui.hint();
     const rolled = e.roll(cfg.start && cfg.start.dice && st.rollNo === 0 ? cfg.start.dice : undefined);
+    sfx("roll");
     await Promise.all(rolled.values.map((v, i) => Dice.roll(el.row.children[i], v, i * 90)));
     await pause(160);
     await sorted();
@@ -91,9 +98,10 @@ function mount(root){
       const r = e.reroll(n);
       if (!r.ok) { if (r.nope) ui.nope(c); ui.show(r.msgs); return; }
       await lock(async () => {
-        c.classList.add("h");
+        c.classList.add("h"); sfx("rotate");
         const d = byId.get(r.id);
         await wait(250);
+        sfx("roll");
         await Dice.roll(d, r.to, 0);
         await wait(140);
         await sorted([r.id]);
@@ -106,9 +114,9 @@ function mount(root){
     await lock(async () => {
       await Dice.set(byId.get(r.id), r.to);
       await sorted([r.id]);
-      c.classList.remove("h");
+      c.classList.remove("h"); if (r.wasH) sfx("rotate");
       await wait(r.wasH ? 380 : 0);
-      c.classList.toggle("back", st.tarots[n].back);
+      c.classList.toggle("back", st.tarots[n].back); sfx("flip");
       await wait(420);
       ui.show(r.msgs);
     });
@@ -185,6 +193,9 @@ function mount(root){
   el.next.onclick = next;
   el.bonfire.onclick = bonfire;
   el.stop.onclick = stop;
+  el.sound.onclick = () => Sfx.set(!soundOn());
+  document.addEventListener("rnp-sound", () => ui.renderSound(soundOn()));
+  ui.renderSound(soundOn());
   if (modes.length > 1) el.tabs.addEventListener("click", ev => { const b = ev.target.closest(".tab"); if (b) switchMode(b.dataset.mode); });
 
   ui.renderCards(); ui.renderText();

@@ -12,6 +12,7 @@ La build controlla ogni configurazione e si ferma con un errore se trova una chi
 | `modes` | Le schede: `turn` (un Turno), `trial` (una Prova). Con due modi il tavolo ha le schede; la prima è quella di partenza. Senza: `["turn"]`. | Sì |
 | `hash` | Per ogni modo, l'ancora dell'indirizzo che lo apre: `{"trial": "prova"}` vuol dire che `#prova` apre la Prova. L'ancora è pubblica, quindi in italiano. | Sì |
 | `start` | Lo stato di partenza, sotto. | Sì |
+| `sound` | `true` se il tavolo parte con il suono acceso, `false` o assente se parte spento. La scelta del lettore, quando c'è, vale per tutti i tavoli. | Sì |
 | `gestures` | I gesti permessi: `reroll` (ritirare), `unleash` (sprigionare), `swap` (scambio), `shift` (avvicinamento), `tie` (dadi uguali). Un gesto non permesso dà il messaggio `not_here`. Senza la chiave, tutti. | Sì |
 | `steps` | I passi da rigiocare, sotto. | Sì, nella verifica; nel tavolo dell'esempio dalla fase 2 |
 | `goal` | L'obiettivo di Prova tu: quale gesto deve fare il lettore e a che stato deve arrivare. | Dalla fase 2 |

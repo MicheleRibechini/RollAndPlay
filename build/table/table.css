@@ -21,6 +21,13 @@
   box-shadow:0 2px 6px rgba(0,0,0,.18)}
 .rnp-table .stop:hover:not(:disabled){filter:brightness(1.1)}
 .rnp-table .stop[hidden]{display:none}
+/* suono acceso o spento: un'icona discreta a destra delle schede, fuori dalla barra e dal tavolo,
+   così la barra non cambia mai altezza e l'icona non copre le carte */
+.rnp-table .sound{display:inline-flex;align-items:center;justify-content:center;width:32px;height:30px;padding:0;margin:0 0 4px auto;flex:none;
+  background:transparent;border-color:transparent;color:var(--ink-soft)}
+.rnp-table .sound:hover:not(:disabled){border-color:var(--line)}
+.rnp-table .sound svg{width:18px;height:18px}
+.rnp-table .sound[hidden]{display:none}
 .rnp-table .phase-btn{font-size:1rem;font-weight:700;padding:9px 22px;border-radius:99px;background:var(--accent);border-color:var(--accent);color:var(--paper);
   box-shadow:0 2px 6px rgba(0,0,0,.18);min-width:190px}
 .rnp-table .phase-btn:hover:not(:disabled){filter:brightness(1.1)}
@@ -130,7 +137,9 @@
 .rnp-table .bar{margin:12px -4px 0;padding:6px 4px}
 .rnp-table .bar-btns{width:100%}
 .rnp-table .phase-btn{flex:1;min-width:0}
-.rnp-table .stop{flex:1;min-width:0;padding:9px 12px}
+/* da telefono Falò, Basta così e il pulsante di fase stanno su una riga: testo più stretto, mai a capo */
+.rnp-table .stop,.rnp-table .phase-btn{flex:1;min-width:0;padding:9px 8px;font-size:.92rem;white-space:nowrap}
+.rnp-table .bonfire{padding:6px 9px}
 .rnp-table .phase{font-size:.7rem;padding:3px 8px}
 .rnp-table .hint{min-height:calc(4 * 1.45em)}
 .rnp-table .board{gap:16px}
@@ -145,7 +154,9 @@
 .rnp-table .note{color:var(--ink-soft);font-size:.95rem}
 .rnp-table p{margin:0}
 /* schede: Un Turno, Una Prova */
-.rnp-table .tabs{display:flex;gap:4px;margin:0 0 14px;border-bottom:1px solid var(--line)}
+.rnp-table .head{display:flex;align-items:flex-end;margin:0 0 14px;border-bottom:1px solid var(--line)}
+.rnp-table .head.solo{border-bottom:none;margin-bottom:4px}
+.rnp-table .tabs{display:flex;gap:4px}
 .rnp-table .tabs .tab{border:1px solid transparent;border-bottom:none;border-radius:8px 8px 0 0;background:transparent;color:var(--ink-soft);
   font-size:.95rem;padding:7px 16px;margin-bottom:-1px}
 .rnp-table .tabs .tab.on{border-color:var(--line);background:var(--card);color:var(--ink);font-weight:700;border-bottom:1px solid var(--card)}
