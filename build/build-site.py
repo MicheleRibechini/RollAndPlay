@@ -6,6 +6,7 @@ Uso e opzioni: vedi build/README.md.
 """
 import argparse
 import base64
+import importlib.util
 import datetime
 import html
 import json
@@ -16,6 +17,12 @@ import unicodedata
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+
+# tavoli interattivi: modulo a parte, build/tables.py (caricato dal percorso: build/tables/ è la cartella delle configurazioni)
+_spec = importlib.util.spec_from_file_location("rnp_tables", HERE / "tables.py")
+rnp_tables = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(rnp_tables)
+TABLES = rnp_tables.Tables()
 
 
 # =====================================================================
@@ -282,6 +289,9 @@ def render_callout(lines, merge=False):
     if m:
         kind, title = m.group(1).lower(), m.group(2)
         content = content[1:]
+    if kind == "table":
+        # richiamo di un tavolo interattivo (RNP-SITE, Tavoli interattivi): solo il nome, lo stato è nella configurazione
+        return TABLES.callout(title, content)
     head = f"<div class='callout-title'>{inline(title)}</div>" if title else ""
     if kind == "lead":
         # sottotitolo fuori dalla testa di una sottosezione: resta una riga d'invito nel testo
@@ -676,7 +686,12 @@ class Site:
         return res
 
     def lang(self, code):
-        return json.loads(read_text(HERE / "i18n" / f"{code}.json"))
+        """Testi di una lingua, divisi per area: il sito, il motore dei tavoli (L["table"]), i singoli tavoli (L["tables"])."""
+        d = HERE / "i18n" / code
+        L = json.loads(read_text(d / "site.json"))
+        L["table"] = json.loads(read_text(d / "table.json"))
+        L["tables"] = json.loads(read_text(d / "tables.json"))
+        return L
 
     # ---------- pezzi comuni
 
@@ -691,6 +706,11 @@ class Site:
 
     def shell(self, L, root, title, topbar, header, main, extra_css="", data=None, scripts=()):
         ui = L["ui"]
+        if TABLES.used:
+            # la pagina ha dei tavoli: il loro CSS, i loro dati e il motore
+            extra_css += TABLES.css()
+            data = dict(data or {}, table=TABLES.page_data(L, root))
+            scripts = tuple(scripts) + ("table.js",)
         data_js = f"<script>window.RNP={json.dumps(data, ensure_ascii=False)};</script>" if data else ""
         return f"""<!doctype html>
 <html lang="{L['lang']}">
@@ -974,16 +994,15 @@ class Site:
     # ---------- pagina Prova un Turno
 
     def try_page(self, L):
-        """La sandbox del Turno (RNP-SITE, Prova un Turno): un tiro, sei Tarocchi, un Eroe.
-        Frammento, CSS e JavaScript stanno in build/sandbox/; i testi nel file di lingua, chiave "sandbox"."""
+        """La sandbox del Turno (RNP-SITE, Prova un Turno): un tiro, sei Tarocchi, un Eroe, con le schede Un Turno
+        e Una Prova. È il tavolo "sandbox" del motore dei tavoli: configurazione in build/tables/sandbox.json."""
         ui, root = L["ui"], self.prefix(L["lang"], 1)
-        frag = read_text(HERE / "sandbox" / "sandbox.html").replace("{noscript}", esc(ui["try_noscript"]))
-        css = read_text(HERE / "sandbox" / "sandbox.css")
+        TABLES.reset()
+        frag = TABLES.element("sandbox", esc(ui["try_noscript"]))
         topbar = (f"<div class='links'><a class='home' href='{root}' title='{esc(ui['back_home'])}'>{esc(ui['brand'])}</a>"
                   f"<a href='{root}#play'>{esc(ui['nav_play'])}</a></div>")
         header = self.masthead(ui["try_title"], ui["try_subtitle"], ui["brand"])
-        return self.shell(L, root, f"{ui['try_title']} · {ui['brand']}", topbar, header, frag, css,
-                          {"sandbox": L["sandbox"]}, ["sandbox.js"])
+        return self.shell(L, root, f"{ui['try_title']} · {ui['brand']}", topbar, header, frag)
 
     # ---------- pagina del setting
 
@@ -1071,6 +1090,7 @@ class Site:
     def start_page(self, name, root):
         """Nuova pagina: identificativi azzerati, wikilink risolti rispetto a questo MANUAL."""
         CTX.update(ids=set(), anchors={}, page=name, root=root)
+        TABLES.reset()
 
     def end_page(self, name, path, title):
         """Ancore della pagina appena costruita, per i wikilink della passata successiva."""
@@ -1093,7 +1113,8 @@ class Site:
     def build(self):
         self.write("assets/site.css", palette_css(self.palette) + "\n" + self.css)
         self.write("assets/site.js", self.js)
-        self.write("assets/sandbox.js", read_text(HERE / "sandbox" / "sandbox.js"))
+        for rel, data in TABLES.files().items():
+            self.write(rel, data)
         self.write(".nojekyll", "")
         langs = [self.lang(lc) for lc in self.config["languages"]]
         for card in self.cards:

@@ -1,0 +1,176 @@
+/* Tavoli interattivi e sandbox di Prova un Turno (RNP-SITE, Tavoli interattivi): regole tutte dentro .rnp-table.
+   I colori della pagina vengono dalla palette del sito; qui solo carte, dadi e misure. */
+.rnp-table{--shade:rgba(27,31,39,.30);
+  --auspicious:#c8341f;--auspicious-2:#e0592c;--auspicious-ink:#fff6ec;
+  --ominous:#4f5d6c;--ominous-2:#3a4552;--ominous-ink:#dfe5ea;
+  --cream:#f8f3ea;--cream-ink:#2a2522;--ok:#2f6b3f;
+  --cw:min(170px,21vw);--ch:calc(var(--cw) * 1.4)}
+:root[data-theme="dark"] .rnp-table{--shade:rgba(0,0,0,.65);--ok:#7cc08f}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .rnp-table{--shade:rgba(0,0,0,.65);--ok:#7cc08f}}
+.rnp-table button{font:inherit;font-size:.9rem;padding:6px 11px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.rnp-table button:hover:not(:disabled){border-color:var(--accent)}
+.rnp-table button:disabled{opacity:.45;cursor:default}
+.rnp-table button.main{border-color:var(--accent);font-weight:700}
+.rnp-table .bar{position:sticky;top:var(--bar-top,52px);z-index:5;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;
+  margin:12px -8px 0;padding:8px;background:var(--paper);border-bottom:1px solid var(--line)}
+.rnp-table .bar .phases{margin:0}
+.rnp-table .bar-btns{display:flex;align-items:center;gap:8px}
+.rnp-table .bonfire{font-size:.8rem;padding:6px 12px;background:transparent;color:var(--ink-soft)}
+.rnp-table .phase-btn{font-size:1rem;font-weight:700;padding:9px 22px;border-radius:99px;background:var(--accent);border-color:var(--accent);color:var(--paper);
+  box-shadow:0 2px 6px rgba(0,0,0,.18);min-width:190px}
+.rnp-table .phase-btn:hover:not(:disabled){filter:brightness(1.1)}
+.rnp-table .phase-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.rnp-table .phase-btn .ico{width:1.05em;height:1.05em;flex:none}
+.rnp-table .phase-btn:disabled{background:transparent;color:var(--ink-soft);border-color:var(--line);box-shadow:none;opacity:.7}
+
+.rnp-table .phases{display:flex;gap:6px;margin:0 0 8px;flex-wrap:wrap}
+.rnp-table .phase{font-size:.78rem;letter-spacing:.05em;text-transform:uppercase;padding:3px 10px;border-radius:99px;border:1px solid var(--line);color:var(--ink-soft)}
+.rnp-table .phase.on{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+.rnp-table .phase.done{opacity:.55}
+.rnp-table .hint{min-height:calc(3 * 1.45em);line-height:1.45;font-size:.92rem;color:var(--ink-soft);margin:10px 0 12px}
+.rnp-table .hint.warn{color:var(--accent)}
+.rnp-table .board{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 14px 22px;display:flex;align-items:center;justify-content:center;gap:28px;flex-wrap:wrap}
+.rnp-table .hero{width:150px;height:210px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;border-radius:12px;background:var(--cream);color:var(--cream-ink);box-shadow:0 2px 3px rgba(0,0,0,.18),0 8px 18px rgba(0,0,0,.12);
+  padding:10px 10px 12px;text-align:center;position:relative}
+.rnp-table .hero::before{content:"";position:absolute;inset:4px;border:1.5px solid #6b1d27;border-radius:9px;pointer-events:none;opacity:.7}
+/* la carta Eroe è chiara anche nel tema scuro: colori suoi, non della pagina */
+.rnp-table .hero-name{color:#6b1d27 !important;font-family:"Cormorant Garamond",Georgia,serif;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);font-size:1rem}
+.rnp-table .hero-sub{font-size:.72rem;color:#5d554d}
+.rnp-table .hero .die{margin:10px auto 14px}
+.rnp-table .hero>div:nth-child(3){flex:1;display:flex;align-items:center}
+.rnp-table .hero-help{font-size:.68rem;line-height:1.3;color:#5d554d}
+.rnp-table .roll{display:flex;flex-direction:column;align-items:center;padding-top:34px;width:330px}
+/* larghezza fissa: quando il testo del risultato cambia, dadi e carte non si spostano */
+.rnp-table .row{display:flex;justify-content:center;gap:18px}
+.rnp-table .result{text-align:center;margin-top:30px;height:34px;line-height:34px;white-space:nowrap;color:var(--ink-soft)}
+.rnp-table .result b{color:var(--accent);font-size:1.25em;line-height:1}
+.rnp-table .die{--s:64px;width:var(--s);height:var(--s);position:relative;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;outline:none}
+.rnp-table .die:focus-visible .body{outline:2px solid var(--accent);outline-offset:4px;border-radius:12px}
+.rnp-table .die .shadow{position:absolute;left:8%;right:8%;bottom:-10px;height:16px;border-radius:50%;
+  background:radial-gradient(ellipse at center,var(--shade),transparent 70%);transform-origin:center}
+.rnp-table .die .body{position:absolute;inset:0;transform-origin:50% 60%}
+.rnp-table .die svg.face{position:absolute;inset:0;width:100%;height:100%}
+.rnp-table .row .die::after{content:"";position:absolute;left:22%;right:22%;bottom:-20px;height:4px;border-radius:2px;
+  background:var(--accent);opacity:0;transform:scaleX(.3);transition:opacity .25s,transform .25s}
+.rnp-table .row .die.mid::after{opacity:1;transform:scaleX(1)}
+/* ciò che si può toccare: un alone verde che sfuma, senza filtri sul dado,
+   perché accendere e spegnere un filtro sposta il disegno di un soffio e i dadi sembrano tremare */
+.rnp-table .die::before{content:"";position:absolute;inset:-10px;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .25s;
+  background:radial-gradient(circle,color-mix(in srgb,var(--ok) 42%,transparent) 0,color-mix(in srgb,var(--ok) 18%,transparent) 50%,transparent 70%)}
+.rnp-table .die.can::before{opacity:1}
+.rnp-table .tarot.can .flip{box-shadow:0 0 0 3px var(--ok);border-radius:calc(var(--cw) * .07)}
+.rnp-table .tarot.dim{opacity:.55}
+.rnp-table .nope{animation:nope .35s}
+@keyframes nope{20%{translate:-5px 0}40%{translate:5px 0}60%{translate:-3px 0}80%{translate:3px 0}}
+.rnp-table .grid{display:grid;grid-template-columns:repeat(3,auto);gap:18px 10px;justify-content:center;margin-top:20px}
+.rnp-table .slot{width:var(--ch);height:var(--ch);display:flex;align-items:center;justify-content:center}
+.rnp-table .log{margin-top:16px;font-size:.85rem;color:var(--ink-soft);border-top:1px solid var(--line);padding-top:8px}
+.rnp-table .log ol{margin:0;padding-left:1.4em}
+.rnp-table .log li{margin:2px 0}
+.rnp-table .tarot{width:var(--cw);height:var(--ch);perspective:900px;transition:transform .45s cubic-bezier(.3,.7,.3,1);
+  cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;outline:none}
+.rnp-table .tarot:focus-visible .flip{outline:2px solid var(--accent);outline-offset:4px;border-radius:calc(var(--cw) * .07)}
+.rnp-table .tarot.h{transform:rotate(90deg)}
+.rnp-table .flip{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.4,.1,.2,1)}
+.rnp-table .tarot.back .flip{transform:rotateY(180deg)}
+.rnp-table .side{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:calc(var(--cw) * .07);
+  box-shadow:0 2px 3px rgba(0,0,0,.18),0 8px 18px rgba(0,0,0,.14);overflow:hidden}
+.rnp-table .side.b{transform:rotateY(180deg)}
+.rnp-table .side{--hex-ink:var(--cream)}
+.rnp-table .s-full .side{--hex-ink:var(--c)}
+.rnp-table .side.auspicious{--c:var(--auspicious)}
+.rnp-table .side.ominous{--c:var(--ominous)}
+.rnp-table .art{position:absolute;inset:0;width:100%;height:100%;display:none}
+/* illustrazione da file: riempie la carta, 5:7 come la carta */
+.rnp-table img.art{object-fit:cover}
+.rnp-table .content{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;text-align:center;
+  padding:calc(var(--cw) * .1) calc(var(--cw) * .11) calc(var(--cw) * .11)}
+.rnp-table .frame{position:absolute;inset:calc(var(--cw) * .035);border-radius:calc(var(--cw) * .05);pointer-events:none}
+.rnp-table .name{font-family:"Cormorant Garamond",Georgia,serif;font-size:calc(var(--cw) * .118);letter-spacing:.05em;text-transform:uppercase;
+  white-space:nowrap;line-height:1.1;margin-top:calc(var(--cw) * .02)}
+.rnp-table .name.long{font-size:calc(var(--cw) * .104);letter-spacing:.03em}
+.rnp-table .traits{font-size:calc(var(--cw) * .066);letter-spacing:.02em;white-space:nowrap;margin-top:calc(var(--cw) * .03);opacity:.9}
+.rnp-table .center{flex:1;width:100%;display:flex;align-items:center;justify-content:center}
+.rnp-table .sigil{font-size:calc(var(--cw) * .34);line-height:1;opacity:.55}
+.rnp-table .omen{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:calc(var(--cw) * .078);line-height:1.25;margin-bottom:calc(var(--cw) * .04)}
+.rnp-table .omen::before{content:"«"}
+.rnp-table .omen::after{content:"»"}
+:root[lang="en"] .rnp-table .omen::before{content:"\201C"}
+:root[lang="en"] .rnp-table .omen::after{content:"\201D"}
+.rnp-table .foot{width:100%;display:flex;justify-content:space-between;align-items:flex-end}
+.rnp-table .foot svg{display:block}
+.rnp-table .hexes,.rnp-table .effect{width:calc(var(--cw) * .1);height:calc(var(--cw) * .26)}
+.rnp-table .s-full .side.auspicious{background:radial-gradient(ellipse at 50% 30%,var(--auspicious-2),var(--auspicious) 62%);color:var(--auspicious-ink)}
+.rnp-table .s-full .side.ominous{background:radial-gradient(ellipse at 50% 30%,var(--ominous),var(--ominous-2) 70%);color:var(--ominous-ink)}
+.rnp-table .s-full .frame{border:1px solid currentColor;opacity:.45}
+.rnp-table .s-frame .side{background:var(--cream);color:var(--cream-ink)}
+.rnp-table .s-frame .frame{border:calc(var(--cw) * .022) solid var(--c)}
+.rnp-table .s-frame .name,.rnp-table .s-frame .sigil,.rnp-table .s-frame .foot{color:var(--c)}
+.rnp-table .s-graphic .side{background:var(--cream);color:var(--cream-ink)}
+.rnp-table .s-graphic .art{display:block}
+.rnp-table .s-graphic .sigil{display:none}
+.rnp-table .s-graphic .frame{border:1px solid var(--c);opacity:.6}
+.rnp-table .s-graphic .name,.rnp-table .s-graphic .foot{color:var(--c)}
+.rnp-table .s-graphic .plate{background:var(--cream);border-radius:calc(var(--cw) * .04);padding:calc(var(--cw) * .02) calc(var(--cw) * .045) calc(var(--cw) * .025);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 35%,transparent)}
+.rnp-table .s-graphic .foot .plate{padding:calc(var(--cw) * .018);box-shadow:none}
+.rnp-table .s-graphic .omen{background:var(--cream);border-radius:calc(var(--cw) * .04);padding:calc(var(--cw) * .02) calc(var(--cw) * .05)}
+.rnp-table .grid{--x:0}
+@media (max-width:620px){
+.rnp-table{--cw:26vw}
+/* da telefono la carta in orizzontale si riduce solo quanto serve a stare nella colonna */
+.rnp-table .slot{width:calc(var(--cw) * 1.2);height:var(--ch)}
+.rnp-table .grid{gap:12px 6px}
+.rnp-table .tarot.h{transform:rotate(90deg) scale(.857)}
+.rnp-table .bar{margin:12px -4px 0;padding:6px 4px}
+.rnp-table .bar-btns{width:100%}
+.rnp-table .phase-btn{flex:1;min-width:0}
+.rnp-table .phase{font-size:.7rem;padding:3px 8px}
+.rnp-table .hint{min-height:calc(4 * 1.45em)}
+.rnp-table .board{gap:16px}
+.rnp-table .die{--s:52px}
+.rnp-table .row{gap:12px}
+.rnp-table .roll{width:auto;flex:1;min-width:0}
+.rnp-table .result{font-size:.92rem}
+.rnp-table .hero{width:130px;height:182px;padding:8px 8px 10px}
+.rnp-table .hero .die{margin:6px auto 10px}
+.rnp-table .hero-help{font-size:.64rem}
+}
+.rnp-table .note{color:var(--ink-soft);font-size:.95rem}
+.rnp-table p{margin:0}
+/* schede: Un Turno, Una Prova */
+.rnp-table .tabs{display:flex;gap:4px;margin:0 0 14px;border-bottom:1px solid var(--line)}
+.rnp-table .tabs .tab{border:1px solid transparent;border-bottom:none;border-radius:8px 8px 0 0;background:transparent;color:var(--ink-soft);
+  font-size:.95rem;padding:7px 16px;margin-bottom:-1px}
+.rnp-table .tabs .tab.on{border-color:var(--line);background:var(--card);color:var(--ink);font-weight:700;border-bottom:1px solid var(--card)}
+/* carta Prova: come la carta Eroe, con la cornice blu */
+.rnp-table .trial-card::before{border-color:#4f5d6c}
+.rnp-table .trial-card .hero-name{color:#3a4552 !important}
+.rnp-table .die.fixed{cursor:default}
+/* Narratore, sotto il tavolo, a tutta larghezza */
+.rnp-table .trial-track{flex-basis:100%;max-width:620px;margin:6px auto 0}
+.rnp-table .trial-track[hidden],.rnp-table .trial-card[hidden]{display:none}
+.rnp-table .narrator{margin:12px 0 0;padding:10px 14px;border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 6%,transparent);border-radius:0 8px 8px 0}
+.rnp-table .narrator .who{display:block;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:2px}
+.rnp-table .narrator .line{font-family:"Cormorant Garamond",Georgia,serif;font-size:1.15rem;line-height:1.35}
+.rnp-table .narrator .evt{font-style:italic;margin-top:4px}
+.rnp-table .narrator .evt:empty,.rnp-table .narrator .evt-note:empty{display:none}
+.rnp-table .narrator .evt-note{font-size:.78rem;color:var(--ink-soft);margin-top:3px}
+/* a ogni tiro nuovo la frase sfuma e l'Eventualità si richiude piano: il riquadro resta, vuoto, in attesa dell'esito */
+.rnp-table .narrator .line{transition:opacity .5s;min-height:calc(2 * 1.35em)}
+.rnp-table .narrator.faded .line{opacity:0}
+.rnp-table .narrator.faded.thinking .line{opacity:.6;animation:think 1.4s ease-in-out infinite}
+@keyframes think{50%{opacity:.2}}
+.rnp-table .narrator .evt-wrap{display:grid;grid-template-rows:1fr;transition:grid-template-rows .5s ease-in-out,opacity .4s}
+.rnp-table .narrator .evt-wrap>div{overflow:hidden;min-height:0}
+.rnp-table .narrator.faded .evt-wrap{grid-template-rows:0fr;opacity:0}
+.rnp-table .narrator.pop{animation:narpop .4s ease-out}
+@keyframes narpop{from{opacity:.2;transform:translateY(4px)}}
+@media (max-width:620px){
+/* nella Prova le due carte stanno affiancate, i dadi del tiro sotto */
+.rnp-table .board.with-trial .roll{order:3;flex-basis:100%;padding-top:6px}
+.rnp-table .board.with-trial .trial-track{order:4}
+.rnp-table .trial-card .hero-name{font-size:.88rem;letter-spacing:.03em}
+
+.rnp-table .board.with-trial{align-items:flex-start}
+}

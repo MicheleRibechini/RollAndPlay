@@ -13,6 +13,12 @@ python build/build-site.py --vault "C:\Users\miche\Documents\RedEnso\Roll&Play"
 - `--bump`: alza di 1 la seconda cifra del numero di versione in `site.json` (0.10, 0.11...). Si usa solo per la build da pubblicare; il footer mostra "Versione X.Y" e il momento della build, `YYMMDD-HHMMSS` (RNP-PROTOCOL, Versioning).
 - `--manual SETTING=FILE`: usa `FILE` al posto del MANUAL di quel setting. Serve per il materiale di prova, e la pagina lo dichiara con un avviso.
 
+Dopo ogni modifica a `table/`, `tables/` o alle regole, Claude lancia anche la verifica dei tavoli (vedi Tavoli interattivi):
+
+```
+python build/tests/check_tables.py
+```
+
 Lo script scrive `docs/index.html`, `docs/<setting>/index.html` e `docs/assets/`, immagini dei setting comprese, ma solo i file il cui contenuto cambia: gli altri li segnala come `invariato`. Le pagine HTML cambiano sempre, perché portano il momento della build. Non cancella niente: un setting tolto dal vault va eliminato a mano da `docs/`. I link a CSS e JavaScript portano `?v=` con il momento della build, così il browser non tiene la versione vecchia di un file cambiato.
 
 ## Cosa legge
@@ -22,6 +28,7 @@ Lo script scrive `docs/index.html`, `docs/<setting>/index.html` e `docs/assets/`
 - **Marcatori** (RNP-SITE, Formato dei MANUAL):
   - `> [!lead]` come primo blocco di una sottosezione `###` ne diventa il sottotitolo. Altrove resta una riga d'invito nel testo.
   - `%%rnp: compendio%%` sotto un titolo `###` dà alla sottosezione la resa a colonne del gioco in una pagina: `####` per le pagine, `#####` per i riquadri. Non vale nelle sezioni di creazione. Le direttive note stanno in `DIRECTIVES`, nello script; una sconosciuta dà un avviso.
+  - `> [!table] <id>` diventa il tavolo interattivo `<id>`. Se `build/tables/<id>.json` non esiste, la build si ferma con un errore. Il testo sotto il richiamo non si usa.
 - **Wikilink:** `[[MANUAL#Titolo|testo]]` diventa un link alla pagina e all'ancora del titolo (`##`, `###` o `####`); `[[#Titolo]]` resta nella pagina; con più titoli (`[[F#A#B]]`) conta l'ultimo. Senza alias il testo è il titolo, o il nome della pagina. Un link a un documento che non è un MANUAL resta testo, un titolo non trovato porta alla pagina: in entrambi i casi la build avvisa. Gli embed `![[...]]` si tolgono. In una tabella la barra dell'alias si scrive `\|`.
 - `settings/<nome>/<NOME>-MANUAL.md`: ogni cartella con un MANUAL è un setting e ha una pagina in `docs/<nome>/`.
 - `system/RNP-THEME.md` e i THEME dei setting: solo le tabelle di palette, sotto i titoli `### Tema chiaro` e `### Tema scuro`. Le variabili finiscono in testa a `docs/assets/site.css`.
@@ -31,8 +38,12 @@ Lo script scrive `docs/index.html`, `docs/<setting>/index.html` e `docs/assets/`
 - `build-site.py`: lo script.
 - `site.json`: solo dati che non dipendono dalla lingua. Lingue attive, contatti della home (con un'etichetta di stato facoltativa, `status`), codici delle opzioni non selezionabili in creazione, elenco dei setting (`settings`, vedi sotto).
 - `assets/img/`: i file delle immagini dei setting.
-- `sandbox/`: la pagina Prova un Turno (RNP-SITE, Prova un Turno), con le schede Un Turno e Una Prova. `sandbox.html` è il frammento che va nel corpo della pagina, `sandbox.css` il suo CSS, tutto dentro `.sandbox` e inserito nella pagina, `sandbox.js` il codice, copiato in `docs/assets/sandbox.js`. I testi stanno nel file di lingua, chiave `sandbox`, e arrivano al codice in `window.RNP.sandbox`. Le frasi del Narratore della Prova stanno nella chiave `sandbox.prova`. Le regole del Turno e della Prova sono scritte nel codice: quando cambiano in RNP-DESIGN, va cambiato anche `sandbox.js`.
-- `i18n/<lingua>.json`: tutti i testi dell'interfaccia, i testi segnaposto, i testi delle schede dei setting (`settings`, vedi sotto), le frasi che lo script riconosce nei MANUAL e la tabella che dà a ogni termine un codice indipendente dalla lingua.
+- `tables.py`: la parte della build che riguarda i tavoli interattivi (vedi Tavoli interattivi).
+- `table/`: il motore dei tavoli, a moduli, e il suo CSS `table.css`.
+- `tables/`: una configurazione per tavolo, `<id>.json`, e lo schema in `tables/README.md`. `sandbox.json` è la pagina Prova un Turno.
+- `tests/`: la verifica dei tavoli, `check_tables.py`, e i tavoli che servono solo a lei, in `tests/tables/`.
+- `assets/tarot/`: le illustrazioni dei Tarocchi, quando ci sono (vedi Tavoli interattivi).
+- `i18n/<lingua>/`: i testi di una lingua, divisi per area. `site.json`: l'interfaccia del sito, i testi segnaposto, i testi delle schede dei setting (`settings`, vedi sotto), le frasi che lo script riconosce nei MANUAL e la tabella che dà a ogni termine un codice indipendente dalla lingua. `table.json`: i testi del motore dei tavoli, comuni a tutti. `tables.json`: i testi dei singoli tavoli, sotto il loro id; per la sandbox anche la situazione della Prova (il barcaiolo) e le frasi del Narratore.
 
 ## Convenzioni dei nomi
 
@@ -41,18 +52,18 @@ Decise da Michele il 2 dicembre 2026 (RNP-SITE, Indirizzi).
 - **In inglese** tutto ciò che è codice: file, cartelle, identificatori, chiavi dei file di configurazione e di lingua, classi CSS, nomi dei tavoli, il richiamo nel MANUAL (`> [!table]`).
 - **Termini di gioco:** si usa la colonna Inglese del glossario di RNP-DESIGN (Fate, Trial, Swap, Unleash, Auspicious, Ominous...), così la fonte resta una. Se il glossario non ha ancora il termine, il codice usa un nome provvisorio e la mancanza va nel TODO.
 - **In italiano** restano i testi, che stanno nei file di lingua, e gli indirizzi pubblici (`prova/`).
-- Quello che oggi è in italiano si rinomina nella fase 1 dei tavoli interattivi, che tocca comunque gli stessi file: `sandbox/` diventa `table/`, le chiavi `prova`, `say`, `evt` diventano `trial`, `lines`, `events`, `.prova-card` diventa `.trial-card`, e così via.
+- Rinomina fatta con la fase 1 dei tavoli interattivi: `sandbox/` è diventata `table/`, le chiavi `prova`, `say`, `evt` sono diventate `trial`, `lines`, `events`, `.sandbox` è `.rnp-table`, `.prova-card` è `.trial-card`, fausta e infausta sono `auspicious` e `ominous`, le fasi sono `roll`, `fate`, `kharma`, `outcome`. Nome provvisorio, perché il glossario non ha ancora l'inglese: `tie` per i dadi uguali.
 
-## Tavoli interattivi (piano)
+## Tavoli interattivi
 
-Piano approvato da Michele il 2 dicembre 2026 (RNP-SITE, Tavoli interattivi), da costruire a fasi. Lo scopo dell'architettura: ogni cambio tocca pochi file piccoli, così costa poco a Michele e a Claude.
+Piano approvato da Michele il 2 dicembre 2026 (RNP-SITE, Tavoli interattivi), da costruire a fasi; la fase 1, le fondamenta, è fatta. Lo scopo dell'architettura: ogni cambio tocca pochi file piccoli, così costa poco a Michele e a Claude.
 
-- **Motore a moduli piccoli** in `build/table/`, ognuno sotto le 300 righe (ipotesi): `dice.js` (disegno e animazioni dei dadi), `tarot.js` (carte e caricamento delle illustrazioni), `rules.js` (le regole come dati: quale dado ritira ogni Tarocco, innesco, effetto, gesti del Kharma e loro limiti), `engine.js` (stato e azioni), `narrator.js` (frasi del Narratore), `ui.js` (barra delle fasi, spiegazioni, schede). La build li unisce in un file solo, `docs/assets/table.js`: niente strumenti in più, e la pagina funziona anche aperta dal disco. Una regola che cambia tocca solo `rules.js`. La sandbox di Prova un Turno diventa una configurazione del motore.
-- **Tavoli come configurazioni:** `build/tables/<id>.json`, 10-30 righe: stato di partenza, gesti permessi, passi da rigiocare, obiettivo di Prova tu, stato finale atteso. Lo schema sta in `build/tables/README.md`, una pagina: per fare un tavolo nuovo si leggono lo schema e un esempio, non il motore.
-- **Testi divisi per area:** `i18n/<lingua>/site.json` (il sito), `i18n/<lingua>/table.json` (il motore), `i18n/<lingua>/tables.json` (i singoli tavoli). Prende il posto di `i18n/<lingua>.json`.
-- **Build:** la gestione dei tavoli sta in un modulo a parte, `build/tables.py`, non in `build-site.py`. Un richiamo `> [!table] <id>` senza configurazione ferma la build con un errore chiaro.
-- **Verifica automatica:** `build/tests/check_tables.py`, che usa solo Claude, in un browser senza finestra: per ogni tavolo rigioca i passi e controlla di arrivare allo stato atteso, poi fa una prova veloce della sandbox. Se una regola cambiata rompe un esempio del manuale, si vede subito. Michele non deve installare niente.
-- **Illustrazioni dei Tarocchi:** `assets/tarot/<face>.webp`, una per faccia, con il nome inglese della faccia: `talent`, `impetus`, `passion`, `nightmare`, `ambition`, `aberration`, `skill`, `pride`, `duty`, `obsession`, `redemption`, `trauma`. Solo l'illustrazione, in formato 5:7 (ipotesi: 1000x1400 px); nome, Tratti, presagio e icone li disegna il codice sopra, quindi l'area utile è quella centrale, misura esatta da fissare nella fase 1. Se un file manca, la carta usa l'illustrazione generata. Il prototipo dei Tarocchi carica le stesse immagini con un percorso relativo.
+- **Motore a moduli** in `table/`, ognuno sotto le 300 righe: `dice.js` (disegno e animazioni dei dadi), `rules.js` (le regole come dati: quale dado ritira ogni Tarocco, innesco, effetto, gesti del Kharma e loro limiti, la Prova), `tarot.js` (le carte e le illustrazioni), `engine.js` (stato e azioni, senza disegno e senza testi), `narrator.js` (frasi del Narratore della Prova), `ui.js` (schede, barra delle fasi, spiegazioni, registro), `mount.js` (monta i tavoli della pagina: ordine delle azioni e tempi delle animazioni). `tables.py` li unisce in questo ordine in `docs/assets/table.js`: niente strumenti in più, e la pagina funziona anche aperta dal disco. Una regola che cambia tocca solo `rules.js`.
+- **Il motore non conosce i testi.** Ogni azione restituisce lo stato nuovo e i messaggi come chiavi di `table.json` con le loro variabili in codici (facce, esiti); `ui.js` li traduce. Per questo la stessa azione vale in ogni lingua e si verifica senza guardare lo schermo.
+- **Tavoli come configurazioni:** `tables/<id>.json`, schema in `tables/README.md`. La sandbox di Prova un Turno è il tavolo `sandbox`. Nel MANUAL un tavolo si richiama con `> [!table] <id>`; la pagina che ne ha almeno uno riceve CSS, dati (`window.RNP.table`) e motore. I tavoli degli esempi, con il loro rigioco e Prova tu, arrivano dalla fase 2.
+- **Verifica automatica:** `tests/check_tables.py`, che usa solo Claude, in un browser senza finestra: rigioca i passi di ogni tavolo e controlla di arrivare allo stato atteso, controlla a mano alcune regole ai bordi, controlla che ogni messaggio del motore abbia il suo testo in ogni lingua, e fa una prova veloce della sandbox. Se una regola cambiata rompe un esempio del manuale, si vede subito. Michele non deve installare niente.
+- **Illustrazioni dei Tarocchi:** `assets/tarot/<face>.webp`, una per faccia, con il nome inglese della faccia: `talent`, `impetus`, `passion`, `nightmare`, `ambition`, `aberration`, `skill`, `pride`, `duty`, `obsession`, `redemption`, `trauma`. Un file con un altro nome dà un avviso. Solo l'illustrazione, in formato 5:7, 1000x1400 px (ipotesi); nome, Tratti, presagio e icone li disegna il codice sopra. La build copia i file in `docs/assets/tarot/` e li passa al motore; se un file manca, la carta usa l'illustrazione generata, senza errori. Il prototipo dei Tarocchi carica le stesse immagini con un percorso relativo.
+  - **Area utile**, misurata il 2 dicembre 2026 su 1000x1400: in alto la targhetta con nome e Tratti copre fino a circa 430 px; il presagio comincia da circa 720 px, il piede con le icone da circa 990 px. Il soggetto va quindi nella fascia libera tra 430 e 720 px, centrato in orizzontale; il sole e la luna generati stanno a 580 px. Il resto dell'immagine si vede attorno a targhetta, presagio e piede: può portare sfondo e atmosfera, non dettagli importanti. Misura presa con il font di riserva, che va a capo più spesso: con Cormorant Garamond la fascia può solo allargarsi.
 
 ## Schede dei setting
 
@@ -63,7 +74,7 @@ Un setting si gestisce in tre punti, sempre con lo stesso codice (il nome della 
    - `position`: facoltativo, il punto da tenere nel ritaglio 16:7 (`object-position` CSS, per esempio `center 30%`);
    - `ai: true` per un'immagine generata con AI, ammessa solo come segnaposto: didascalia e crediti li scrive la build;
    - `source`: per un'immagine non AI, il link alla fonte.
-2. **`i18n/<lingua>.json` → `settings`:** i testi di ogni setting. `image_alt` (testo alternativo) per tutti; `name` e `description` solo per un setting in arrivo, perché un setting pubblicato li prende dal suo MANUAL; per un'immagine non AI, `image_credit` (autore, titolo, anno), `image_license` ed eventualmente `image_caption`, la didascalia breve sull'immagine.
+2. **`i18n/<lingua>/site.json` → `settings`:** i testi di ogni setting. `image_alt` (testo alternativo) per tutti; `name` e `description` solo per un setting in arrivo, perché un setting pubblicato li prende dal suo MANUAL; per un'immagine non AI, `image_credit` (autore, titolo, anno), `image_license` ed eventualmente `image_caption`, la didascalia breve sull'immagine.
 3. **`assets/img/`:** il file. Formato consigliato: JPEG, qualità 80, 1920 px di larghezza per un setting pubblicato, perché fa da sfondo a tutta larghezza all'intestazione della sua pagina (oltre i 1920 px di finestra l'immagine sfuma ai lati) e 1000 px per uno in arrivo.
 
 Un setting del vault che manca in `settings` compare comunque, in fondo al carosello e senza immagine. Una voce che non ha un MANUAL nel vault e non è `upcoming` viene ignorata con un avviso.
@@ -73,7 +84,7 @@ Un'immagine senza file, o non AI e senza credito e licenza, non si pubblica: la 
 
 ## Lingue
 
-L'italiano va nella radice di `docs/`, ogni altra lingua in `docs/<lingua>/`. Per aggiungerne una servono il suo `i18n/<lingua>.json`, la voce in `site.json` e i MANUAL tradotti (formato dei nomi ancora da decidere).
+L'italiano va nella radice di `docs/`, ogni altra lingua in `docs/<lingua>/`. Per aggiungerne una servono la sua cartella `i18n/<lingua>/` con i tre file, la voce in `site.json` e i MANUAL tradotti (formato dei nomi ancora da decidere).
 
 ## Scheda salvata
 

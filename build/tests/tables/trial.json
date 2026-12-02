@@ -1,0 +1,12 @@
+{
+  "about": "Verifica: nella Prova un Negativo la fa scendere di 1; un Tarocco verticale si sprigiona e si gira.",
+  "modes": ["trial"],
+  "start": {"dice": [2, 4, 6], "trial": 3},
+  "steps": [
+    {"do": "reroll", "tarot": "passion", "to": 1},
+    {"do": "kharma"},
+    {"do": "unleash", "tarot": "duty"},
+    {"do": "outcome"}
+  ],
+  "expect": {"phase": "outcome", "dice": [1, 3, 6], "trial": 2, "tarots": {"passion": "passion h", "duty": "obsession"}}
+}

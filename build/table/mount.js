@@ -1,0 +1,192 @@
+/* Monta i tavoli della pagina: ogni elemento .rnp-table con data-table="<id>" riceve la sua configurazione
+   (build/tables/<id>.json) e i suoi testi da window.RNP.table. Qui stanno l'ordine delle azioni e i tempi
+   delle animazioni; le regole sono nel motore, il disegno nell'interfaccia. */
+(() => {
+const D = (window.RNP || {}).table;
+if (!D) return;
+const wait = ms => new Promise(r => setTimeout(r, Dice.reduce() ? 0 : ms));
+const pause = ms => new Promise(r => setTimeout(r, ms));
+
+function mount(root){
+  const id = root.dataset.table, cfg = D.tables[id];
+  if (!cfg) return;
+  const T = D.texts, S = cfg.texts || {}, modes = cfg.modes || ["turn"];
+  const e = Engine.create(cfg), st = e.state;
+  // la scheda iniziale può venire dall'indirizzo (prova/#prova apre la Prova)
+  const hashes = cfg.hash || {};
+  const fromHash = Object.keys(hashes).find(m => location.hash === `#${hashes[m]}`);
+  if (fromHash && fromHash !== st.mode) st.mode = fromHash;
+  const ui = UI.create(root, T, S, e, D.art, modes), el = ui.el;
+  let busy = false, heroDie = null, trialDie = null;
+  const byId = new Map();                         // id del motore -> dado nel DOM
+  const update = () => ui.update(busy);
+  async function lock(fn){ if (busy) return; busy = true; update(); try { await fn(); } finally { busy = false; update(); } }
+  const sorted = changed => Dice.sort(el.row, changed && changed.map(i => byId.get(i)));
+
+  function ensureDice(){
+    if (!heroDie) { heroDie = Dice.make(st.hero, "R", T.hero_aria); el.heroSlot.append(heroDie); }
+    if (!el.row.children.length) for (const d of st.dice) {
+      const x = Dice.make(d.v, "", T.die_aria); x.dataset.id = d.id; byId.set(d.id, x); el.row.append(x);
+    }
+  }
+  function ensureTrialDie(){
+    if (trialDie) return;
+    trialDie = Dice.make(st.trial.g, "B");
+    trialDie.classList.add("fixed");
+    trialDie.removeAttribute("tabindex"); trialDie.setAttribute("role", "img");
+    el.trialSlot.append(trialDie);
+  }
+
+  // ---------- turni
+  async function newTurn(bonfire, keepNarrator){
+    if (busy) return;
+    busy = true;
+    if (e.isTrial() && !keepNarrator) ui.fadeNarrator();
+    const r = e.newTurn(bonfire);
+    if (bonfire) ui.renderCards();
+    ui.show(r.msgs);
+    ensureDice();
+    if (bonfire) await Dice.set(heroDie, st.hero);
+    update(); ui.hint();
+    const rolled = e.roll(cfg.start && cfg.start.dice && st.rollNo === 0 ? cfg.start.dice : undefined);
+    await Promise.all(rolled.values.map((v, i) => Dice.roll(el.row.children[i], v, i * 90)));
+    await pause(160);
+    await sorted();
+    busy = false;
+    ui.show(rolled.msgs);
+    update(); ui.hint();
+  }
+  async function newTrial(){
+    const r = e.newTrial();
+    ensureTrialDie();
+    await Dice.set(trialDie, r.g);
+    ui.narrate(Narrator.opening(T, S.trial, r.g), "");
+    ui.show(r.msgs);
+  }
+  async function bonfire(){
+    if (busy) return;
+    const fresh = e.isTrial() && st.trial.ended;
+    if (fresh) { busy = true; update(); await newTrial(); busy = false; }
+    newTurn(true, fresh);
+  }
+  async function switchMode(m){
+    if (busy || m === st.mode) return;
+    busy = true;
+    e.switchMode(m);
+    const h = hashes[m];
+    history.replaceState(null, "", h ? `#${h}` : location.pathname + location.search);
+    el.log.replaceChildren();
+    ui.renderCards(); ui.renderText();
+    if (heroDie) await Dice.set(heroDie, st.hero);
+    if (e.isTrial()) await newTrial();
+    busy = false;
+    newTurn(true, true);
+  }
+
+  // ---------- gesti
+  async function tapCard(n){
+    if (busy) return;
+    const c = el.grid.querySelector(`.tarot[data-n="${n}"]`);
+    if (st.phase === "fate") {
+      const r = e.reroll(n);
+      if (!r.ok) { if (r.nope) ui.nope(c); ui.show(r.msgs); return; }
+      await lock(async () => {
+        c.classList.add("h");
+        const d = byId.get(r.id);
+        await wait(250);
+        await Dice.roll(d, r.to, 0);
+        await wait(140);
+        await sorted([r.id]);
+        ui.show(r.msgs);
+      });
+      return;
+    }
+    const r = e.unleash(n);
+    if (!r.ok) { if (r.nope) ui.nope(c); ui.show(r.msgs); return; }
+    await lock(async () => {
+      await Dice.set(byId.get(r.id), r.to);
+      await sorted([r.id]);
+      c.classList.remove("h");
+      await wait(r.wasH ? 380 : 0);
+      c.classList.toggle("back", st.tarots[n].back);
+      await wait(420);
+      ui.show(r.msgs);
+    });
+  }
+  async function heroAct(kind){
+    if (busy) return;
+    const r = e.hero(kind);
+    if (!r.ok) { if (r.nope) ui.nope(heroDie); ui.show(r.msgs); return; }
+    await lock(async () => {
+      await Promise.all([Dice.set(heroDie, r.hero), Dice.set(byId.get(r.id), r.mid)]);
+      await sorted([r.id]);
+      ui.show(r.msgs);
+    });
+  }
+  async function tapDie(d){
+    if (busy) return;
+    const r = e.tie(+d.dataset.id);
+    if (!r.ok) { if (r.nope) ui.nope(d); ui.show(r.msgs); return; }
+    await lock(async () => {
+      const [a, b] = r.ids.map(i => byId.get(i));
+      await Promise.all([Dice.set(a, r.up), Dice.set(b, r.down)]);
+      await sorted(r.ids);
+      ui.show(r.msgs);
+    });
+  }
+  async function trialStep(){
+    const step = e.advanceTrial();
+    await Dice.set(trialDie, step.to);
+    const evt = e.event(step.v, Narrator.eventCount(S.trial, step.v));
+    const a = Narrator.afterStep(T, S.trial, step.v, step, evt);
+    ui.narrate(a.text, a.event);
+    ui.show(a.msgs);
+  }
+  async function next(){
+    if (busy) return;
+    if (st.phase === "fate") { ui.show(e.toKharma().msgs); update(); ui.hint(); return; }
+    if (st.phase === "kharma") {
+      const r = e.conclude();
+      ui.show(r.msgs);
+      if (r.trial) await lock(trialStep);
+      update(); ui.hint();
+      return;
+    }
+    if (st.phase === "outcome") {
+      const fresh = e.isTrial() && st.trial.ended;
+      if (fresh) { busy = true; update(); await newTrial(); busy = false; }
+      newTurn(false, fresh);
+    }
+  }
+
+  // ---------- eventi: un tocco, e sul dado dell'Eroe due tocchi veloci per lo scambio
+  const DOUBLE = 280; let heroPending = null;
+  const key = (ev, fn) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fn(); } };
+  el.grid.addEventListener("click", ev => { const c = ev.target.closest(".tarot"); if (c) tapCard(+c.dataset.n); });
+  el.grid.addEventListener("keydown", ev => { const c = ev.target.closest(".tarot"); if (c) key(ev, () => tapCard(+c.dataset.n)); });
+  el.row.addEventListener("click", ev => { const d = ev.target.closest(".die"); if (d) tapDie(d); });
+  el.row.addEventListener("keydown", ev => { const d = ev.target.closest(".die"); if (d) key(ev, () => tapDie(d)); });
+  el.heroSlot.addEventListener("click", ev => {
+    if (!ev.target.closest(".die")) return;
+    if (heroPending) { clearTimeout(heroPending); heroPending = null; heroAct("swap"); return; }
+    heroPending = setTimeout(() => { heroPending = null; heroAct("shift"); }, DOUBLE);
+  });
+  el.heroSlot.addEventListener("keydown", ev => {
+    if (ev.target.closest(".die") && ev.key === "Enter") { ev.preventDefault(); heroAct(ev.shiftKey ? "swap" : "shift"); }
+  });
+  el.next.onclick = next;
+  el.bonfire.onclick = bonfire;
+  if (modes.length > 1) el.tabs.addEventListener("click", ev => { const b = ev.target.closest(".tab"); if (b) switchMode(b.dataset.mode); });
+
+  ui.renderCards(); ui.renderText();
+  (async () => { if (e.isTrial()) await newTrial(); newTurn(true, true); })();
+  root.rnp = {engine: e, ui};                   // per la verifica automatica
+}
+
+// la barra delle fasi si ferma sotto la barra del sito
+const tb = document.querySelector(".topbar");
+document.querySelectorAll(".rnp-table[data-table]").forEach(root => {
+  if (tb) root.style.setProperty("--bar-top", `${tb.offsetHeight}px`);
+  mount(root);
+});
+})();

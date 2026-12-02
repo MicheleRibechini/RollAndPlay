@@ -1,0 +1,154 @@
+"""Tavoli interattivi per la build del sito (RNP-SITE, Tavoli interattivi).
+
+Unisce i moduli di build/table/ in docs/assets/table.js, legge le configurazioni di build/tables/<id>.json,
+trasforma il richiamo > [!table] <id> di un MANUAL nel tavolo e prepara i dati della pagina.
+Schema delle configurazioni: build/tables/README.md.
+"""
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+# ordine di unione: ogni modulo usa solo quelli prima di lui
+MODULES = ["dice.js", "rules.js", "tarot.js", "engine.js", "narrator.js", "ui.js", "mount.js"]
+FACES = ["talent", "impetus", "passion", "nightmare", "ambition", "aberration",
+         "skill", "pride", "duty", "obsession", "redemption", "trauma"]
+TAROT_IDS = ["talent", "passion", "ambition", "skill", "duty", "redemption"]   # ogni Tarocco, con la faccia fausta
+MODES = ["turn", "trial"]
+GESTURES = ["reroll", "unleash", "swap", "shift", "tie"]
+STEPS = {"roll": ["dice"], "reroll": ["tarot", "to"], "kharma": [], "unleash": ["tarot"], "swap": [], "shift": [],
+         "tie": ["value"], "outcome": [], "bonfire": []}
+KEYS = {"about", "modes", "hash", "start", "gestures", "steps", "goal", "expect"}
+START_KEYS = {"dice", "hero", "trial", "tarots", "phase"}
+
+
+def fail(msg):
+    sys.exit(f"ERRORE tavoli: {msg}")
+
+
+def check_die(v, where):
+    if not isinstance(v, int) or not 1 <= v <= 6:
+        fail(f"{where}: {v!r} non è un dado da 1 a 6")
+
+
+def check_tarots(m, where):
+    for tid, how in (m or {}).items():
+        if tid not in TAROT_IDS:
+            fail(f"{where}: '{tid}' non è un Tarocco (si usa la faccia fausta: {', '.join(TAROT_IDS)})")
+        parts = how.split()
+        if not parts or parts[0] not in FACES or parts[1:] not in ([], ["h"]):
+            fail(f"{where}: '{how}' non è uno stato di Tarocco (faccia, più ' h' se in orizzontale)")
+
+
+def check(tid, cfg):
+    """Controlla una configurazione: chiavi note, nomi del glossario, dadi da 1 a 6."""
+    w = f"build/tables/{tid}.json"
+    for k in set(cfg) - KEYS:
+        fail(f"{w}: chiave sconosciuta '{k}'")
+    for m in cfg.get("modes", []):
+        if m not in MODES:
+            fail(f"{w}: modo '{m}' sconosciuto")
+    for g in cfg.get("gestures", []):
+        if g not in GESTURES:
+            fail(f"{w}: gesto '{g}' sconosciuto")
+    start = cfg.get("start", {})
+    for k in set(start) - START_KEYS:
+        fail(f"{w}: chiave sconosciuta in start, '{k}'")
+    for v in start.get("dice", []):
+        check_die(v, f"{w}, start.dice")
+    if "dice" in start and len(start["dice"]) != 3:
+        fail(f"{w}: start.dice vuole tre dadi")
+    for k in ("hero", "trial"):
+        if k in start:
+            check_die(start[k], f"{w}, start.{k}")
+    check_tarots(start.get("tarots"), f"{w}, start.tarots")
+    for i, step in enumerate(cfg.get("steps", []), 1):
+        do = step.get("do")
+        if do not in STEPS:
+            fail(f"{w}: passo {i}, '{do}' sconosciuto")
+        for k in set(step) - {"do", "say"} - set(STEPS[do]):
+            fail(f"{w}: passo {i}, chiave '{k}' fuori posto")
+        if "tarot" in step and step["tarot"] not in FACES:
+            fail(f"{w}: passo {i}, '{step['tarot']}' non è una faccia dei Tarocchi")
+        for k in ("to", "value"):
+            if k in step:
+                check_die(step[k], f"{w}, passo {i}")
+    exp = cfg.get("expect", {})
+    check_tarots(exp.get("tarots"), f"{w}, expect.tarots")
+    if cfg.get("steps") and not exp:
+        fail(f"{w}: ha dei passi ma non lo stato finale atteso (expect)")
+
+
+class Tables:
+    def __init__(self):
+        self.dir = HERE / "table"
+        self.configs = {}
+        for p in sorted((HERE / "tables").glob("*.json")):
+            cfg = json.loads(p.read_text(encoding="utf8"))
+            check(p.stem, cfg)
+            self.configs[p.stem] = cfg
+        art = HERE / "assets" / "tarot"
+        self.art = {}
+        for p in sorted(art.glob("*.webp")) if art.exists() else []:
+            if p.stem in FACES:
+                self.art[p.stem] = p
+            else:
+                print(f"ATTENZIONE: assets/tarot/{p.name} non ha il nome di una faccia dei Tarocchi, ignorato.",
+                      file=sys.stderr)
+        self.used = []
+
+    # ---------- per la pagina in costruzione
+    def reset(self):
+        self.used = []
+
+    def element(self, tid, noscript=""):
+        """Il segnaposto che mount.js trasforma nel tavolo."""
+        if tid not in self.configs:
+            fail(f"il richiamo > [!table] {tid} non ha una configurazione in build/tables/{tid}.json")
+        if tid not in self.used:
+            self.used.append(tid)
+        ns = f"<noscript><p>{noscript}</p></noscript>" if noscript else ""
+        return f"<div class='rnp-table' data-table='{tid}'>{ns}</div>"
+
+    def callout(self, title, rest):
+        """> [!table] <id>: il nome del tavolo e basta, lo stato sta nella configurazione."""
+        tid = title.strip()
+        if not re.fullmatch(r"[a-z0-9-]+", tid):
+            fail(f"> [!table] '{tid}': il nome del tavolo va in minuscolo, senza spazi")
+        if any(x.strip() for x in rest):
+            print(f"ATTENZIONE: > [!table] {tid}: il testo sotto il richiamo non si usa.", file=sys.stderr)
+        return self.element(tid)
+
+    def page_data(self, L, root):
+        """window.RNP.table: testi del motore, illustrazioni, configurazioni e testi dei tavoli della pagina."""
+        return {"texts": L["table"],
+                "art": {f: f"{root}assets/tarot/{f}.webp?v={self.digest(p)}" for f, p in self.art.items()},
+                "tables": {t: dict(self.configs[t], texts=L["tables"].get(t, {})) for t in self.used}}
+
+    # ---------- file comuni
+    @staticmethod
+    def digest(p):
+        return hashlib.sha1(Path(p).read_bytes()).hexdigest()[:8]
+
+    def css(self):
+        return (self.dir / "table.css").read_text(encoding="utf8").replace("\r\n", "\n")
+
+    def js(self, expose=False):
+        """Il motore in un file solo. expose: per la verifica, rende visibili regole e motore (window.__rnp)."""
+        parts = ["/* Tavoli interattivi di Roll&Play: file generato dalla build unendo build/table/, non si modifica qui. */",
+                 "(() => {", '"use strict";']
+        for m in MODULES:
+            parts += [f"// ===== {m}", (self.dir / m).read_text(encoding="utf8").replace("\r\n", "\n").rstrip()]
+        if expose:
+            parts.append("window.__rnp = {Rules, Engine, Narrator};")
+        parts.append("})();")
+        return "\n".join(parts) + "\n"
+
+    def files(self):
+        """{percorso in docs/: contenuto} dei file comuni dei tavoli."""
+        out = {"assets/table.js": self.js()}
+        for f, p in self.art.items():
+            out[f"assets/tarot/{f}.webp"] = p.read_bytes()
+        return out

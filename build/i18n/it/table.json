@@ -1,0 +1,168 @@
+{
+  "next": {
+    "fate": "Passa al Kharma",
+    "kharma": "Concludi il Kharma",
+    "roll": "Il fato tira...",
+    "outcome": "Nuovo tiro"
+  },
+  "again": "Falò",
+  "again_title": "Falò: Tarocchi in verticale e fausti, Eroe a 6, poi un tiro nuovo",
+  "phases": {
+    "roll": "Tiro",
+    "fate": "Sorte",
+    "kharma": "Kharma",
+    "outcome": "Esito"
+  },
+  "hero": "Eroe",
+  "hero_sub": "Kairos",
+  "hero_help": "Kharma: un tocco avvicina, due tocchi scambiano",
+  "hero_aria": "Dado dell'Eroe",
+  "die_aria": "Dado del tiro",
+  "card_aria": "Tarocco",
+  "result": "Risultato {v}: {side}",
+  "pos": "Positivo",
+  "neg": "Negativo",
+  "formula": {
+    "1": "No, e...",
+    "2": "No.",
+    "3": "No, ma...",
+    "4": "Sì, ma...",
+    "5": "Sì.",
+    "6": "Sì, e..."
+  },
+  "hint": {
+    "roll": "Il fato tira i dadi...",
+    "fate": "Sorte: tocca un Tarocco in verticale per ritirare il dado che indica. Quando hai finito, passa al Kharma: non si torna indietro.",
+    "kharma": "Kharma: in verde ciò che si può toccare. Quando hai finito, concludi il Kharma.",
+    "outcome": "Esito: {v}, {side}. {formula} Nuovo tiro: tieni Tarocchi e grado dell'Eroe come sono. Falò: rimetti tutto come all'inizio."
+  },
+  "which": [
+    "il dado più basso",
+    "il dado di mezzo",
+    "il dado più alto"
+  ],
+  "log": {
+    "roll": "Tiro {n}: in fila {row}, risultato {v}.",
+    "bonfire": "Falò: i Tarocchi tornano in verticale e fausti, l'Eroe torna a 6.",
+    "reroll": "{card} ruota in orizzontale e ritira {which}: il {from} diventa {to}. In fila {row}, risultato {v}.",
+    "locked": "{card} è in orizzontale: ha già ritirato, ora si può solo sprigionare nel Kharma.",
+    "fate_only": "Nella Sorte si usano solo i Tarocchi.",
+    "to_kharma": "Fine della Sorte: si passa al Kharma.",
+    "unleash": "Sprigioni {card}: il dado di mezzo va da {from} a {to}, la carta si gira su {other}. In fila {row}, risultato {v}.",
+    "unleash_h": "Sprigioni {card}: il dado di mezzo va da {from} a {to}, la carta torna in verticale e si gira su {other}. In fila {row}, risultato {v}.",
+    "no_outcome": "{card} si sprigiona con un {need}, e adesso il risultato è {v}, {have}.",
+    "no_move": "{card} non può spostare il dado di mezzo: è già a {v}.",
+    "shift": "Avvicini l'Eroe e il tiro: {h1} e {m1} diventano {h2} e {m2}. In fila {row}, risultato {v}.",
+    "shift_one": "Avvicini l'Eroe e il tiro: {h1} e {m1} diventano {h2} e {m2} (con 1 di differenza è come uno scambio). In fila {row}, risultato {v}.",
+    "swap": "Scambi l'Eroe e il tiro: {h1} e {m1} diventano {h2} e {m2}. In fila {row}, risultato {v}.",
+    "equal": "L'Eroe e il dado di mezzo valgono già {v}: non c'è niente da avvicinare o scambiare.",
+    "tie": "Spareggi i due {v}: diventano {up} e {down}. In fila {row}, risultato {r}.",
+    "no_tie": "Nessun altro dado vale {v}: non c'è niente da spareggiare.",
+    "tie_edge": "Due {v} non si spareggiano: un dado uscirebbe da 1-6.",
+    "outcome": "Esito: {v}, {side}. {formula}",
+    "closed": "Il Turno è chiuso: Nuovo tiro per continuare, Falò per ricominciare.",
+    "not_here": "Qui non si può: questo tavolo mostra solo il gesto della sua tappa."
+  },
+  "tags": {
+    "easy": "Facile",
+    "uncertain": "Incerto",
+    "hard": "Difficile",
+    "effective": "Efficace",
+    "comforting": "Consolante",
+    "costly": "Costoso",
+    "punishing": "Punitivo"
+  },
+  "die_label": [
+    "ritira il dado più basso",
+    "ritira il dado di mezzo",
+    "ritira il dado più alto"
+  ],
+  "eff_label": {
+    "pos": "si sprigiona con Positivo",
+    "neg": "si sprigiona con Negativo",
+    "up": "e porta il dado di mezzo su di 1",
+    "down": "e porta il dado di mezzo giù di 1"
+  },
+  "faces": {
+    "talent": [
+      "Talento",
+      "il destino migliore"
+    ],
+    "impetus": [
+      "Impeto",
+      "costi quel che costi"
+    ],
+    "skill": [
+      "Competenza",
+      "non andrà così male"
+    ],
+    "pride": [
+      "Orgoglio",
+      "è in gioco il mio valore"
+    ],
+    "passion": [
+      "Passione",
+      "mi piacerà"
+    ],
+    "nightmare": [
+      "Incubo",
+      "non lo sopporto"
+    ],
+    "duty": [
+      "Dovere",
+      "devo farlo"
+    ],
+    "obsession": [
+      "Ossessione",
+      "non posso fallire"
+    ],
+    "ambition": [
+      "Ambizione",
+      "più difficile, ma meglio"
+    ],
+    "aberration": [
+      "Aberrazione",
+      "non dovrei riuscirci"
+    ],
+    "redemption": [
+      "Riscatto",
+      "supererò me stesso"
+    ],
+    "trauma": [
+      "Trauma",
+      "non ci riuscirò"
+    ]
+  },
+  "tabs": {
+    "turn": "Un Turno",
+    "trial": "Una Prova"
+  },
+  "trial": {
+    "sub": "Kairos",
+    "help": "Successo: sale di 1. Fallimento: scende di 1.",
+    "die_aria": "Dado della Prova: {g}",
+    "who": "Narratore",
+    "result": "Risultato {v}: {side}, {action}",
+    "action": {
+      "pos": "successo",
+      "neg": "fallimento"
+    },
+    "next_new": "Nuova Prova",
+    "hint": {
+      "outcome": "Esito: {v}, {side}, {action}. La Prova è a {g}. Nuovo tiro: Tarocchi e grado dell'Eroe restano come sono. Falò: l'Eroe riposa, la Prova resta dov'è.",
+      "end": "Esito: {v}, {side}, {action}. Basta così: la Prova si chiude a {g}. Nuova Prova: riparte da 2, con Tarocchi ed Eroe come li hai lasciati."
+    },
+    "events_note": "Il simulatore non gestisce le Eventualità. Al tavolo il Narratore le racconta, e può tradurle in un grado +1 o -1, o in un nuovo Attante.",
+    "log": {
+      "start": "La Prova comincia: il barcaiolo è a {g}.",
+      "outcome": "Esito: {v}, {side}, {action}.",
+      "up": "Successo: la Prova sale da {from} a {to}.",
+      "down": "Fallimento: la Prova scende da {from} a {to}.",
+      "event": "{event}",
+      "won": "Basta così: la Prova è vinta.",
+      "lost": "Basta così: la Prova è persa.",
+      "bonfire": "Falò: i Tarocchi tornano in verticale e fausti, l'Eroe torna a 6. La Prova resta a {g}."
+    },
+    "thinking": "..."
+  }
+}

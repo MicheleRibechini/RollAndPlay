@@ -1,0 +1,7 @@
+{
+  "about": "La sandbox della pagina Prova un Turno: gioco libero, tutti i gesti, tiri a caso.",
+  "modes": ["turn", "trial"],
+  "hash": {"trial": "prova"},
+  "start": {"hero": 6, "trial": 2},
+  "gestures": ["reroll", "unleash", "swap", "shift", "tie"]
+}

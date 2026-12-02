@@ -1,0 +1,14 @@
+{
+  "about": "Verifica: Kharma completo. Dadi uguali, scambio, avvicinamento di 1, sprigionare da orizzontale.",
+  "start": {"dice": [2, 3, 5], "hero": 6},
+  "steps": [
+    {"do": "reroll", "tarot": "talent", "to": 3},
+    {"do": "kharma"},
+    {"do": "tie", "value": 3},
+    {"do": "swap"},
+    {"do": "shift"},
+    {"do": "unleash", "tarot": "talent"},
+    {"do": "outcome"}
+  ],
+  "expect": {"phase": "outcome", "dice": [2, 5, 6], "hero": 5, "tarots": {"talent": "impetus"}}
+}

@@ -45,6 +45,7 @@ button:hover{border-color:var(--accent)}
 .side.fausta{--c:var(--fausta)}
 .side.infausta{--c:var(--infausta)}
 .art{position:absolute;inset:0;width:100%;height:100%;display:none}
+img.art{object-fit:cover}
 .content{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;text-align:center;
   padding:calc(var(--cw) * .1) calc(var(--cw) * .11) calc(var(--cw) * .11)}
 .frame{position:absolute;inset:calc(var(--cw) * .035);border-radius:calc(var(--cw) * .05);pointer-events:none}
@@ -137,7 +138,7 @@ const DICT = {
     title: "Tarot prototype",
     note: "Six cards, two faces each. Rotate: the card turns sideways (it rerolled and is locked) or back upright. Unleash: the card turns upright and flips to its other face. On the card: one click or tap rotates it, two quick ones unleash it. Bottom left, the die the Tarot rerolls (highest on top); bottom right, the outcome that unleashes it and how it moves the middle die.",
     lang: "Italiano", style: {pieno: "Style: full", cornice: "Style: frame", grafico: "Style: graphic"},
-    reset: "Campfire: all upright and auspicious", theme_dark: "Dark theme", theme_light: "Light theme",
+    reset: "Bonfire: all upright and auspicious", theme_dark: "Dark theme", theme_light: "Light theme",
     rotate: "Rotate", unleash: "Unleash",
     card_label: "Tarot: one click or Enter rotates it, a quick double click or Shift and Enter unleashes it",
     col: ["Lowest die", "Middle die", "Highest die"], row: ["Unleashed on a Positive", "Unleashed on a Negative"],
@@ -246,10 +247,16 @@ function artInfausta(seed){
 let lang = "it", style = "grafico";
 const state = CARDS.map(() => ({h: false, back: false}));   // back: mostra la faccia infausta
 
+const ART = {talento: "talent", impeto: "impetus", passione: "passion", incubo: "nightmare", ambizione: "ambition",
+  aberrazione: "aberration", competenza: "skill", orgoglio: "pride", dovere: "duty", ossessione: "obsession",
+  riscatto: "redemption", trauma: "trauma"};
 function side(card, n, which){
   const [key, eff] = which === "fausta" ? card.f : card.i, D = DICT[lang];
   const [name, omen] = D.faces[key], [when, dir] = EFFECT[eff];
-  const art = which === "fausta" ? artFausta(n + 1) : artInfausta(n + 1);
+  // illustrazione da file, la stessa del sito (build/assets/tarot/<faccia>.webp, nome inglese della faccia);
+  // se il file manca l'immagine si toglie e resta quella generata, che sta sotto
+  const art = (which === "fausta" ? artFausta(n + 1) : artInfausta(n + 1))
+    + `<img class="art" src="../build/assets/tarot/${ART[key]}.webp" alt="" aria-hidden="true" onerror="this.remove()">`;
   return `<div class="side ${which} ${which === "infausta" ? "b" : ""}">${art}<div class="frame"></div><div class="content">`
     + `<div class="plate"><div class="name${name.length > 9 ? " long" : ""}">${name}</div>`
     + `<div class="traits">${D.tags[DIE[card.die]]} · ${D.tags[eff]}</div></div>`
