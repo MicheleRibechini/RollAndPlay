@@ -84,13 +84,15 @@ function card(root, cfg, T, art){
 // ---------- disposizione ufficiale: i sei Tarocchi sopra i dadi dell'esempio, ogni colonna sopra il dado che ritira
 function layout(root, cfg, T, art){
   const S = cfg.texts || {}, st = Rules.TAROTS.map(() => ({h: false, back: false}));
+  // "hide": ["dice"]: solo i sei Tarocchi, da esaminare (Prima di giocare)
+  const noDice = (cfg.hide || []).includes("dice");
   root.classList.add("ex", "v-layout");
   root.innerHTML = head(true) + `<div class="ex-board"><div class="grid s-graphic">`
     + Rules.TAROTS.map((t, n) => Tarot.card(t, n, st[n], T, art)).join("")
-    + `</div><div class="ex-dice row"></div><div class="ex-labels">${T.which.map(w => `<span>${w}</span>`).join("")}</div></div>`
+    + `</div>${noDice ? "" : `<div class="ex-dice row"></div><div class="ex-labels">${T.which.map(w => `<span>${w}</span>`).join("")}</div>`}</div>`
     + `<p class="caption">${S.start || ""}</p>`;
   const on = sound(root, cfg, T), row = root.querySelector(".ex-dice");
-  [...cfg.start.dice].sort((a, b) => a - b).forEach((v, i) => {
+  [...(noDice ? [] : cfg.start.dice)].sort((a, b) => a - b).forEach((v, i) => {
     const d = Dice.make(v, "", T.die_aria);
     d.classList.add("fixed"); d.classList.toggle("mid", i === 1); d.removeAttribute("tabindex"); d.setAttribute("role", "img");
     row.append(d);

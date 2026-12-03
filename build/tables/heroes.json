@@ -1,18 +1,26 @@
 {
-  "about": "Come si gioca, Prima di giocare: le carte di Hester, Osric, Thaddeus e dei Senza Catene, come le creano gli Attori.",
+  "about": "Come si gioca, Prima di giocare: le carte di Hester, Osric, Thaddeus e dei Senza Catene, come le creano gli Attori, ognuna con il suo dado sul 6, del suo colore.",
   "kind": "actants",
   "cards": [
     {
-      "id": "hester"
+      "id": "hester",
+      "g": 6,
+      "tint": "G"
     },
     {
-      "id": "osric"
+      "id": "osric",
+      "g": 6,
+      "tint": "V"
     },
     {
-      "id": "thaddeus"
+      "id": "thaddeus",
+      "g": 6,
+      "tint": "R"
     },
     {
-      "id": "squad"
+      "id": "squad",
+      "g": 6,
+      "tint": "Y"
     }
   ]
 }

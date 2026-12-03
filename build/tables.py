@@ -79,7 +79,7 @@ def check(tid, cfg):
         return                                        # le carte non hanno Turno: il resto dei controlli non vale
     if kind == "card" and cfg.get("tarot") not in TAROT_IDS:
         fail(f"{w}: tarot vuole un Tarocco, con la faccia fausta: {', '.join(TAROT_IDS)}")
-    if kind == "layout" and len(cfg.get("start", {}).get("dice", [])) != 3:
+    if kind == "layout" and "dice" not in cfg.get("hide", []) and len(cfg.get("start", {}).get("dice", [])) != 3:
         fail(f"{w}: la disposizione vuole start.dice, i tre dadi dell'esempio")
     hide = cfg.get("hide", [])
     for h in hide:

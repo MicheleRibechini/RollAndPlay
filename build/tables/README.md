@@ -73,7 +73,6 @@ I testi comuni a tutti i tavoli stanno in `i18n/<lingua>/table.json`: tra questi
 | `roll` | 3, Tre dadi | `play`, Tira a ripetizione |
 | `gate` | 3, Il risultato | `ruler`, con le frasi dal MANUAL |
 | `tarot-layout` | 4, apertura | `layout` |
-| `tarot-card` | 4, I Tarocchi | `card` |
 | `reroll` | 4, Ritirare | `play` |
 | `swap-squad` | 5, Scambiare, primo esempio | `play`, scambio tra due Attanti |
 | `swap` | 5, Scambiare, secondo esempio | `play`, `rewind` |
@@ -84,7 +83,9 @@ I testi comuni a tutti i tavoli stanno in `i18n/<lingua>/table.json`: tra questi
 | `narrator-turn` | 6, Il Turno del Narratore | `play` |
 | `trial` | 7, La Prova | `play`, modo `trial`, Tira a ripetizione |
 | `bonfire` | 8, Il Falò | `play`, senza Prova tu |
-| `heroes` | Prima di giocare | `actants` |
-| `actants-intro` | 1, Nome e Tratti | `actants` |
+| `heroes` | Prima di giocare, Gli Eroi | `actants`, con i dadi del Kairos, uno per colore |
+| `tarot-showcase` | Prima di giocare, I Tarocchi | `layout`, `hide: ["dice"]`: solo i sei Tarocchi |
+| `tarot-card` | Prima di giocare, I Tarocchi | `card` |
+| `actants-intro` | 1, Nome e Tratti | `actants`, Thaddeus e la Squadra con i loro dadi |
 | `condition` | 6, Le Condizioni | `actants`, con un passo |
 | `growth` | 8, La Crescita | `actants`, con un passo |

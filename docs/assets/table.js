@@ -13,7 +13,8 @@ const PIPS = {1:["c"], 2:["tr","bl"], 3:["tr","c","bl"], 4:["tl","tr","bl","br"]
 
 // gradienti condivisi da tutti i dadi della pagina, inseriti una volta sola.
 // Tinte: "" bianco, il tiro; "R" rosso, l'Eroe, come la faccia fausta dei Tarocchi;
-// "B" blu scuro, la Prova, come la faccia infausta: sta dalla parte del Mondo
+// "B" blu scuro, la Prova, come la faccia infausta: sta dalla parte del Mondo;
+// "G" verde, "V" viola, "Y" ocra: i segnalini degli altri Eroi e della Squadra, ognuno con il suo colore (Michele, 3 dicembre 2026)
 const DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true" id="rnp-dice-defs"><defs>
 <linearGradient id="dBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#f4f3ee"/><stop offset="1" stop-color="#dcdbd3"/></linearGradient>
 <linearGradient id="dEdge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset=".5" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#9c9a90" stop-opacity=".55"/></linearGradient>
@@ -23,6 +24,12 @@ const DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="t
 <linearGradient id="dRimR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b53a27"/><stop offset="1" stop-color="#761a10"/></linearGradient>
 <linearGradient id="dBodyB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b7b8d"/><stop offset=".55" stop-color="#4a5868"/><stop offset="1" stop-color="#2c3540"/></linearGradient>
 <linearGradient id="dRimB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#465362"/><stop offset="1" stop-color="#20272f"/></linearGradient>
+<linearGradient id="dBodyG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5f9a72"/><stop offset=".55" stop-color="#3d7a52"/><stop offset="1" stop-color="#25553a"/></linearGradient>
+<linearGradient id="dRimG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a6e4b"/><stop offset="1" stop-color="#1c4029"/></linearGradient>
+<linearGradient id="dBodyV" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a6aa8"/><stop offset=".55" stop-color="#6a4a8a"/><stop offset="1" stop-color="#47305f"/></linearGradient>
+<linearGradient id="dRimV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5e4479"/><stop offset="1" stop-color="#33224a"/></linearGradient>
+<linearGradient id="dBodyY" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0b453"/><stop offset=".55" stop-color="#c8952c"/><stop offset="1" stop-color="#93681a"/></linearGradient>
+<linearGradient id="dRimY" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b58428"/><stop offset="1" stop-color="#6e4e12"/></linearGradient>
 <radialGradient id="dPipW" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ebe4da"/></radialGradient>
 <symbol id="base" viewBox="0 0 100 100"><rect x="3" y="3" width="94" height="94" rx="20" fill="url(#dBody)"/><rect x="4.5" y="4.5" width="91" height="91" rx="18.5" fill="none" stroke="url(#dEdge)" stroke-width="3"/><rect x="3" y="3" width="94" height="94" rx="20" fill="none" stroke="#8d8b82" stroke-opacity=".45" stroke-width="1"/></symbol>
 </defs></svg>`;
@@ -939,13 +946,15 @@ function card(root, cfg, T, art){
 // ---------- disposizione ufficiale: i sei Tarocchi sopra i dadi dell'esempio, ogni colonna sopra il dado che ritira
 function layout(root, cfg, T, art){
   const S = cfg.texts || {}, st = Rules.TAROTS.map(() => ({h: false, back: false}));
+  // "hide": ["dice"]: solo i sei Tarocchi, da esaminare (Prima di giocare)
+  const noDice = (cfg.hide || []).includes("dice");
   root.classList.add("ex", "v-layout");
   root.innerHTML = head(true) + `<div class="ex-board"><div class="grid s-graphic">`
     + Rules.TAROTS.map((t, n) => Tarot.card(t, n, st[n], T, art)).join("")
-    + `</div><div class="ex-dice row"></div><div class="ex-labels">${T.which.map(w => `<span>${w}</span>`).join("")}</div></div>`
+    + `</div>${noDice ? "" : `<div class="ex-dice row"></div><div class="ex-labels">${T.which.map(w => `<span>${w}</span>`).join("")}</div>`}</div>`
     + `<p class="caption">${S.start || ""}</p>`;
   const on = sound(root, cfg, T), row = root.querySelector(".ex-dice");
-  [...cfg.start.dice].sort((a, b) => a - b).forEach((v, i) => {
+  [...(noDice ? [] : cfg.start.dice)].sort((a, b) => a - b).forEach((v, i) => {
     const d = Dice.make(v, "", T.die_aria);
     d.classList.add("fixed"); d.classList.toggle("mid", i === 1); d.removeAttribute("tabindex"); d.setAttribute("role", "img");
     row.append(d);

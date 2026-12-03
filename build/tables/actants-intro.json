@@ -1,5 +1,5 @@
 {
-  "about": "Come si gioca, tappa 1, Nome e Tratti: la carta di lord Mordaunt accanto a quelle di Thaddeus e dei Senza Catene.",
+  "about": "Come si gioca, tappa 1, Nome e Tratti: la carta di lord Mordaunt, ancora senza dado (il suo Kairos arriva nel blocco dopo), accanto a quelle di Thaddeus e dei Senza Catene, con i loro dadi.",
   "kind": "actants",
   "cards": [
     {
@@ -7,10 +7,14 @@
       "side": "back"
     },
     {
-      "id": "thaddeus"
+      "id": "thaddeus",
+      "g": 6,
+      "tint": "R"
     },
     {
-      "id": "squad"
+      "id": "squad",
+      "g": 6,
+      "tint": "Y"
     }
   ]
 }

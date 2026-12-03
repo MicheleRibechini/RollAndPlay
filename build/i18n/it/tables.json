@@ -64,7 +64,7 @@
       },
       "thaddeus": {
         "name": "Thaddeus",
-        "line": "Thaddeus è a 6: Positivo, con un'Opportunità. Il grado di un Eroe parte da 6."
+        "line": "Thaddeus è a 6: Positivo, con un'Opportunità. Il Kairos di un Eroe parte da 6."
       }
     }
   },
@@ -308,5 +308,8 @@
     "say": {
       "grow": "Crescita: \"ha forgiato la catena del porto\" diventa \"ha spezzato la catena del porto\"."
     }
+  },
+  "tarot-showcase": {
+    "start": "I sei Tarocchi, nella disposizione ufficiale. Tocca un Tarocco per ingrandirlo e vedere l'altra faccia."
   }
 }

@@ -53,7 +53,7 @@
     "roll": "L'Attore tira i dadi...",
     "fate": "Sorte: tocca un Tarocco in verticale per ritirare il dado che indica. Quando hai finito, passa al Kharma: non si torna indietro.",
     "kharma": "Kharma: in verde ciò che si può toccare. Quando hai finito, concludi il Kharma.",
-    "outcome": "Esito: {v}, {side}. {formula} Nuovo tiro: tieni Tarocchi e grado dell'Eroe come sono. Falò: rimetti tutto come all'inizio."
+    "outcome": "Esito: {v}, {side}. {formula} Nuovo tiro: tieni Tarocchi e Kairos dell'Eroe come sono. Falò: rimetti tutto come all'inizio."
   },
   "which": [
     "il dado più basso",
@@ -185,11 +185,11 @@
     "stop": "Basta così",
     "stop_title": "Basta così: la Prova si chiude qui, con un successo",
     "hint": {
-      "outcome": "Esito: {v}, {side}, {action}. La Prova è a {g}. Nuovo tiro: Tarocchi e grado dell'Eroe restano come sono. Falò: l'Eroe riposa, la Prova resta dov'è.",
+      "outcome": "Esito: {v}, {side}, {action}. La Prova è a {g}. Nuovo tiro: Tarocchi e Kairos dell'Eroe restano come sono. Falò: l'Eroe riposa, la Prova resta dov'è.",
       "end": "Esito: {v}, {side}, {action}. La Prova si chiude a {g}. Nuova Prova: riparte da 2, con Tarocchi ed Eroe come li hai lasciati.",
       "outcome_stop": "Esito: {v}, {side}, {action}. La Prova è a {g}: Basta così la chiude qui; Nuovo tiro rischia per avere di più. Falò: l'Eroe riposa, la Prova resta dov'è."
     },
-    "events_note": "Il simulatore non la gestisce: al tavolo il Narratore la racconta, e può tradurla in un grado +1 o -1, o in un nuovo Attante.",
+    "events_note": "Il simulatore non la gestisce: al tavolo il Narratore la racconta, e può tradurla in un Kairos +1 o -1, o in un nuovo Attante.",
     "log": {
       "start": "La Prova comincia: il barcaiolo è a {g}.",
       "outcome": "Esito: {v}, {side}, {action}.",
