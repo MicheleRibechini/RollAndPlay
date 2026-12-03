@@ -29,9 +29,11 @@ const MARKUP = `<div class="head"><div class="tabs" role="tablist"></div><button
 <div class="log"><ol></ol></div>`;
 
 // un messaggio del motore in testo: i codici delle variabili diventano parole della lingua
-function textOf(T, m){
-  const tpl = m.key.startsWith("trial.") ? T.trial.log[m.key.slice(6)] : T.log[m.key];
+function textOf(T, m, suffix = ""){
+  const tpl = m.key.startsWith("trial.") ? T.trial.log[m.key.slice(6)] : T.log[m.key + suffix] || T.log[m.key];
   const v = {...m.vars};
+  // un elenco di Tarocchi: "il Talento, la Passione e l'Ambizione"
+  if (Array.isArray(v.cards)) { const c = v.cards.map(f => T.the_face[f]); v.cards = c.length > 1 ? c.slice(0, -1).join(", ") + T.list_and + c[c.length - 1] : c[0]; }
   for (const k of ["card", "other"]) if (k in v) v[k] = T.faces[v[k]][0];
   for (const k of ["need", "have", "side"]) if (k in v) v[k] = T[v[k]];
   if ("which" in v) v.which = T.which[v.which];
@@ -43,7 +45,7 @@ function textOf(T, m){
 // il comando del suono, con l'icona e il testo per lo stato; si vede solo se ci sono suoni
 function soundButton(b, T, on){
   b.hidden = !Sfx.has();
-  b.innerHTML = SOUND_ICON[on ? "on" : "off"];
+  b.innerHTML = SOUND_ICON[on ? "on" : "off"] + `<span class="s-txt">${T.sound_label}</span>`;
   const label = on ? T.sound_on : T.sound_off;
   b.setAttribute("aria-label", label); b.title = label;
   b.setAttribute("aria-pressed", String(on));
@@ -67,12 +69,15 @@ function create(root, T, S, e, art, modes){
   const st = e.state;
 
   const text = m => textOf(T, m);
+  // più messaggi della stessa azione (un gesto e le sue note) si leggono di fila nella spiegazione
   function show(msgs){
+    const hint = [];
     for (const m of msgs) {
       const s = text(m);
-      if (m.to !== "log") { el.hint.textContent = s; el.hint.classList.toggle("warn", m.to === "warn"); }
+      if (m.to !== "log") { hint.push(s); el.hint.classList.toggle("warn", m.to === "warn"); }
       if (m.to !== "warn") { const li = document.createElement("li"); li.textContent = s; el.log.append(li); }
     }
+    if (hint.length) el.hint.textContent = hint.join(" ");
   }
   const renderSound = on => soundButton(el.sound, T, on);
   const nope = nopeEl;

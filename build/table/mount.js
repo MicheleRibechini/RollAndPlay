@@ -18,8 +18,8 @@ function mount(root){
   const fromHash = Object.keys(hashes).find(m => location.hash === `#${hashes[m]}`);
   if (fromHash && fromHash !== st.mode) st.mode = fromHash;
   const ui = UI.create(root, T, S, e, D.art, modes), el = ui.el;
-  // suoni: la scelta del lettore, o quella del tavolo (senza "sound" il suono parte acceso)
-  const soundOn = () => Sfx.enabled(cfg.sound !== false);
+  // suoni: la scelta del lettore, o quella del tavolo (senza "sound": true il suono parte spento)
+  const soundOn = () => Sfx.enabled(cfg.sound === true);
   const sfx = name => Sfx.play(name, soundOn());
   // dadi che cambiano valore senza essere tirati: un balzo ciascuno, un solo suono per tutti, e solo se qualcosa cambia
   const bump = (...pairs) => {

@@ -12,14 +12,14 @@ La build controlla ogni configurazione e si ferma con un errore se trova una chi
 | `kind` | Il componente: `play` (un Turno con il motore: la sandbox e, con `steps`, il tavolo dell'esempio), `ruler` (righello del Kairos), `card` (Tarocco annotato), `layout` (disposizione ufficiale sopra i dadi), `actants` (carte degli Attanti), `sheet` (foglio di carta A5), `board` (il tavolo intero: Tarocchi, dadi del tiro, carte e foglio degli appunti). Senza: `play`. | Sì |
 | `marks` | Solo `ruler`: i dadi degli Attanti dell'esempio, `[{"id": "lord", "g": 2}]`; `"tint": "R"` per il dado rosso di un Eroe. Nome e frase stanno nei testi, sotto `marks.<id>` (`name`, `label` facoltativo per un nome più corto sopra il dado, `line`). | Sì |
 | `tarot` | Solo `card`: il Tarocco da annotare, con la faccia fausta (`skill`). | Sì |
-| `cards` | Solo `actants`: le carte, `[{"id": "hester", "side": "back"}]`; `side` è il lato di partenza (`front` di partenza), `g` e `tint` mettono il dado del grado sotto la carta. Nome, ruolo, Tratti (`special`: gli indici dei Tratti speciali) e Obiettivo stanno nei testi, sotto `actants.<id>`, una volta sola per tutti i tavoli. Passi: `{"do": "condition", "card": "hester", "text": "wounded"}` scrive una Condizione a matita in coda ai Tratti; `{"do": "grow", "card": "thaddeus", "trait": 1, "text": "broke"}` barra il Tratto e lo riscrive al suo posto. Il testo scritto sta sotto `write.<text>` nei testi del tavolo. | Sì |
+| `cards` | Solo `actants`: le carte, `[{"id": "hester", "side": "back"}]`; `side` è il lato di partenza (`front` di partenza), `g` e `tint` mettono il dado del grado sotto la carta. Nome, ruolo, Tratti (`special`: gli indici dei Tratti speciali), Obiettivo e, se l'esempio la mette, l'illustrazione sul davanti (`art`: `hammer` o `cat`, disegnate in `actants.js`) stanno nei testi, sotto `actants.<id>`, una volta sola per tutti i tavoli. Passi: `{"do": "condition", "card": "hester", "text": "wounded"}` scrive una Condizione a matita in coda ai Tratti; `{"do": "grow", "card": "thaddeus", "trait": 1, "text": "broke"}` barra il Tratto e lo riscrive al suo posto. Il testo scritto sta sotto `write.<text>` nei testi del tavolo. | Sì |
 | `rows` | Solo `sheet`: le righe scritte a mano, `[{"text": "port", "g": 2}]`; `g` è il Kairos a matita. Il testo sta sotto `rows.<text>` nei testi del tavolo, con `title`, `start` e `say`. Senza righe, un foglio bianco. | Sì |
 | `cast` | Solo `play`: altri Attanti con il loro dado fermo, prima della carta dell'Eroe, `[{"id": "hester", "g": 6, "tint": "G"}]`. I nomi stanno sotto `cast.<id>` nei testi del tavolo. | Sì |
 | `tints` | Solo `play`: il colore dei dadi dell'Eroe e dell'altro Attante, `{"hero": "R", "other": "Y"}`. Colori: R, B, G, V, Y. | Sì |
 | `modes` | Le schede: `turn` (un Turno), `trial` (una Prova). Con due modi il tavolo ha le schede; la prima è quella di partenza. Senza: `["turn"]`. | Sì |
 | `hash` | Per ogni modo, l'ancora dell'indirizzo che lo apre: `{"trial": "prova"}` vuol dire che `#prova` apre la Prova. L'ancora è pubblica, quindi in italiano. | Sì |
 | `start` | Lo stato di partenza, sotto. | Sì |
-| `sound` | `false` se il tavolo parte con il suono spento; assente, parte acceso (Michele, 2 dicembre 2026). La scelta del lettore, quando c'è, vale per tutti i tavoli. Il rigioco automatico è sempre muto. | Sì |
+| `sound` | `true` se il tavolo parte con il suono acceso; assente, parte spento (build 0.51: acceso solo nella sandbox). La scelta del lettore, quando c'è, vale per tutti i tavoli. Il rigioco automatico è sempre muto. | Sì |
 | `gestures` | I gesti permessi: `reroll` (ritirare), `unleash` (sprigionare), `swap` (scambio), `shift` (avvicinamento), `tie` (dadi uguali). Un gesto non permesso dà il messaggio `not_here`. Senza la chiave, tutti. | Sì |
 | `steps` | I passi da rigiocare, sotto. Con i passi, un tavolo `play` è un tavolo dell'esempio: rigioco e Prova tu. | Sì |
 | `goal` | L'obiettivo di Prova tu: `{"do": "reroll", "tarot": "skill"}`, il gesto che l'esempio chiede (`reroll`, `unleash`, `swap`, `shift`, `tie`). Con `"only": true` gli altri Tarocchi non rispondono. `{"do": "roll"}` e `{"do": "trial"}` danno il tasto Tira, a ripetizione: un tiro a caso, e nella Prova anche il passo della Prova; con `roll` anche un tocco su un dado lo ritira da solo. `{"do": "swap_other"}`: si tocca uno dei due dadi degli Attanti. Senza `goal`, niente Prova tu. I messaggi stanno nei testi, sotto `try`. | Sì |
@@ -53,6 +53,7 @@ Una lista di oggetti con `do`. I valori a caso si scrivono sempre: un passo che 
 | `swap_other` | | Scambio tra l'Eroe e l'altro Attante (`other`). |
 | `stop` | | Basta così: chiude la Prova dopo un successo che l'ha portata a 4 o a 5. |
 | `bonfire` | | Falò. |
+| `price` | `by` (1 o -1) | Il Prezzo: il dado di mezzo si sposta di 1, in qualsiasi fase (tappa 6). |
 
 Ogni passo può avere `say`, la chiave della frase da mostrare in quel passo, sotto `say` nei testi del tavolo.
 
@@ -90,6 +91,7 @@ I testi comuni a tutti i tavoli stanno in `i18n/<lingua>/table.json`: tra questi
 | `tarot-showcase` | Prima di giocare, I Tarocchi | `layout`, `hide: ["dice"]`: solo i sei Tarocchi |
 | `tarot-card` | Prima di giocare, I Tarocchi | `card` |
 | `actants-intro` | 1, Nome e Tratti | `actants`, Thaddeus e la Squadra con i loro dadi |
+| `price` | 6, Le Condizioni: il +1 del Prezzo | `play`, senza Tarocchi e senza Prova tu |
 | `condition` | 6, Le Condizioni | `actants`, con un passo |
 | `growth` | 8, La Crescita | `actants`, con un passo |
 | `table-full` | Prima di giocare, il tavolo pronto | `board` |

@@ -23,8 +23,10 @@
 .rnp-table .stop[hidden]{display:none}
 /* suono acceso o spento: un'icona discreta a destra delle schede, fuori dalla barra e dal tavolo,
    così la barra non cambia mai altezza e l'icona non copre le carte */
-.rnp-table .sound{display:inline-flex;align-items:center;justify-content:center;width:32px;height:30px;padding:0;margin:0 0 4px auto;flex:none;
-  background:transparent;border-color:transparent;color:var(--ink-soft)}
+/* il comando del suono: icona e scritta "Suono", in un riquadro leggero, così si vede anche da telefono */
+.rnp-table .sound{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:30px;padding:0 10px 0 8px;margin:0 0 4px auto;flex:none;
+  background:var(--card);border-color:var(--line);color:var(--ink-soft);font-size:.8rem;letter-spacing:.04em}
+.rnp-table .sound[aria-pressed="true"]{color:var(--accent)}
 .rnp-table .sound:hover:not(:disabled){border-color:var(--line)}
 .rnp-table .sound svg{width:18px;height:18px}
 .rnp-table .sound[hidden]{display:none}
@@ -326,6 +328,11 @@
 .rnp-table .ac-legend{text-align:center;margin:8px 0 0;font-size:.82rem;color:var(--ink-soft)}
 .rnp-table .ac-mono{width:calc(var(--aw) * .42);height:calc(var(--aw) * .42);border-radius:50%;border:2px solid var(--accent);color:var(--accent);
   display:flex;align-items:center;justify-content:center;font-family:"Cormorant Garamond",Georgia,serif;font-size:calc(var(--aw) * .26);font-weight:600}
+/* illustrazioni segnaposto sul davanti (actants.js, ART): il martello a matita, grigio grafite; la stampa, inchiostro */
+.rnp-table .ac-art{display:block;width:calc(var(--aw) * .5);height:calc(var(--aw) * .5)}
+.rnp-table .ac-art svg{width:100%;height:100%}
+.rnp-table .ac-art.hammer{color:var(--ink-soft);transform:rotate(-6deg)}
+.rnp-table .ac-art.cat{width:calc(var(--aw) * .46);height:calc(var(--aw) * .54);color:var(--ink)}
 .rnp-table .ac-name{font-family:"Cormorant Garamond",Georgia,serif;font-size:1.15rem;font-weight:600;color:var(--ink);text-align:center;line-height:1.1}
 .rnp-table .ac-name.sm{font-size:.98rem;text-align:left;margin-bottom:4px}
 .rnp-table .ac-h{font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);margin-top:6px}

@@ -28,6 +28,18 @@ function create(cfg = {}, rng = Math.random){
   const sortDice = () => s.dice.sort((a, b) => a.v - b.v);   // stabile: a parità resta l'ordine di prima
   const faceOf = n => Rules.shown(n, s.tarots[n].back).face;
   const closed = () => warn("closed");
+  // dopo un gesto del Kharma, due dinamiche che le regole non dicono da sole (RNP-SITE, Tavoli interattivi):
+  // il dado di mezzo si sposta ma il risultato resta, perché un altro dado aveva già quel valore;
+  // il risultato cambia esito e ora si possono sprigionare Tarocchi che prima no. "Al tavolo": vale anche dove il tavolo non permette il gesto
+  function notes(v1, moved, touched){
+    const out = [], v2 = mid();
+    if (moved !== undefined && moved !== v1 && v2 === v1) out.push(say("same_result", {from: v1, to: moved, row: row(), v: v2}));
+    if (Rules.outcome(v2) !== Rules.outcome(v1)) {
+      const cards = s.tarots.map((t, n) => n).filter(n => n !== touched && Rules.unleash(n, s.tarots[n].back, v2).ok).map(faceOf);
+      if (cards.length) out.push(say(cards.length > 1 ? "now_unleash_many" : "now_unleash", {side: Rules.outcome(v2), cards}));
+    }
+    return out;
+  }
   // Annulla (RNP-SITE, Prova un Turno): gli stati prima di ogni gesto della fase in corso. Il tiro e il cambio di fase lo svuotano
   let hist = [];
   const remember = () => hist.push({dice: s.dice.map(d => ({...d})), hero: s.hero, tarots: s.tarots.map(t => ({...t}))});
@@ -112,7 +124,7 @@ function create(cfg = {}, rng = Math.random){
       d.v = c.to; sortDice();
       t.h = false; t.back = !t.back;
       return {ok: true, id: d.id, from, to: c.to, wasH,
-              msgs: [say(wasH ? "unleash_h" : "unleash", {card, from, to: c.to, other: faceOf(n), row: row(), v: mid()})]};
+              msgs: [say(wasH ? "unleash_h" : "unleash", {card, from, to: c.to, other: faceOf(n), row: row(), v: mid()}), ...notes(from, c.to, n)]};
     },
     hero(kind){
       if (s.phase === "outcome") return {ok: false, msgs: [closed()]};
@@ -124,7 +136,7 @@ function create(cfg = {}, rng = Math.random){
       remember();
       s.hero = h2; d.v = m2; sortDice();
       const key = kind === "swap" ? "swap" : Math.abs(h1 - m1) === 1 ? "shift_one" : "shift";
-      return {ok: true, id: d.id, hero: h2, mid: m2, msgs: [say(key, {h1, m1, h2, m2, row: row(), v: mid()})]};
+      return {ok: true, id: d.id, hero: h2, mid: m2, msgs: [say(key, {h1, m1, h2, m2, row: row(), v: mid()}), ...notes(m1, m2)]};
     },
     // Kharma tra due Attanti: l'Eroe e l'altro Attante si scambiano i gradi (tappa 5, la Squadra e Thaddeus)
     swapOther(){
@@ -133,6 +145,13 @@ function create(cfg = {}, rng = Math.random){
       if (s.hero === s.other) return {ok: false, nope: true, msgs: [warn("equal", {v: s.hero})]};
       [s.hero, s.other] = [s.other, s.hero];
       return {ok: true, hero: s.hero, other: s.other, msgs: []};
+    },
+    // il Prezzo (tappa 6): il Narratore vende un punto sul tiro, il dado di mezzo si sposta di "by"
+    price(by){
+      const d = s.dice[1], from = d.v, to = from + by;
+      if (!by || to < Rules.MIN || to > Rules.MAX) return {ok: false, msgs: [warn("no_price", {v: from})]};
+      d.v = to; sortDice();
+      return {ok: true, id: d.id, from, to, msgs: [say("price", {from, to, row: row(), v: mid()})]};
     },
     // solo per mostrare il riordino (Tre dadi): un dado si ritira da solo, senza Tarocchi. Non è una regola del Turno
     rerollDie(id, to){
@@ -147,10 +166,10 @@ function create(cfg = {}, rng = Math.random){
       const i = s.dice.findIndex(d => d.id === id), c = Rules.tie(vals(), i);
       if (!c.ok) return {ok: false, nope: true, msgs: [warn(c.key, c.vars)]};
       remember();
-      const a = s.dice[i], b = s.dice[c.twin], v = a.v;
+      const a = s.dice[i], b = s.dice[c.twin], v = a.v, v1 = mid();
       a.v = c.up; b.v = c.down; sortDice();
       return {ok: true, ids: [a.id, b.id], up: c.up, down: c.down,
-              msgs: [say("tie", {v, up: c.up, down: c.down, row: row(), r: mid()})]};
+              msgs: [say("tie", {v, up: c.up, down: c.down, row: row(), r: mid()}), ...notes(v1)]};
     },
     // ---------- Esito; nella Prova, il passo della Prova e l'eventuale Eventualità
     conclude(){
@@ -204,6 +223,7 @@ function create(cfg = {}, rng = Math.random){
         case "outcome": { const r = api.conclude(); if (r.trial) api.advanceTrial(); return r; }
         case "stop": return api.stopTrial();
         case "bonfire": return api.newTurn(true);
+        case "price": return api.price(step.by);
         default: throw new Error(`Passo sconosciuto: ${step.do}`);
       }
     },

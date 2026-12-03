@@ -58,12 +58,12 @@ function faceSvg(n, tint = ""){
   s.setAttribute("class", "face");
   const [l, r] = SIDES[n];
   const face = (m, v, shade) => `<g transform="matrix(${m.join(" ")})">`
-    + `<rect x="0" y="0" width="100" height="100" rx="26" fill="url(#dBody${tint})"/>` + pips(v, tint)
-    + (shade ? `<rect x="0" y="0" width="100" height="100" rx="26" fill="#1b1f27" opacity="${shade}"/>` : "") + `</g>`;
+    + `<rect x="0" y="0" width="100" height="100" rx="30" fill="url(#dBody${tint})"/>` + pips(v, tint)
+    + (shade ? `<rect x="0" y="0" width="100" height="100" rx="30" fill="#1b1f27" opacity="${shade}"/>` : "") + `</g>`;
   // spigoli e punte smussati: un contorno spesso con giunzioni tonde, e tutto il dado
   // rimpicciolito quanto basta perché resti delle stesse dimensioni
-  s.innerHTML = `<g transform="translate(50 50) scale(.93) translate(-50 -50)">`
-    + `<polygon points="${HEX}" fill="url(#dRim${tint})" stroke="url(#dRim${tint})" stroke-width="9" stroke-linejoin="round"/>`
+  s.innerHTML = `<g transform="translate(50 50) scale(.9) translate(-50 -50)">`
+    + `<polygon points="${HEX}" fill="url(#dRim${tint})" stroke="url(#dRim${tint})" stroke-width="13" stroke-linejoin="round"/>`
     + face(ISO.left, l, .10) + face(ISO.right, r, .24) + face(ISO.top, n, 0) + `</g>`;
   s.dataset.v = n;
   return s;

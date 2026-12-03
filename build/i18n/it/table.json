@@ -81,7 +81,14 @@
     "outcome": "Esito: {v}, {side}. {formula}",
     "closed": "Il Turno è chiuso: Nuovo tiro per continuare, Falò per ricominciare.",
     "not_here": "Qui non si può: questo tavolo mostra solo il gesto della sua tappa.",
-    "undo": "Annulli l'ultimo gesto: dadi, Tarocchi ed Eroe tornano come prima."
+    "undo": "Annulli l'ultimo gesto: dadi, Tarocchi ed Eroe tornano come prima.",
+    "same_result": "Il dado di mezzo va a {to}, ma il risultato resta {v}: in fila {row}, ora è l'altro {v} a stare in mezzo.",
+    "now_unleash": "Ora il risultato è {side}: si può sprigionare {cards}.",
+    "now_unleash_many": "Ora il risultato è {side}: si possono sprigionare {cards}.",
+    "now_unleash_try": "Al tavolo potreste continuare: ora il risultato è {side}, e si può sprigionare {cards}.",
+    "now_unleash_many_try": "Al tavolo potreste continuare: ora il risultato è {side}, e si possono sprigionare {cards}.",
+    "price": "Con il Prezzo il dado di mezzo va da {from} a {to}. In fila {row}, risultato {v}.",
+    "no_price": "Il dado di mezzo è a {v}: il Prezzo non può spostarlo oltre."
   },
   "tags": {
     "easy": "Facile",
@@ -236,5 +243,7 @@
     "prev": "Il tiro di prima",
     "hint_turn": "Sul tavolo c'è il tiro di prima. Per cominciare un Turno, tocca Tira i dadi.",
     "hint_trial": "Sul tavolo c'è il tiro di prima. Per cominciare, tocca Inizia la Prova."
-  }
+  },
+  "sound_label": "Suono",
+  "list_and": " e "
 }

@@ -8,13 +8,35 @@ const fill = UI.fill;
 const wait = ms => new Promise(r => setTimeout(r, Dice.reduce() ? 0 : ms));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 
+// le illustrazioni sul davanti, solo dove l'esempio le mette (Prima di giocare): Tommaso disegna Thaddeus con il martello,
+// Davide incolla un'illustrazione stampata di Osric, agile come un gatto. Le altre carte hanno il monogramma.
+// Segnaposto finché non arrivano le illustrazioni vere (RNP-SITE, Tavoli interattivi). "art" sta in actants.<id>
+const ART = {
+  // a matita: Thaddeus a mezzo busto con il martello alzato, tratti doppi e un po' storti, come disegnati a mano
+  hammer: `<svg viewBox="0 0 60 60" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="23" cy="17" r="6.5" stroke-width="2"/><path d="M17.5 19.5 Q23 27 28.5 19.5" stroke-width="1.1" opacity=".6"/>
+<path d="M10 54 C10.5 38 15 29 23 27.5 C30 28 34 32 37 37" stroke-width="2"/><path d="M23 27.5 C28 31 30.5 41 31 54" stroke-width="1.6"/>
+<path d="M37 37 L44.5 27" stroke-width="2.2"/><path d="M44.5 27 L47 9" stroke-width="2.2"/><path d="M45.6 26 L48 10" stroke-width="1" opacity=".55"/>
+<path d="M39 6 L54.5 9.5 L53.4 14.8 L38 11.3 Z" stroke-width="2"/><path d="M40.2 7.4 L53.6 10.6" stroke-width="1" opacity=".55"/>
+<path d="M14 40 L18 41 M27 38 L29 43" stroke-width="1" opacity=".5"/></g></svg>`,
+  // stampata: una piccola incisione in cornice, piena d'inchiostro. Il soggetto, un gatto sui tetti sotto la luna, è un segnaposto
+  // ricavato dal Tratto "agile come un gatto": l'esempio non dice cosa raffigura l'illustrazione
+  cat: `<svg viewBox="0 0 60 70" aria-hidden="true"><rect x="3" y="3" width="54" height="64" rx="1.5" fill="currentColor" opacity=".16"/>
+<rect x="3" y="3" width="54" height="64" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/>
+<circle cx="41" cy="18" r="7" fill="none" stroke="currentColor" stroke-width="1.4"/>
+<path d="M3 67 V49 L13 41 L23 49 V45 H33 V40 L45 31 L57 40 V67 Z" fill="currentColor"/>
+<path d="M27.5 45 C26 38 28 33.5 31.5 32.5 L30.5 27.5 L33.2 30.6 L36.3 30.6 L38.8 27.4 L38.3 32.6 C41.3 34.4 41.7 39.6 40 45 Z" fill="currentColor"/>
+<path d="M39.5 44 C46 43.5 48 39 45 35.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`};
+const front = a => a.art && ART[a.art] ? `<span class="ac-art ${a.art}">${ART[a.art]}</span>`
+  : `<span class="ac-mono" aria-hidden="true">${esc(a.name.replace(/^(lord|la|il|i|gli|le) /i, "")[0])}</span>`;
+
 // una carta: a è il testo dell'Attante (name, role, traits, special, goal); T i testi comuni
 function cardHtml(id, a, T, extra){
   const L = T.actant;
   const traits = a.traits.map((t, i) => `<li data-i="${i}"${(a.special || []).includes(i) ? ` class="special" title="${esc(L.special)}"` : ""}><span class="old">${esc(t)}</span></li>`).join("");
   return `<div class="ac-card" data-id="${id}" tabindex="0" role="button">
 <div class="ac-flip">
-<div class="ac-side ac-front"><span class="ac-mono" aria-hidden="true">${esc(a.name.replace(/^(lord|la|il|i|gli|le) /i, "")[0])}</span><span class="ac-name">${esc(a.name)}</span></div>
+<div class="ac-side ac-front">${front(a)}<span class="ac-name">${esc(a.name)}</span></div>
 <div class="ac-side ac-back"><span class="ac-name sm">${esc(a.name)}</span>
 <span class="ac-h">${esc(L.traits)}</span><ul class="ac-traits">${traits}</ul>
 ${a.goal ? `<span class="ac-h">${esc(L.goal)}</span><p class="ac-goal">${esc(a.goal)}</p>` : ""}
@@ -30,7 +52,7 @@ function mount(root, cfg, T, A){
 ${cards.some(c => (A[c.id].special || []).length) ? `<p class="ac-legend">✦ ${T.actant.special}</p>` : ""}
 <p class="caption" aria-live="polite"></p>${steps.length ? `<div class="ex-btns"><button type="button" class="replay">${T.example.replay}</button></div>` : ""}`;
   const cap = root.querySelector(".caption");
-  const on = () => Sfx.enabled(cfg.sound !== false);
+  const on = () => Sfx.enabled(cfg.sound === true);
   const sb = root.querySelector(".sound");
   const renderSound = () => UI.soundButton(sb, T, on());
   sb.onclick = () => Sfx.set(!on());

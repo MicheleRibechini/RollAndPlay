@@ -21,7 +21,7 @@ TAROT_IDS = ["talent", "passion", "ambition", "skill", "duty", "redemption"]   #
 MODES = ["turn", "trial"]
 GESTURES = ["reroll", "unleash", "swap", "shift", "tie"]
 STEPS = {"roll": ["dice"], "reroll": ["tarot", "to"], "kharma": [], "unleash": ["tarot"], "swap": [], "shift": [],
-         "tie": ["value"], "outcome": [], "stop": [], "bonfire": [], "swap_other": []}
+         "tie": ["value"], "outcome": [], "stop": [], "bonfire": [], "swap_other": [], "price": ["by"]}
 KEYS = {"about", "kind", "modes", "hash", "start", "gestures", "steps", "goal", "expect", "sound", "marks", "tarot", "hide", "rewind", "cards",
         "rows", "still", "cast", "tints"}
 KINDS = ["play", "ruler", "card", "layout", "actants", "sheet", "board"]   # play: sandbox e tavoli degli esempi; gli altri senza Turno
@@ -148,6 +148,8 @@ def check(tid, cfg):
         for k in ("to", "value"):
             if k in step:
                 check_die(step[k], f"{w}, passo {i}")
+        if do == "price" and step.get("by") not in (-1, 1):
+            fail(f"{w}: passo {i}, il Prezzo sposta il dado di mezzo di 1: by vale 1 o -1")
     if "sound" in cfg and not isinstance(cfg["sound"], bool):
         fail(f"{w}: sound vale true o false")
     for i, c in enumerate(cfg.get("cast") or [], 1):

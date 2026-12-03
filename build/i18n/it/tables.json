@@ -264,7 +264,8 @@
         "agile come un gatto",
         "Debito"
       ],
-      "goal": "una città che non abbia paura della ronda"
+      "goal": "una città che non abbia paura della ronda",
+      "art": "cat"
     },
     "thaddeus": {
       "name": "Thaddeus",
@@ -273,7 +274,8 @@
         "fabbro",
         "ha forgiato la catena del porto"
       ],
-      "goal": "spezzare le catene del lord, a cominciare da quella"
+      "goal": "spezzare le catene del lord, a cominciare da quella",
+      "art": "hammer"
     },
     "squad": {
       "name": "i Senza Catene",
@@ -294,6 +296,12 @@
   },
   "heroes": {
     "start": "Tocca una carta per girarla: davanti il Nome, dietro Tratti e Obiettivo."
+  },
+  "price": {
+    "start": "Dopo il Turno di Irene: in fila 2, 3, 4, risultato 3. La grata tiene.",
+    "say": {
+      "price": "Con il Prezzo il dado di mezzo sale di 1, da 3 a 4. In fila 2, 4, 4: risultato 4. In cambio, Hester si taglia sul ferro."
+    }
   },
   "condition": {
     "start": "La carta di Hester, dal retro.",

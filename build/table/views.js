@@ -4,10 +4,10 @@
 const Views = (() => {
 const fill = UI.fill;
 const head = sound => `<div class="head solo">${sound ? `<button type="button" class="sound" hidden></button>` : ""}</div>`;
-// il comando del suono di un tavolo che suona: acceso, salvo "sound": false
+// il comando del suono di un tavolo che suona: spento, salvo "sound": true (la sandbox)
 function sound(root, cfg, T){
   const b = root.querySelector(".sound");
-  const on = () => Sfx.enabled(cfg.sound !== false);
+  const on = () => Sfx.enabled(cfg.sound === true);
   if (!b) return on;
   const render = () => UI.soundButton(b, T, on());
   b.onclick = () => Sfx.set(!on());
@@ -169,7 +169,7 @@ function open(n, st, T, art, done, on){
   c.removeAttribute("tabindex"); c.setAttribute("role", "img");
   const label = () => c.setAttribute("aria-label", T.faces[Rules.shown(n, st.back).face][0]);
   label();
-  const turn = () => { st.back = !st.back; c.classList.toggle("back", st.back); Sfx.play("flip", on ? on() : Sfx.enabled(true)); label(); if (done) done(); };
+  const turn = () => { st.back = !st.back; c.classList.toggle("back", st.back); Sfx.play("flip", on ? on() : Sfx.enabled(false)); label(); if (done) done(); };
   box.querySelector(".zoom-turn").onclick = turn;
   c.addEventListener("click", turn);
   box.querySelector(".zoom-x").onclick = close;

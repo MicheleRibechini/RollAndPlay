@@ -1,0 +1,38 @@
+{
+  "about": "Come si gioca, tappa 6, Le Condizioni: dopo il Turno di Irene, 2, 3, 4; il Prezzo dà +1 al dado di mezzo, 2, 4, 4, risultato 4. Solo rigioco: il Prezzo si tratta a parole.",
+  "hide": [
+    "tarots"
+  ],
+  "start": {
+    "dice": [
+      2,
+      3,
+      4
+    ],
+    "tarots": {
+      "skill": "pride",
+      "duty": "obsession",
+      "redemption": "redemption h"
+    }
+  },
+  "steps": [
+    {
+      "do": "price",
+      "by": 1,
+      "say": "price"
+    }
+  ],
+  "expect": {
+    "phase": "fate",
+    "dice": [
+      2,
+      4,
+      4
+    ],
+    "tarots": {
+      "skill": "pride",
+      "duty": "obsession",
+      "redemption": "redemption h"
+    }
+  }
+}

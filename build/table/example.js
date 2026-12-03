@@ -32,7 +32,7 @@ function mount(root, cfg, T, art){
   el.trial.querySelector(".actor-name").textContent = S.trial || "";
   let e, mode = "example", busy = false, played = false, muted = false, tried = false, heroDie = null, otherDie = null, trialDie = null;
   const byId = new Map();
-  const soundOn = () => !muted && Sfx.enabled(cfg.sound !== false);
+  const soundOn = () => !muted && Sfx.enabled(cfg.sound === true);
   const sfx = name => Sfx.play(name, soundOn());
   const say = m => UI.text(T, m);
   function caption(text, warn){ el.cap.textContent = text || ""; el.cap.classList.toggle("warn", !!warn); }
@@ -123,6 +123,8 @@ function mount(root, cfg, T, art){
         await Dice.roll(byId.get(r.id), r.to, 0);
         await wait(140); await Dice.sort(el.row, [byId.get(r.id)]); break;
       }
+      case "price":
+        await bumpAll([[byId.get(r.id), r.to]]); await Dice.sort(el.row, [byId.get(r.id)]); break;
       case "unleash": {
         const c = card();
         await bumpAll([[byId.get(r.id), r.to]]); await Dice.sort(el.row, [byId.get(r.id)]);
@@ -192,7 +194,9 @@ function mount(root, cfg, T, art){
       if (n !== want) key = goal.do === "reroll" ? (Rules.TAROTS[n].die === Rules.TAROTS[want].die ? "same_die" : "other_die")
         : (Math.sign(r.to - r.from) === Math.sign(Rules.EFFECTS[Rules.shown(want, false).effect].step) ? "same_effect" : "other_effect");
     }
-    return `${fill(S.try[key], v)} ${fill(S.try.result || "", v)}`.trim();
+    // le note del Kharma (engine.js, notes): "al tavolo", perché in Prova tu il gesto è uno solo
+    const more = r.msgs.filter(m => m.key === "same_result" || m.key.startsWith("now_unleash")).map(m => UI.text(T, m, "_try"));
+    return [fill(S.try[key], v), fill(S.try.result || "", v), ...more].filter(Boolean).join(" ");
   }
   async function gesture(fn, target, n){
     if (mode !== "try" || busy || !goal) return;
@@ -272,8 +276,8 @@ function mount(root, cfg, T, art){
   el.b2.onclick = () => mode === "try" ? replay(false) : tryStart();
   el.act.onclick = rollAgain;
   el.stop.onclick = stopTrial;
-  el.sound.onclick = () => Sfx.set(!Sfx.enabled(cfg.sound !== false));
-  const renderSound = () => UI.soundButton(el.sound, T, Sfx.enabled(cfg.sound !== false));
+  el.sound.onclick = () => Sfx.set(!Sfx.enabled(cfg.sound === true));
+  const renderSound = () => UI.soundButton(el.sound, T, Sfx.enabled(cfg.sound === true));
   document.addEventListener("rnp-sound", renderSound);
   renderSound();
 
