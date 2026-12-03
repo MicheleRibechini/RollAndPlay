@@ -8,7 +8,7 @@ La build controlla ogni configurazione e si ferma con un errore se trova una chi
 
 | Chiave | Cosa contiene | Usata dal motore |
 |---|---|---|
-| `about` | Una riga per chi legge il file: quale esempio del manuale ripropone. | No, è un commento |
+| `about` | Una riga per chi legge il file: quale esempio del manuale ripropone. Non va nella pagina. | No, è un commento |
 | `kind` | Il componente: `play` (un Turno con il motore: la sandbox e, con `steps`, il tavolo dell'esempio), `ruler` (righello del Kairos), `card` (Tarocco annotato), `layout` (disposizione ufficiale sopra i dadi), `actants` (carte degli Attanti), `sheet` (foglio di carta A5), `board` (il tavolo intero: Tarocchi, dadi del tiro, carte e foglio degli appunti). Senza: `play`. | Sì |
 | `marks` | Solo `ruler`: i dadi degli Attanti dell'esempio, `[{"id": "lord", "g": 2}]`; `"tint": "R"` per il dado rosso di un Eroe. Nome e frase stanno nei testi, sotto `marks.<id>` (`name`, `label` facoltativo per un nome più corto sopra il dado, `line`). | Sì |
 | `tarot` | Solo `card`: il Tarocco da annotare, con la faccia fausta (`skill`). | Sì |
@@ -25,7 +25,7 @@ La build controlla ogni configurazione e si ferma con un errore se trova una chi
 | `goal` | L'obiettivo di Prova tu: `{"do": "reroll", "tarot": "skill"}`, il gesto che l'esempio chiede (`reroll`, `unleash`, `swap`, `shift`, `tie`). Con `"only": true` gli altri Tarocchi non rispondono. `{"do": "roll"}` e `{"do": "trial"}` danno il tasto Tira, a ripetizione: un tiro a caso, e nella Prova anche il passo della Prova; con `roll` anche un tocco su un dado lo ritira da solo. `{"do": "swap_other"}`: si tocca uno dei due dadi degli Attanti. Senza `goal`, niente Prova tu. I messaggi stanno nei testi, sotto `try`. | Sì |
 | `hide` | Cosa non si vede: `["tarots"]` (il tiro, la Prova), `["dice"]` (il Falò). | Sì |
 | `rewind` | `true` se l'esempio mostra un gesto che poi non si fa: dopo il rigioco il tavolo torna allo stato di partenza, con la frase `rewound`. | Sì |
-| `expect` | Lo stato finale atteso dopo i passi, nella forma di `start` più `phase`. Obbligatorio se ci sono passi. | Sì, nella verifica |
+| `expect` | Lo stato finale atteso dopo i passi, nella forma di `start` più `phase`. Obbligatorio se ci sono passi. Non va nella pagina. | Sì, nella verifica |
 
 ### Stato (`start`, `expect`)
 

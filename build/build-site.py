@@ -12,7 +12,6 @@ import datetime
 import html
 import json
 import re
-import shutil
 import sys
 import unicodedata
 from pathlib import Path
@@ -564,7 +563,7 @@ class Creation:
         if it["children"]:
             forms = []
             for ch in it["children"]:
-                cfull, cbase, cparam, cdesc = self.split_name(ch["text"])
+                cfull, _, cparam, cdesc = self.split_name(ch["text"])
                 fcode = self.code(cparam or cfull)
                 self.label(f"{cat}/{code}", fcode, cfull)
                 beast, extra = "", []
@@ -754,7 +753,7 @@ class Site:
 <script>try{{var t=localStorage.getItem("rnp-theme");if(t)document.documentElement.dataset.theme=t}}catch(e){{}}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Nunito+Sans:ital,wght@0,400;0,600;0,700;1,400;1,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Nunito+Sans:ital,wght@0,400;0,600;0,700;1,400;1,700&display=swap" rel="stylesheet">
 {links}{f'<style>{extra_css}</style>' if extra_css else ''}
 </head>
 <body>
@@ -1156,7 +1155,7 @@ class Site:
     def build(self):
         """Prepara tutto il sito in memoria e scrive solo alla fine: se qualcosa si ferma a metà,
         docs/ resta com'era, senza pagine nuove accanto a CSS o motore vecchi."""
-        files = {"assets/site.css": palette_css(self.palette) + "\n" + self.css,
+        files = {"assets/site.css": palette_css(self.palette) + "\n" + rnp_tables.strip_css(self.css),
                  "assets/site.js": self.js,
                  **TABLES.files(),
                  ".nojekyll": ""}

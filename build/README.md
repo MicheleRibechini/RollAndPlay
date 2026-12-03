@@ -19,7 +19,7 @@ Dopo ogni modifica a `table/`, `tables/` o alle regole, Claude lancia anche la v
 python build/tests/check_tables.py
 ```
 
-Lo script prepara tutto il sito in memoria e scrive solo alla fine, così una build che si ferma lascia `docs/` com'era. Scrive `docs/index.html`, `docs/<setting>/index.html` e `docs/assets/`, immagini dei setting comprese, ma solo i file il cui contenuto cambia: gli altri li segnala come `invariato`. Le pagine HTML cambiano sempre, perché portano il momento della build. I link a CSS, JavaScript, illustrazioni e suoni portano `?v=` con l'impronta del contenuto: il browser riscarica un file solo quando cambia davvero.
+Lo script prepara tutto il sito in memoria e scrive solo alla fine, così una build che si ferma lascia `docs/` com'era. Scrive `docs/index.html`, `docs/<setting>/index.html` e `docs/assets/`, immagini dei setting comprese, ma solo i file il cui contenuto cambia: gli altri li segnala come `invariato`. Le pagine HTML cambiano sempre, perché portano il momento della build. I link a CSS, JavaScript, illustrazioni e suoni portano `?v=` con l'impronta del contenuto: il browser riscarica un file solo quando cambia davvero. CSS e motore dei tavoli escono senza i commenti, che restano nei sorgenti: circa un quarto in meno da scaricare (`strip_css` e `strip_js` in `tables.py`). Nei dati della pagina le configurazioni dei tavoli arrivano senza `about` ed `expect`, che servono solo a chi legge il file e alla verifica.
 
 Non cancella niente, ma avvisa: un file di `docs/` che la build non genera più (un setting tolto, un'immagine cambiata) è ancora online e va eliminato a mano; una configurazione di `tables/` che nessuna pagina richiama è un tavolo dimenticato o un richiamo sbagliato.
 

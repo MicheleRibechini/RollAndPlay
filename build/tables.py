@@ -29,6 +29,34 @@ TINTS = ("", "R", "B", "G", "V", "Y")       # colori dei dadi: Eroi e Squadra og
 START_KEYS = {"dice", "hero", "other", "trial", "tarots", "phase"}
 
 
+# campi delle configurazioni che servono solo a chi legge il file (about) o alla verifica (expect): non vanno nella pagina
+PAGE_SKIP = ("about", "expect")
+
+
+def strip_js(src):
+    """Toglie dal motore generato le righe di solo commento: i sorgenti in build/table/ restano commentati,
+    la pagina scarica circa un quarto in meno. Vale solo per righe che cominciano con // o /* (mai dentro
+    una stringa nei moduli: lo controlla la verifica, che carica proprio questo file)."""
+    out, block = [], False
+    for line in src.split("\n"):
+        t = line.strip()
+        if block:
+            block = "*/" not in t
+            continue
+        if t.startswith("/*"):
+            block = "*/" not in t
+            continue
+        if t.startswith("//"):
+            continue
+        out.append(line)
+    return "\n".join(out)
+
+
+def strip_css(src):
+    """Toglie i commenti /* ... */ dal CSS pubblicato; il sorgente resta commentato."""
+    return re.sub(r"\n{2,}", "\n", re.sub(r"/\*.*?\*/", "", src, flags=re.S)).strip() + "\n"
+
+
 def fail(msg):
     sys.exit(f"ERRORE tavoli: {msg}")
 
@@ -243,12 +271,13 @@ class Tables:
         return {"texts": L["table"],
                 "art": {f: f"{root}assets/tarot/{f}.webp?v={self.hashes[f'assets/tarot/{f}.webp']}" for f in self.art},
                 "sfx": {s: f"{root}assets/sfx/{s}.mp3?v={self.hashes[f'assets/sfx/{s}.mp3']}" for s in self.sfx},
-                "tables": {t: dict(self.configs[t], texts=L["tables"].get(t, {})) for t in self.used},
+                "tables": {t: dict({k: v for k, v in self.configs[t].items() if k not in PAGE_SKIP},
+                                   texts=L["tables"].get(t, {})) for t in self.used},
                 "actants": L["tables"].get("actants", {})}     # le carte degli Attanti degli esempi
 
     # ---------- file comuni
     def css(self):
-        return (self.dir / "table.css").read_text(encoding="utf8").replace("\r\n", "\n")
+        return strip_css((self.dir / "table.css").read_text(encoding="utf8").replace("\r\n", "\n"))
 
     def js(self, expose=False):
         """Il motore in un file solo. expose: per la verifica, rende visibili regole e motore (window.__rnp)."""
@@ -259,7 +288,7 @@ class Tables:
         if expose:
             parts.append("window.__rnp = {Rules, Engine, Narrator};")
         parts.append("})();")
-        return "\n".join(parts) + "\n"
+        return strip_js("\n".join(parts)) + "\n"
 
     def files(self):
         """{percorso in docs/: contenuto} dei file comuni dei tavoli. Il CSS è un file a parte, non

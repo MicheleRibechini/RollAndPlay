@@ -1,20 +1,11 @@
-/* Tavoli interattivi di Roll&Play: file generato dalla build unendo build/table/, non si modifica qui. */
 (() => {
 "use strict";
-// ===== dice.js
-/* Dadi: disegno SVG in vista di tre quarti e animazioni (tiro, cambio di valore, riordino).
-   Non conosce le regole: mostra e anima i valori che gli si danno. Prototipo d'origine: prototypes/dadi.html. */
 const Dice = (() => {
 const NS = "http://www.w3.org/2000/svg";
-// posizioni dei punti su una griglia 3x3 (x, y in un viewBox 0-100)
 const P = {tl:[28,28], tr:[72,28], ml:[28,50], c:[50,50], mr:[72,50], bl:[28,72], br:[72,72]};
 const PIPS = {1:["c"], 2:["tr","bl"], 3:["tr","c","bl"], 4:["tl","tr","bl","br"],
               5:["tl","tr","c","bl","br"], 6:["tl","tr","ml","mr","bl","br"]};
 
-// gradienti condivisi da tutti i dadi della pagina, inseriti una volta sola.
-// Tinte: "" bianco, il tiro; "R" rosso, l'Eroe, come la faccia fausta dei Tarocchi;
-// "B" blu scuro, la Prova, come la faccia infausta: sta dalla parte del Mondo;
-// "G" verde, "V" viola, "Y" ocra: i segnalini degli altri Eroi e della Squadra, ognuno con il suo colore (Michele, 3 dicembre 2026)
 const DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true" id="rnp-dice-defs"><defs>
 <linearGradient id="dBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#f4f3ee"/><stop offset="1" stop-color="#dcdbd3"/></linearGradient>
 <linearGradient id="dEdge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset=".5" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#9c9a90" stop-opacity=".55"/></linearGradient>
@@ -41,14 +32,11 @@ function pips(n, tint = ""){
   let out = "";
   for (const k of PIPS[n]) {
     const [x, y] = P[k], r = n === 1 ? 10 : 8.5;
-    // incavo: un bordo chiaro sotto, il punto scuro sopra
     out += `<circle cx="${x + .6}" cy="${y + 1.2}" r="${r}" fill="${tint ? "#000000" : "#ffffff"}" opacity="${tint ? .45 : .9}"/>`
          + `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#dPip${tint ? "W" : ""})"/>`;
   }
   return out;
 }
-// vista di tre quarti: per ogni faccia in alto, le facce a sinistra e a destra di un dado vero
-// (facce opposte che sommano 7, 1-2-3 in senso antiorario attorno al loro vertice)
 const SIDES = {1:[2,3], 2:[4,6], 3:[5,1], 4:[6,2], 5:[1,3], 6:[4,5]};
 const S = 46, C = .866 * S, H = .5 * S, OX = 50, OY = 4;
 const ISO = {   // matrici affini: dal quadrato 0-100 della faccia allo schermo
@@ -64,8 +52,6 @@ function faceSvg(n, tint = ""){
   const face = (m, v, shade) => `<g transform="matrix(${m.join(" ")})">`
     + `<rect x="0" y="0" width="100" height="100" rx="30" fill="url(#dBody${tint})"/>` + pips(v, tint)
     + (shade ? `<rect x="0" y="0" width="100" height="100" rx="30" fill="#1b1f27" opacity="${shade}"/>` : "") + `</g>`;
-  // spigoli e punte smussati: un contorno spesso con giunzioni tonde, e tutto il dado
-  // rimpicciolito quanto basta perché resti delle stesse dimensioni
   s.innerHTML = `<g transform="translate(50 50) scale(.9) translate(-50 -50)">`
     + `<polygon points="${HEX}" fill="url(#dRim${tint})" stroke="url(#dRim${tint})" stroke-width="13" stroke-linejoin="round"/>`
     + face(ISO.left, l, .10) + face(ISO.right, r, .24) + face(ISO.top, n, 0) + `</g>`;
@@ -73,7 +59,6 @@ function faceSvg(n, tint = ""){
   return s;
 }
 const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-// ogni dado tiene le sei facce impilate: se ne vedono al massimo due, mentre gira
 function make(v, tint = "", label = ""){
   ensureDefs();
   const d = document.createElement("div");
@@ -86,7 +71,6 @@ function make(v, tint = "", label = ""){
   return d;
 }
 function showFaces(d, a, b, mix){
-  // a sotto, piena; b sopra, con opacità mix: un crossfade continuo tra due facce vicine
   for (const f of d.querySelectorAll("svg.face")) {
     const v = +f.dataset.v;
     f.style.opacity = v === a ? 1 : v === b ? mix : 0;
@@ -95,15 +79,11 @@ function showFaces(d, a, b, mix){
 }
 function show(d, n){ showFaces(d, n, 0, 0); d.dataset.v = n; }
 
-// curve
 const clamp = x => Math.min(1, Math.max(0, x));
 const outQ = x => 1 - (1 - x) * (1 - x), inQ = x => x * x;
 const bump = x => Math.sin(Math.PI * clamp(x));
-// ordine delle facce nel giro: mescolato, così il passaggio non sembra un conteggio
 const CYCLE = [1, 5, 3, 6, 2, 4];
-// tempi del tiro, in frazioni della durata: fine della carica, punto più alto, appoggio
 const A = .07, UP = .40, DOWN = .70, HEIGHT = 70;
-// la rotazione parte al 90% della salita e finisce al 10% della discesa
 const SPIN0 = A + (UP - A) * (1 - Math.sqrt(.1));
 const SPIN1 = UP + (DOWN - UP) * Math.sqrt(.1);
 
@@ -111,7 +91,6 @@ function roll(d, final, delay = 0){
   if (reduce()) { show(d, final); return Promise.resolve(); }
   const T = 1100, body = d.querySelector(".body"), shadow = d.querySelector(".shadow");
   const start = CYCLE.indexOf(+d.dataset.v);
-  // passi nel giro: almeno 12, e l'ultimo cade sulla faccia finale
   let k = 12; while (CYCLE[(start + k) % 6] !== final) k++;
   let landed = false;   // la faccia finale è già al suo posto
   return new Promise(res => setTimeout(() => {
@@ -122,27 +101,22 @@ function roll(d, final, delay = 0){
       if (u > A && u <= UP) y = -HEIGHT * outQ((u - A) / (UP - A));
       else if (u > UP && u < DOWN) y = -HEIGHT * (1 - inQ((u - UP) / (DOWN - UP)));
       else if (u >= .78 && u < .92) y = -9 * bump((u - .78) / .14);           // rimbalzo
-      // schiacciamento: carica, partenza, appoggio, secondo appoggio
       let sx = 1, sy = 1;
       const sq = (c, w, amt) => { const b = bump((u - c) / w); sx += amt * b; sy -= amt * 1.15 * b; };
       if (u < A + .02) sq(0, A + .02, .14);
       if (u > A && u < A + .10) sq(A, .10, -.08);
       if (u > DOWN && u < .78) sq(DOWN, .08, .16);
       if (u > .92) sq(.92, .08, .05);
-      // rotazione, lineare, e sfocatura solo mentre gira
       const sp = clamp((u - SPIN0) / (SPIN1 - SPIN0));
       const spinning = u > SPIN0 && u < SPIN1;
       const blur = spinning ? 2.6 * Math.min(1, sp / .15, (1 - sp) / .25) : 0;
       body.style.transform = `translateY(${y + (1 - sy) * 36}px) rotate(${360 * sp}deg) scale(${sx},${sy})`;
       body.style.filter = blur > .05 ? `blur(${blur.toFixed(2)}px)` : "";
-      // il passaggio tra le facce finisce all'85% del giro: l'ultimo tratto, ancora sfocato,
-      // è già sulla faccia finale, e la discesa parte nitida
       const phi = Math.min(1, sp / .85) * k;
       if (spinning && phi < k) {
         const i = Math.floor(phi);
         showFaces(d, CYCLE[(start + i) % 6], CYCLE[(start + i + 1) % 6], phi - i);
       } else if (u > SPIN0 && !landed) { show(d, final); landed = true; }
-      // ombra: si stringe e schiarisce con l'altezza
       const h = -Math.min(0, y) / HEIGHT;
       shadow.style.transform = `scale(${(1 - .55 * h) * sx})`;
       shadow.style.opacity = 1 - .65 * h;
@@ -153,9 +127,6 @@ function roll(d, final, delay = 0){
   }, delay));
 }
 
-// riordino della fila, FLIP: posizione prima, riordino nel DOM, posizione dopo, animazione della differenza.
-// Salta solo il dado che è cambiato (o tutti, dopo un tiro); gli altri scorrono piatti per fargli posto,
-// così non sembra che qualcuno li abbia toccati
 function sort(row, changed){
   const dice = [...row.children], sorted = [...dice].sort((a, b) => a.dataset.v - b.dataset.v);
   if (sorted.every((d, i) => d === dice[i])) return Promise.resolve();   // ordine invariato: nessuno si muove
@@ -172,9 +143,6 @@ function sort(row, changed){
   return new Promise(res => setTimeout(res, still ? 0 : T));
 }
 
-// un dado che cambia valore senza essere tirato: un balzo breve. Sale rimpicciolendo fino al 75%,
-// in alto cambia faccia e "scoppia" a mezz'aria (110%, poi 100%), poi scende e rimbalza di un 5%
-// della sua altezza prima di posarsi. Il cambio di faccia, a dado piccolo e in movimento, lo copre lo scoppio.
 function set(d, v){
   const from = +d.dataset.v;
   if (from === v) return Promise.resolve();
@@ -193,7 +161,6 @@ function set(d, v){
       else if (u < BACK) { y = -H; k = 1.10 - .10 * inQ((u - POP) / (BACK - POP)); }       // e torna al 100%
       else if (u < DOWN1) { y = -H * (1 - inQ((u - BACK) / (DOWN1 - BACK))); }           // discesa
       else if (u < BNC) { y = -B * bump((u - DOWN1) / (BNC - DOWN1)); }                    // rimbalzo
-      // un piccolo schiacciamento a ogni appoggio
       let sx = 1, sy = 1;
       const sq = (c, w, amt) => { const bb = bump((u - c) / w); sx += amt * bb; sy -= amt * 1.15 * bb; };
       if (u > DOWN1 - .02 && u < DOWN1 + .06) sq(DOWN1 - .02, .08, .10);
@@ -212,23 +179,15 @@ function set(d, v){
 
 return {make, show, roll, set, sort, reduce};
 })();
-// ===== rules.js
-/* Le regole come dati (RNP-DESIGN: Sorte, Kharma, Tarocchi, Prova). Solo funzioni pure, nessun disegno.
-   Quando una regola cambia in RNP-DESIGN si cambia qui, e la verifica dei tavoli (build/tests) dice
-   quali esempi del manuale non tornano più. Nomi dei termini: colonna Inglese del glossario. */
 const Rules = (() => {
 const MIN = 1, MAX = 6;
 const PHASES = ["roll", "fate", "kharma", "outcome"];
-// il dado che un Tarocco ritira: 0 il più basso, 1 quello di mezzo, 2 il più alto; e il Tratto della carta che lo dice
 const DIE_TRAITS = ["easy", "uncertain", "hard"];
-// secondo Tratto della carta: con quale esito si sprigiona (trigger) e dove porta il dado di mezzo (step)
 const EFFECTS = {
   effective:  {trigger: "pos", step: +1},
   comforting: {trigger: "neg", step: +1},
   costly:     {trigger: "pos", step: -1},
   punishing:  {trigger: "neg", step: -1}};
-// disposizione ufficiale: in alto quelli che si sprigionano con Positivo, sotto con Negativo;
-// da sinistra a destra il dado più basso, quello di mezzo, il più alto
 const TAROTS = [
   {auspicious: {face: "talent",     effect: "effective"},  ominous: {face: "impetus",    effect: "costly"},    die: 0},
   {auspicious: {face: "passion",    effect: "effective"},  ominous: {face: "nightmare",  effect: "costly"},    die: 1},
@@ -236,19 +195,14 @@ const TAROTS = [
   {auspicious: {face: "skill",      effect: "comforting"}, ominous: {face: "pride",      effect: "punishing"}, die: 0},
   {auspicious: {face: "duty",       effect: "comforting"}, ominous: {face: "obsession",  effect: "punishing"}, die: 1},
   {auspicious: {face: "redemption", effect: "comforting"}, ominous: {face: "trauma",     effect: "punishing"}, die: 2}];
-// la Prova: parte da un grado, si muove di 1 a ogni Esito, a 1 o a 6 si chiude;
-// dopo un successo che la porta a 4 o a 5 si può dire "Basta così" e chiuderla lì (Michele, 2 dicembre 2026)
 const TRIAL = {start: 2, step: 1, close: [MIN, MAX], stop: [4, 5]};
 const HERO_START = 6;
 
 const outcome = v => v >= 4 ? "pos" : "neg";
 const shown = (n, back) => TAROTS[n][back ? "ominous" : "auspicious"];
-// il Tarocco con questa faccia, su un lato o sull'altro
 const tarotOf = face => TAROTS.findIndex(t => t.auspicious.face === face || t.ominous.face === face);
 
-// Sorte: si ritira solo con un Tarocco in verticale
 const canReroll = st => !st.h;
-// Kharma, sprigionare: serve l'esito che la faccia chiede, e il dado di mezzo deve potersi spostare
 function unleash(n, back, mid){
   const {trigger, step} = EFFECTS[shown(n, back).effect];
   if (outcome(mid) !== trigger) return {ok: false, key: "no_outcome", vars: {need: trigger, have: outcome(mid), v: mid}};
@@ -256,17 +210,14 @@ function unleash(n, back, mid){
   if (to < MIN || to > MAX) return {ok: false, key: "no_move", vars: {v: mid}};
   return {ok: true, to};
 }
-// Kharma, sull'Eroe: lo scambio inverte i due gradi; l'avvicinamento porta ciascuno di 1 verso l'altro
 const swap = (h, m) => [m, h];
 const shift = (h, m) => [h > m ? h - 1 : h + 1, m > h ? m - 1 : m + 1];
-// Kharma, dadi uguali: due dadi uguali del tiro si allontanano di 1, se restano tra 1 e 6
 function tie(values, i){
   const v = values[i], twin = values.findIndex((x, j) => j !== i && x === v);
   if (twin < 0) return {ok: false, key: "no_tie", vars: {v}};
   if (v === MIN || v === MAX) return {ok: false, key: "tie_edge", vars: {v}};
   return {ok: true, twin, up: v + 1, down: v - 1};
 }
-// la Prova dopo un Esito
 function trialStep(g, v){
   const up = outcome(v) === "pos";
   const to = Math.min(MAX, Math.max(MIN, g + (up ? TRIAL.step : -TRIAL.step)));
@@ -277,20 +228,14 @@ function trialStep(g, v){
 return {MIN, MAX, PHASES, DIE_TRAITS, EFFECTS, TAROTS, TRIAL, HERO_START,
         outcome, shown, tarotOf, canReroll, unleash, swap, shift, tie, trialStep};
 })();
-// ===== tarot.js
-/* Tarocchi: disegno delle carte, stile grafico. Nome, Tratti delle carte, presagio e icone li disegna il codice;
-   l'illustrazione viene da assets/tarot/<face>.webp se la build l'ha trovata, altrimenti è generata qui.
-   Prototipo d'origine: prototypes/tarocchi.html. */
 const Tarot = (() => {
 const SIGIL = {auspicious: "☀", ominous: "☽"};   // sole e luna
 
-// ---------- icone del piede
 function hexPts(cx, cy, r){   // esagono con la punta in alto
   return [0,1,2,3,4,5].map(k => { const a = Math.PI / 180 * (60 * k - 90);
     return `${(cx + r * Math.cos(a)).toFixed(2)},${(cy + r * Math.sin(a)).toFixed(2)}`; }).join(" ");
 }
 function hexStack(die, label){
-  // tre dadi uno sopra l'altro: in alto il più alto, in basso il più basso; acceso quello che il Tarocco ritira
   let g = `<rect x=".7" y=".7" width="12.6" height="34.6" rx="3" fill="none" stroke="currentColor" stroke-width="1.1"/>`;
   [2, 1, 0].forEach((d, k) => {
     const on = d === die, cy = 7.6 + k * 10.4;
@@ -299,7 +244,6 @@ function hexStack(die, label){
   return `<svg class="hexes" viewBox="0 0 14 36" role="img" aria-label="${label}">${g}</svg>`;
 }
 function effectIcon(trigger, step, label){
-  // un rettangolo verticale: sopra la spunta (Positivo) o la X (Negativo), sotto il dado di mezzo con +1 o -1
   const mark = trigger === "pos"
     ? `<path d="M3.6 8.6 L6.1 11.1 L10.6 5.9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`
     : `<path d="M4.3 5.8 L9.7 11.2 M9.7 5.8 L4.3 11.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`;
@@ -309,8 +253,6 @@ function effectIcon(trigger, step, label){
     + `<text x="7" y="27.6" text-anchor="middle" font-family="Nunito Sans,system-ui,sans-serif" font-weight="800" font-size="5.4" fill="var(--hex-ink)">${step > 0 ? "+1" : "-1"}</text></svg>`;
 }
 
-// ---------- illustrazione generata: un primo abbozzo, uguale per tutte le carte della stessa faccia,
-// con piccole variazioni per carta (numero dei raggi, stelle, macchie), finché manca il file dell'illustrazione
 function rng(seed){ let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 function artAuspicious(seed){
   const R = rng(seed + 11), n = 36 + 4 * (seed % 3), cx = 50, cy = 58;
@@ -330,19 +272,16 @@ function artAuspicious(seed){
 function artOminous(seed){
   const R = rng(seed + 7), cx = 50, cy = 58;
   let blots = "", stars = "";
-  // macchie d'ombra lungo i bordi
   for (let k = 0; k < 22; k++) {
     const edge = k % 4, t = R();
     const x = edge === 0 ? -4 + 8 * R() : edge === 1 ? 104 - 8 * R() : t * 100;
     const y = edge === 2 ? -4 + 8 * R() : edge === 3 ? 144 - 8 * R() : t * 140;
     blots += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(5 + 11 * R()).toFixed(1)}" ry="${(4 + 12 * R()).toFixed(1)}" fill="var(--ominous-2)" opacity="${(.28 + .3 * R()).toFixed(2)}"/>`;
   }
-  // macchie più piccole, sparse anche verso il centro, lontane dalla luna
   for (let k = 0; k < 10; k++) {
     let x, y; do { x = 6 + 88 * R(); y = 10 + 120 * R(); } while (Math.hypot(x - cx, y - cy) < 30);
     blots += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(2.5 + 5 * R()).toFixed(1)}" ry="${(2 + 4.5 * R()).toFixed(1)}" fill="var(--ominous-2)" opacity="${(.25 + .3 * R()).toFixed(2)}"/>`;
   }
-  // stelle a quattro punte, sparse attorno alla luna
   for (let k = 0; k < 11; k++) {
     let x, y; do { x = 8 + 84 * R(); y = 22 + 80 * R(); } while (Math.hypot(x - cx, y - cy) < 25);
     const s = 1.2 + 2.4 * R();
@@ -356,8 +295,6 @@ function artOminous(seed){
     + `<circle cx="${cx}" cy="${cy}" r="16" fill="var(--ominous)" mask="url(#moon${seed})"/></svg>`;
 }
 
-// una faccia della carta. tarot: la voce di Rules.TAROTS; n: la sua posizione; which: "auspicious" o "ominous";
-// T: i testi del motore; art: {faccia: indirizzo dell'illustrazione}
 function side(tarot, n, which, T, art){
   const {face, effect} = tarot[which], {trigger, step} = Rules.EFFECTS[effect];
   const [name, omen] = T.faces[face];
@@ -372,7 +309,6 @@ function side(tarot, n, which, T, art){
     + `<div class="plate">${effectIcon(trigger, step, `${T.eff_label[trigger]} ${T.eff_label[step > 0 ? "up" : "down"]}`)}</div></div>`
     + `</div></div>`;
 }
-// la carta intera, nel suo spazio; state: {h, back}
 function card(tarot, n, state, T, art){
   return `<div class="slot"><div class="tarot${state.h ? " h" : ""}${state.back ? " back" : ""}" data-n="${n}" tabindex="0" role="button" aria-label="${T.card_aria}">`
     + `<div class="flip">${side(tarot, n, "auspicious", T, art)}${side(tarot, n, "ominous", T, art)}</div></div></div>`;
@@ -380,11 +316,6 @@ function card(tarot, n, state, T, art){
 
 return {card, side};
 })();
-// ===== sfx.js
-/* Effetti sonori dei tavoli: assets/sfx/<nome>.mp3, se la build li ha trovati (roll, bump, rotate, flip).
-   Un file che manca è un suono che non c'è, senza errori. Acceso o spento: la scelta del lettore vale per tutti
-   i tavoli del sito e il browser la ricorda; senza scelta vale quella del tavolo ("sound" nella configurazione).
-   Prima del primo tocco del lettore i browser non suonano: il tiro iniziale resta muto. */
 const Sfx = (() => {
 const KEY = "rnp-sound", VOLUME = .7;
 let urls = {}, choice = null;                     // choice: la scelta di questa visita, se il browser non la ricorda
@@ -404,7 +335,6 @@ function set(on){
   try { localStorage.setItem(KEY, choice); } catch (e) { /* senza memoria vale per questa visita */ }
   document.dispatchEvent(new CustomEvent("rnp-sound", {detail: on}));
 }
-// suona una copia, così due suoni uguali vicini si sovrappongono invece di interrompersi
 function play(name, on){
   if (!on || !base[name]) return;
   const a = base[name].cloneNode();
@@ -414,18 +344,11 @@ function play(name, on){
 }
 return {init, has, enabled, set, play};
 })();
-// ===== engine.js
-/* Stato e azioni di un tavolo. Niente disegno e niente testi: ogni azione cambia lo stato e restituisce
-   cosa è successo (valori prima e dopo, quali dadi) e i messaggi come chiavi dei file di lingua con le loro
-   variabili, in codici (facce, esiti), così la stessa azione vale in ogni lingua e si verifica senza browser.
-   Il disegno e le animazioni li fa mount.js, nello stesso ordine. */
 const Engine = (() => {
-// msg: dove va un messaggio. "say": spiegazione e registro; "warn": solo spiegazione, in evidenza; "log": solo registro
 const say = (key, vars = {}) => ({to: "say", key, vars});
 const warn = (key, vars = {}) => ({to: "warn", key, vars});
 const log = (key, vars = {}) => ({to: "log", key, vars});
 
-// cfg: la configurazione del tavolo (build/tables/<id>.json); rng: il caso, di norma Math.random
 function create(cfg = {}, rng = Math.random){
   const start = cfg.start || {};
   const allowed = g => !cfg.gestures || cfg.gestures.includes(g);
@@ -445,9 +368,6 @@ function create(cfg = {}, rng = Math.random){
   const sortDice = () => s.dice.sort((a, b) => a.v - b.v);   // stabile: a parità resta l'ordine di prima
   const faceOf = n => Rules.shown(n, s.tarots[n].back).face;
   const closed = () => warn("closed");
-  // dopo un gesto del Kharma, due dinamiche che le regole non dicono da sole (RNP-SITE, Tavoli interattivi):
-  // il dado di mezzo si sposta ma il risultato resta, perché un altro dado aveva già quel valore;
-  // il risultato cambia esito e ora si possono sprigionare Tarocchi che prima no. "Al tavolo": vale anche dove il tavolo non permette il gesto
   function notes(v1, moved, touched){
     const out = [], v2 = mid();
     if (moved !== undefined && moved !== v1 && v2 === v1) out.push(say("same_result", {from: v1, to: moved, row: row(), v: v2}));
@@ -457,12 +377,10 @@ function create(cfg = {}, rng = Math.random){
     }
     return out;
   }
-  // Annulla (RNP-SITE, Prova un Turno): gli stati prima di ogni gesto della fase in corso. Il tiro e il cambio di fase lo svuotano
   let hist = [];
   const remember = () => hist.push({dice: s.dice.map(d => ({...d})), hero: s.hero, tarots: s.tarots.map(t => ({...t}))});
   const forget = () => { hist = []; };
 
-  // stato di partenza dei Tarocchi: {"skill": "pride h"} = il Tarocco skill/pride mostra pride, in orizzontale
   function applyTarots(map){
     for (const [id, how] of Object.entries(map || {})) {
       const n = Rules.tarotOf(id), [face, h] = how.split(" ");
@@ -474,7 +392,6 @@ function create(cfg = {}, rng = Math.random){
 
   const api = {
     state: s, mid, row, faceOf, isTrial,
-    // ---------- cosa si può toccare adesso (per gli aloni verdi)
     canTarot(n){
       if (s.phase === "fate") return allowed("reroll") && Rules.canReroll(s.tarots[n]);
       if (s.phase === "kharma") return allowed("unleash") && Rules.unleash(n, s.tarots[n].back, mid()).ok;
@@ -483,7 +400,6 @@ function create(cfg = {}, rng = Math.random){
     canHero: () => s.phase === "kharma" && (allowed("swap") || allowed("shift")) && s.hero !== mid(),
     canTie: id => s.phase === "kharma" && allowed("tie") && Rules.tie(vals(), s.dice.findIndex(d => d.id === id)).ok,
     canUndo: () => (s.phase === "fate" || s.phase === "kharma") && hist.length > 0,
-    // toglie l'ultimo gesto della fase in corso: dadi, Tarocchi ed Eroe tornano come prima
     undo(){
       if (!api.canUndo()) return {ok: false, msgs: []};
       const p = hist.pop();
@@ -491,7 +407,6 @@ function create(cfg = {}, rng = Math.random){
       return {ok: true, msgs: [say("undo")]};
     },
 
-    // ---------- turno: un tiro nuovo; con il Falò, Tarocchi verticali e fausti ed Eroe al grado di partenza
     newTurn(bonfire){
       s.phase = "roll"; s.trial.canStop = false; forget();
       const msgs = [];
@@ -510,7 +425,6 @@ function create(cfg = {}, rng = Math.random){
       s.phase = "fate"; s.rollNo++; forget();
       return {values: v, msgs: [say("roll", {n: s.rollNo, row: row(), v: mid()})]};
     },
-    // ---------- Sorte
     reroll(n, to){
       if (s.phase === "outcome") return {ok: false, msgs: [closed()]};
       if (s.phase !== "fate") return {ok: false, msgs: []};
@@ -529,7 +443,6 @@ function create(cfg = {}, rng = Math.random){
       s.phase = "kharma"; forget();
       return {ok: true, msgs: [say("to_kharma")]};
     },
-    // ---------- Kharma
     unleash(n){
       if (s.phase === "outcome") return {ok: false, msgs: [closed()]};
       if (s.phase !== "kharma") return {ok: false, msgs: []};
@@ -555,7 +468,6 @@ function create(cfg = {}, rng = Math.random){
       const key = kind === "swap" ? "swap" : Math.abs(h1 - m1) === 1 ? "shift_one" : "shift";
       return {ok: true, id: d.id, hero: h2, mid: m2, msgs: [say(key, {h1, m1, h2, m2, row: row(), v: mid()}), ...notes(m1, m2)]};
     },
-    // Kharma tra due Attanti: l'Eroe e l'altro Attante si scambiano i gradi (tappa 5, la Squadra e Thaddeus)
     swapOther(){
       if (s.phase === "outcome") return {ok: false, msgs: [closed()]};
       if (s.other === undefined) return {ok: false, msgs: []};
@@ -563,7 +475,6 @@ function create(cfg = {}, rng = Math.random){
       [s.hero, s.other] = [s.other, s.hero];
       return {ok: true, hero: s.hero, other: s.other, msgs: []};
     },
-    // solo per mostrare il riordino (Tre dadi): un dado si ritira da solo, senza Tarocchi. Non è una regola del Turno
     rerollDie(id, to){
       const d = s.dice.find(x => x.id === id), from = d.v;
       d.v = to ?? die(); sortDice();
@@ -581,7 +492,6 @@ function create(cfg = {}, rng = Math.random){
       return {ok: true, ids: [a.id, b.id], up: c.up, down: c.down,
               msgs: [say("tie", {v, up: c.up, down: c.down, row: row(), r: mid()}), ...notes(v1)]};
     },
-    // ---------- Esito; nella Prova, il passo della Prova e l'eventuale Eventualità
     conclude(){
       if (s.phase !== "kharma") return {ok: false, msgs: []};
       s.phase = "outcome"; forget();
@@ -589,19 +499,16 @@ function create(cfg = {}, rng = Math.random){
       if (!isTrial()) return {ok: true, v, msgs: [say("outcome", {v, side, formula: v})]};
       return {ok: true, v, trial: true, msgs: [log("trial.outcome", {v, side, action: side})]};
     },
-    // il passo della Prova dopo l'Esito: a parte, perché l'interfaccia lo mostra dopo l'Esito
     advanceTrial(){
       const v = mid(), from = s.trial.g, st = Rules.trialStep(from, v);
       s.trial.g = st.to; s.trial.ended = st.ended; s.trial.canStop = st.canStop;
       return {v, from, to: st.to, up: st.up, ended: st.ended, canStop: st.canStop};
     },
-    // "Basta così": dopo un successo a 4 o a 5 la Prova si chiude lì, finché non si tira di nuovo
     stopTrial(){
       if (s.phase !== "outcome" || !s.trial.canStop) return {ok: false, msgs: []};
       s.trial.ended = true; s.trial.canStop = false;
       return {ok: true, g: s.trial.g, msgs: [log("trial.stopped", {g: s.trial.g})]};
     },
-    // la frase successiva di un'Eventualità (lista di n frasi, a rotazione), o -1 se a quel risultato non ce n'è
     event(v, n){
       if (!n) return -1;
       const i = s.events[v] = ((s.events[v] ?? Math.floor(rng() * n)) + 1) % n;
@@ -611,14 +518,12 @@ function create(cfg = {}, rng = Math.random){
       s.trial = {g: start.trial ?? Rules.TRIAL.start, ended: false, canStop: false};
       return {g: s.trial.g, msgs: [log("trial.start", {g: s.trial.g})]};
     },
-    // cambio di scheda: registro e Tarocchi da capo, Eroe al grado di partenza
     switchMode(m){
       s.mode = m; s.rollNo = 0; s.phase = "roll"; forget();
       s.tarots.forEach(t => { t.h = false; t.back = false; });
       s.hero = Rules.HERO_START;
     },
 
-    // ---------- per i tavoli degli esempi e per la verifica: i passi di build/tables/<id>.json, senza animazioni
     play(step){
       const n = () => { const i = Rules.tarotOf(step.tarot); if (i < 0) throw new Error(`Tarocco sconosciuto: ${step.tarot}`); return i; };
       const dieWith = v => { const d = s.dice.find(x => x.v === v); if (!d) throw new Error(`Nessun dado a ${v}`); return d.id; };
@@ -636,7 +541,6 @@ function create(cfg = {}, rng = Math.random){
         default: throw new Error(`Passo sconosciuto: ${step.do}`);
       }
     },
-    // lo stato in forma leggibile, come "expect" nelle configurazioni
     snapshot(){
       const tarots = {};
       s.tarots.forEach((t, n) => {
@@ -651,9 +555,7 @@ function create(cfg = {}, rng = Math.random){
   return api;
 }
 
-// un tavolo d'esempio rigiocato da capo: lo stato di partenza, poi i passi. Se un passo non riesce, si ferma lì
 function replay(cfg){
-  // il rigioco mostra l'esempio: tutti i gesti valgono, anche quelli che Prova tu non permette
   const e = create(Object.assign({}, cfg, {gestures: undefined}), () => { throw new Error("un passo senza valore ha chiesto un numero a caso"); });
   if (cfg.start && cfg.start.dice) e.roll(cfg.start.dice);
   if (cfg.start && cfg.start.phase === "kharma") e.toKharma();
@@ -666,19 +568,11 @@ function replay(cfg){
 
 return {create, replay};
 })();
-// ===== narrator.js
-/* Frasi del Narratore nella Prova. Le frasi della situazione stanno nei testi del tavolo
-   (i18n/<lingua>/tables.json, chiave trial), le formule del sì e del no nei testi del motore. */
 const Narrator = (() => {
-// la frase dello stato comincia con la risposta: il grado della Prova e la sua formula ("3: No, ma...").
-// Prima di lei, il riquadro dice l'esito del tiro e la sua spinta sulla Prova (step); per ultima l'Eventualità (RNP-DESIGN, Forme).
-// Dopo "No." e "Sì." la frase ricomincia con la maiuscola, dopo "No, ma..." continua
 function line(T, g, text){
   const f = T.formula[g];
   return `${g}: ${f} ${f.endsWith("...") ? text : text[0].toUpperCase() + text.slice(1)}`;
 }
-// la frase dopo un Esito, il passo nel registro, l'Eventualità e la chiusura.
-// step: {from, to, up, ended}; S: i testi della situazione; evt: l'indice della frase dell'Eventualità, o -1
 function afterStep(T, S, v, step, evt){
   const text = line(T, step.to, S.lines[step.up ? "up" : "down"][step.to]);
   const head = UI.fill(T.trial.step[step.up ? "up" : "down"], {v, to: step.to});
@@ -690,21 +584,15 @@ function afterStep(T, S, v, step, evt){
 }
 const opening = (T, S, g) => line(T, g, S.lines.start);
 const stop = (T, S, g) => line(T, g, S.lines.stop[g]);
-// quante frasi ha l'Eventualità di un risultato (0 se non ce n'è)
 const eventCount = (S, v) => (S.events[v] || []).length;
 
 return {line, afterStep, opening, stop, eventCount};
 })();
-// ===== ui.js
-/* Interfaccia di un tavolo: schede, barra delle fasi, spiegazione, carte, risultato, registro.
-   Disegna lo stato del motore con i testi della lingua; non decide niente. */
 const UI = (() => {
 const fill = (s, v = {}) => s.replace(/\{(\w+)\}/g, (_, k) => k in v ? v[k] : `{${k}}`);
-// simboli del pulsante di fase: avanti (›) e, a Prova chiusa, ricomincia (›|)
 const NEXT_ICON = {
   next: `<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 L10.5 8 L6 12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   restart: `<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 3.5 L9 8 L4.5 12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 3.5 V12.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`};
-// altoparlante, con le onde o barrato
 const SOUND_ICON = {
   on: `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5h3l4-3.5v12l-4-3.5h-3z" fill="currentColor"/><path d="M13.2 7.3a4 4 0 0 1 0 5.4M15.4 5.2a7 7 0 0 1 0 9.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`,
   off: `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5h3l4-3.5v12l-4-3.5h-3z" fill="currentColor"/><path d="M13.5 7.5l4.5 5M18 7.5l-4.5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`};
@@ -726,11 +614,9 @@ const MARKUP = `<div class="head"><div class="tabs" role="tablist"></div><button
 </div>
 <div class="log"><ol></ol></div>`;
 
-// un messaggio del motore in testo: i codici delle variabili diventano parole della lingua
 function textOf(T, m, suffix = ""){
   const tpl = m.key.startsWith("trial.") ? T.trial.log[m.key.slice(6)] : T.log[m.key + suffix] || T.log[m.key];
   const v = {...m.vars};
-  // un elenco di Tarocchi: "il Talento, la Passione e l'Ambizione"
   if (Array.isArray(v.cards)) { const c = v.cards.map(f => T.the_face[f]); v.cards = c.length > 1 ? c.slice(0, -1).join(", ") + T.list_and + c[c.length - 1] : c[0]; }
   for (const k of ["card", "other"]) if (k in v) v[k] = T.faces[v[k]][0];
   for (const k of ["need", "have", "side"]) if (k in v) v[k] = T[v[k]];
@@ -740,7 +626,6 @@ function textOf(T, m, suffix = ""){
   if ("formula" in v) v.formula = T.formula[v.formula];
   return fill(tpl, v);
 }
-// il comando del suono, con l'icona e il testo per lo stato; si vede solo se ci sono suoni
 function soundButton(b, T, on){
   b.hidden = !Sfx.has();
   b.innerHTML = SOUND_ICON[on ? "on" : "off"] + `<span class="s-txt">${T.sound_label}</span>`;
@@ -748,10 +633,8 @@ function soundButton(b, T, on){
   b.setAttribute("aria-label", label); b.title = label;
   b.setAttribute("aria-pressed", String(on));
 }
-// un tocco che non si può fare: l'elemento trema
 function nopeEl(x){ x.classList.remove("nope"); void x.offsetWidth; x.classList.add("nope"); }
 
-// root: l'elemento .rnp-table; T: testi del motore; S: testi di questo tavolo; e: il motore; art: illustrazioni
 function create(root, T, S, e, art, modes){
   root.innerHTML = MARKUP;
   const $ = sel => root.querySelector(sel);
@@ -762,12 +645,10 @@ function create(root, T, S, e, art, modes){
     heroSlot: hc.querySelector(".slot-die"), trialCard: tc, trialSlot: tc.querySelector(".slot-die"), track: $(".trial-track"),
     narrator: $(".narrator"), line: $(".narrator .line"), evt: $(".narrator .evt"), evtNote: $(".narrator .evt-note"), who: $(".narrator .who")};
   if (modes.length < 2) { el.tabs.remove(); root.querySelector(".head").classList.add("solo"); }
-  // sotto ogni dado la colonna dei Tarocchi che lo ritirano, come nel manuale
   el.labels.innerHTML = T.which.map(w => `<span>${w}</span>`).join("");
   const st = e.state;
 
   const text = m => textOf(T, m);
-  // più messaggi della stessa azione (un gesto e le sue note) si leggono di fila nella spiegazione
   function show(msgs){
     const hint = [];
     for (const m of msgs) {
@@ -814,20 +695,17 @@ function create(root, T, S, e, art, modes){
     const trial = e.isTrial(), restart = st.phase === "outcome" && trial && st.trial.ended;
     el.next.innerHTML = `<span>${restart ? T.trial.next_new : T.next[st.phase]}</span>${st.phase === "roll" ? "" : NEXT_ICON[restart ? "restart" : "next"]}`;
     el.next.disabled = busy || st.phase === "roll";
-    // Basta così: solo nella Prova, all'Esito di un successo che l'ha portata a 4 o a 5
     el.stop.hidden = !(trial && st.phase === "outcome" && st.trial.canStop);
     el.stop.disabled = busy;
     el.undo.disabled = busy || !e.canUndo();
     const dice = [...el.row.children];
     if (dice.length === 3 && st.phase !== "roll") {
-      // il risultato lo dicono i dadi che si vedono: durante un'animazione il motore è già avanti
       const v = +dice[1].dataset.v, side = Rules.outcome(v);
       el.result.innerHTML = trial
         ? fill(T.trial.result, {v: `<b>${v}</b>`, side: T[side], action: T.trial.action[side]})
         : `${fill(T.result, {v: `<b>${v}</b>`, side: T[side]})}${st.phase === "outcome" ? ` · ${T.formula[v]}` : ""}`;
       dice.forEach((d, i) => d.classList.toggle("mid", i === 1));
     } else { el.result.textContent = ""; dice.forEach(d => d.classList.remove("mid")); }
-    // cosa si può toccare adesso
     el.grid.querySelectorAll(".tarot").forEach(c => {
       const can = !busy && e.canTarot(+c.dataset.n);
       c.classList.toggle("can", can);
@@ -837,7 +715,6 @@ function create(root, T, S, e, art, modes){
     if (hd) hd.classList.toggle("can", !busy && e.canHero());
     for (const d of dice) d.classList.toggle("can", !busy && e.canTie(+d.dataset.id));
   }
-  // la spiegazione della fase
   function hint(){
     el.hint.classList.remove("warn");
     const v = e.mid(), side = Rules.outcome(v);
@@ -847,9 +724,7 @@ function create(root, T, S, e, art, modes){
     else if (st.phase === "outcome") el.hint.textContent = fill(T.hint.outcome, {v, side: T[side], formula: T.formula[v]});
     else el.hint.textContent = T.hint[st.phase];
   }
-  // Narratore della Prova: la frase, l'Eventualità, e tra un tiro e l'altro la frase che sfuma
   let thinkTimer = 0;
-  // step: l'esito del tiro e la spinta sulla Prova; line: il nuovo stato; evt: l'Eventualità, per ultima (RNP-DESIGN, Forme)
   function narrate(line, evt, step){
     el.step.textContent = step || "";
     el.line.textContent = line;
@@ -861,8 +736,6 @@ function create(root, T, S, e, art, modes){
     clearTimeout(thinkTimer);
     el.narrator.classList.remove("pop", "faded", "thinking"); void el.narrator.offsetWidth; el.narrator.classList.add("pop");
   }
-  // a ogni tiro nuovo la frase precedente sfuma: adesso conta il tiro, non il racconto;
-  // poi al suo posto compaiono dei puntini, il Narratore aspetta l'esito
   function fadeNarrator(){
     el.narrator.classList.add("faded");
     clearTimeout(thinkTimer);
@@ -876,14 +749,9 @@ function create(root, T, S, e, art, modes){
 }
 return {create, fill, text: textOf, soundButton, nopeEl};
 })();
-// ===== views.js
-/* Tavoli senza Turno (RNP-SITE, Tavoli interattivi): il righello del Kairos, il Tarocco annotato, la disposizione
-   ufficiale. Mostrano lo stato del loro esempio e si toccano; niente motore e niente rigioco.
-   Configurazione: build/tables/<id>.json con "kind" ("ruler", "card", "layout"); testi sotto il suo id. */
 const Views = (() => {
 const fill = UI.fill;
 const head = sound => `<div class="head solo">${sound ? `<button type="button" class="sound" hidden></button>` : ""}</div>`;
-// il comando del suono di un tavolo che suona: spento, salvo "sound": true (la sandbox)
 function sound(root, cfg, T){
   const b = root.querySelector(".sound");
   const on = () => Sfx.enabled(cfg.sound === true);
@@ -896,10 +764,8 @@ function sound(root, cfg, T){
 }
 const key = (ev, fn) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fn(); } };
 
-// ---------- righello del Kairos: i gradi da 1 a 6, i dadi degli Attanti dell'esempio; un tocco, la lettura
 function ruler(root, cfg, T){
   const S = cfg.texts || {}, marks = cfg.marks || [];
-  // le frasi per grado, se il richiamo nel MANUAL ha una tabella (il cancello della tappa 3): {"1": "No: ...", ...}
   const readings = root.dataset.readings ? JSON.parse(root.dataset.readings) : null;
   root.classList.add("v-ruler");
   const col = g => marks.filter(m => m.g === g).map(m =>
@@ -909,7 +775,6 @@ function ruler(root, cfg, T){
     + `<div class="cells">${[1, 2, 3, 4, 5, 6].map(g => `<button type="button" class="cell${g > 3 ? " pos" : " neg"}" data-g="${g}">${g}</button>`).join("")}</div>`
     + `<div class="sides"><span>${T.neg}</span><span>${T.pos}</span></div></div>`
     + `<p class="caption" aria-live="polite">${S.start || ""}</p>`
-    // con le frasi del MANUAL, sotto il righello restano tutte visibili, e quella del grado scelto si accende
     + (readings ? `<ol class="readings">${[1, 2, 3, 4, 5, 6].map(g => `<li data-g="${g}"><b>${g}</b> ${readings[g]}</li>`).join("")}</ol>` : "");
   for (const m of marks) {
     const d = Dice.make(m.g, m.tint || "", fill(S.die_aria || "{name}: {g}", {name: S.marks[m.id].name, g: m.g}));
@@ -929,12 +794,10 @@ function ruler(root, cfg, T){
     else if (m) pick(m, S.marks[m.dataset.mark].line, marks.find(x => x.id === m.dataset.mark).g);
   });
   root.querySelectorAll(".readings li").forEach(li => li.addEventListener("click", () => root.querySelector(`.cell[data-g="${li.dataset.g}"]`).click()));
-  // con le frasi, si parte dal grado dell'esempio già scelto
   if (readings && marks[0]) { const g = marks[0].g; pick(root.querySelector(`.cell[data-g="${g}"]`), cellText(g), g); }
   root.rnp = {pick: g => root.querySelector(`.cell[data-g="${g}"]`).click()};
 }
 
-// ---------- Tarocco annotato: una carta grande, numeri sulle sue parti e una legenda che segue la faccia
 function card(root, cfg, T, art){
   const S = cfg.texts || {}, n = Rules.tarotOf(cfg.tarot), t = Rules.TAROTS[n], st = {h: false, back: false};
   root.classList.add("v-card");
@@ -960,10 +823,8 @@ function card(root, cfg, T, art){
   root.rnp = {turn, state: st};
 }
 
-// ---------- disposizione ufficiale: i sei Tarocchi sopra i dadi dell'esempio, ogni colonna sopra il dado che ritira
 function layout(root, cfg, T, art){
   const S = cfg.texts || {}, st = Rules.TAROTS.map(() => ({h: false, back: false}));
-  // "hide": ["dice"]: solo i sei Tarocchi, da esaminare (Prima di giocare)
   const noDice = (cfg.hide || []).includes("dice");
   root.classList.add("ex", "v-layout");
   root.innerHTML = head(true) + `<div class="ex-board"><div class="grid s-graphic">`
@@ -978,7 +839,6 @@ function layout(root, cfg, T, art){
   });
   const grid = root.querySelector(".grid");
   const label = x => { const k = +x.dataset.n; x.setAttribute("aria-label", fill(T.card_zoom_aria, {name: T.faces[Rules.shown(k, st[k].back).face][0]})); };
-  // la carta si apre grande; girata lì, resta girata anche qui
   const open = x => { const k = +x.dataset.n; Zoom.open(k, st[k], T, art, () => { x.classList.toggle("back", st[k].back); label(x); }, on); };
   grid.querySelectorAll(".tarot").forEach(label);
   grid.addEventListener("click", ev => { const x = ev.target.closest(".tarot"); if (x) open(x); });
@@ -986,9 +846,6 @@ function layout(root, cfg, T, art){
   root.rnp = {state: st};
 }
 
-// ---------- foglio di carta (A5): un titolo e righe scritte a mano, con il Kairos a matita. Serve per ciò che si
-// conserva tra le sessioni (Imprese e Status) e per gli appunti degli Attori (gli Indizi). Le righe si scrivono
-// una volta quando il foglio entra nello schermo; Rigioca le riscrive. Senza righe è un foglio bianco.
 function sheet(root, cfg, T){
   const S = cfg.texts || {}, rows = cfg.rows || [], R = S.rows || {};
   const wait = ms => new Promise(r => setTimeout(r, Dice.reduce() ? 0 : ms));
@@ -1029,11 +886,8 @@ function sheet(root, cfg, T){
 return {ruler, card, layout, sheet};
 })();
 
-/* Una carta da vicino: si apre grande al centro dello schermo, con il tasto per vedere l'altra faccia.
-   Serve da telefono, dove nei tavoli le carte sono piccole. Si chiude con la X, toccando fuori o con Esc. */
 const Zoom = (() => {
 let box = null, last = null;
-// n: il Tarocco; st: il suo stato {h, back}, che il tasto cambia; done: dopo ogni giro; on: il suono
 function open(n, st, T, art, done, on){
   close();
   last = document.activeElement;
@@ -1065,10 +919,6 @@ function close(){
 }
 return {open, close};
 })();
-// ===== example.js
-/* Tavolo dell'esempio (RNP-SITE, Tavoli interattivi): ripropone lo stato di un esempio "Al tavolo" e lo rigioca
-   passo per passo; con Prova tu il gesto lo fa il lettore. Una volta sola quando entra nello schermo, muto,
-   poi resta fermo sullo stato finale. Configurazione: build/tables/<id>.json (start, steps, goal, gestures, hide). */
 const Example = (() => {
 const wait = ms => new Promise(r => setTimeout(r, Dice.reduce() ? 0 : ms));
 const MARKUP = `<div class="head solo"><button type="button" class="sound" hidden></button></div>
@@ -1079,7 +929,6 @@ const MARKUP = `<div class="head solo"><button type="button" class="sound" hidde
 <p class="caption" aria-live="polite"></p>
 <div class="ex-btns"><button type="button" class="b1"></button><button type="button" class="act main" hidden></button><button type="button" class="stop main" hidden></button><button type="button" class="b2 main"></button></div>`;
 
-// root: l'elemento .rnp-table; cfg: la configurazione; T: testi del motore; art: illustrazioni
 function mount(root, cfg, T, art){
   const S = cfg.texts || {}, fill = UI.fill, hide = cfg.hide || [], start = cfg.start || {}, goal = cfg.goal;
   const firstRoll = (cfg.steps || [])[0] && cfg.steps[0].do === "roll";
@@ -1105,7 +954,6 @@ function mount(root, cfg, T, art){
   const say = m => UI.text(T, m);
   function caption(text, warn){ el.cap.textContent = text || ""; el.cap.classList.toggle("warn", !!warn); }
   const fixDie = d => { d.classList.add("fixed"); d.removeAttribute("tabindex"); d.setAttribute("role", "img"); return d; };
-  // "cast": altri Attanti con il loro dado, fermi, prima dell'Eroe (il Falò mostra tutti gli Eroi e la Squadra)
   for (const c of [...(cfg.cast || [])].reverse()) {
     const a = document.createElement("div"); a.className = "actor cast-a";
     a.innerHTML = `<span class="slot-die"></span><span class="actor-name"></span>`;
@@ -1114,7 +962,6 @@ function mount(root, cfg, T, art){
     el.actors.prepend(a);
   }
 
-  // da capo: lo stato di partenza dell'esempio, senza animazioni
   function reset(){
     const playCfg = mode === "try" ? cfg : Object.assign({}, cfg, {gestures: undefined});
     e = Engine.create(playCfg, mode === "try" ? Math.random : () => { throw new Error("passo senza valore"); });
@@ -1133,7 +980,6 @@ function mount(root, cfg, T, art){
     if (hasTrial) { trialDie = fixDie(Dice.make(e.state.trial.g, "B", S.trial)); el.trial.querySelector(".slot-die").replaceChildren(trialDie); }
     marks();
   }
-  // il dado di mezzo segnato, e ciò che il lettore può toccare adesso
   function marks(){
     const trying = mode === "try" && !busy && !tried && goal;
     [...el.row.children].forEach((d, i) => {
@@ -1147,7 +993,6 @@ function mount(root, cfg, T, art){
       c.tabIndex = 0;
     });
   }
-  // le carte come le vede il motore: orizzontale, girata
   function syncCards(){
     el.grid.querySelectorAll(".tarot").forEach(c => {
       const t = e.state.tarots[+c.dataset.n];
@@ -1174,12 +1019,10 @@ function mount(root, cfg, T, art){
     return Promise.all(ch.map(([d, v]) => Dice.set(d, v)));
   };
 
-  // ---------- un passo, con le sue animazioni: lo stesso ordine della sandbox
   async function animate(step, r, before){
     const card = () => el.grid.querySelector(`.tarot[data-n="${Rules.tarotOf(step.tarot)}"]`);
     switch (step.do) {
       case "roll": {
-        // il motore ha dato i valori ai dadi nell'ordine della fila di prima, che nel DOM non è ancora cambiato
         const dice = [...el.row.children];
         sfx("roll");
         await Promise.all(r.values.map((v, i) => Dice.roll(dice[i], v, i * 90)));
@@ -1217,7 +1060,6 @@ function mount(root, cfg, T, art){
     }
     syncCards();
   }
-  // rigioca l'esempio: dallo stato di partenza, un passo alla volta, con la frase di ogni passo
   async function replay(silent){
     if (busy) return;
     busy = true; muted = !!silent; mode = "example"; tried = false; buttons();
@@ -1243,13 +1085,11 @@ function mount(root, cfg, T, art){
     busy = false; muted = false; played = true; marks(); buttons();
   }
 
-  // ---------- Prova tu: lo stesso tavolo, il gesto lo fa il lettore
   function tryStart(){
     if (busy || !goal) return;
     mode = "try"; tried = false; played = true; reset(); buttons();
     caption(S.try.start);
   }
-  // il messaggio di Prova tu: prima se il lettore ha fatto ciò che l'esempio chiedeva, poi cosa è successo
   function verdict(r, n, face){
     const v = {to: r.to, row: e.row(), v: e.mid(), from_the: T.the[r.from]};
     let key = "done";
@@ -1260,14 +1100,12 @@ function mount(root, cfg, T, art){
       if (n !== want) key = goal.do === "reroll" ? (Rules.TAROTS[n].die === Rules.TAROTS[want].die ? "same_die" : "other_die")
         : (Math.sign(r.to - r.from) === Math.sign(Rules.EFFECTS[Rules.shown(want, false).effect].step) ? "same_effect" : "other_effect");
     }
-    // le note del Kharma (engine.js, notes): "al tavolo", perché in Prova tu il gesto è uno solo
     const more = r.msgs.filter(m => m.key === "same_result" || m.key.startsWith("now_unleash")).map(m => UI.text(T, m, "_try"));
     return [fill(S.try[key], v), fill(S.try.result || "", v), ...more].filter(Boolean).join(" ");
   }
   async function gesture(fn, target, n){
     if (mode !== "try" || busy || !goal) return;
     if (tried) { UI.nopeEl(target); caption(S.try.again, true); return; }
-    // goal.only: in questa sezione vale solo il Tarocco dell'esempio (gli altri gesti arrivano più avanti nel testo)
     if (goal.only && n !== undefined && n !== Rules.tarotOf(goal.tarot)) { UI.nopeEl(target); caption(S.try.only, true); return; }
     const before = e.state.tarots.map(t => ({...t}));
     const face = n !== undefined ? Rules.shown(n, e.state.tarots[n].back).face : null;   // la faccia toccata, prima che si giri
@@ -1278,7 +1116,6 @@ function mount(root, cfg, T, art){
     busy = false; marks(); buttons();
     caption(verdict(r, n, face));
   }
-  // Tira, a ripetizione: un tiro a caso; nella Prova anche l'esito e il passo della Prova
   async function rollAgain(){
     if (mode !== "try" || busy) return;
     const trial = goal.do === "trial";
@@ -1297,7 +1134,6 @@ function mount(root, cfg, T, art){
     }
     busy = false; marks(); buttons(); caption(text);
   }
-  // Tre dadi, Prova tu: un tocco su un dado ritira solo quello, e la fila si riordina
   async function rerollOne(id){
     if (mode !== "try" || busy) return;
     busy = true; buttons();
@@ -1311,7 +1147,6 @@ function mount(root, cfg, T, art){
     if (r.ok) { caption(fill(S.try.stopped, {g: r.g})); buttons(); }
   }
 
-  // ---------- un tocco: in Prova tu è il gesto, altrimenti la carta si ingrandisce
   el.grid.addEventListener("click", ev => {
     const c = ev.target.closest(".tarot"); if (!c) return;
     const n = +c.dataset.n;
@@ -1323,7 +1158,6 @@ function mount(root, cfg, T, art){
     const c = ev.target.closest(".tarot");
     if (c && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); c.click(); }
   });
-  // in Prova tu un tocco su ciò che il gesto della tappa non usa lo dice, invece di non rispondere
   const notHere = target => { if (mode !== "try" || busy || !goal || !target) return; UI.nopeEl(target); caption(T.log.not_here, true); };
   el.hero.addEventListener("click", () => {
     if (goal && (goal.do === "swap" || goal.do === "shift")) return gesture(() => e.hero(goal.do), heroDie);
@@ -1347,13 +1181,10 @@ function mount(root, cfg, T, art){
   document.addEventListener("rnp-sound", renderSound);
   renderSound();
 
-  // stato di partenza subito; il rigioco quando il tavolo entra nello schermo, una volta sola, muto.
-  // Con le animazioni ridotte si vede subito lo stato finale
   reset(); buttons(); caption(S.start);
   root.rnp = {get engine(){ return e; }, replay, tryStart, rollAgain};   // per la verifica automatica
   if (Dice.reduce()) { replay(true); return root; }
   const io = new IntersectionObserver(es => {
-    // se il lettore ha già aperto Prova tu, il rigioco non parte più
     if (es.some(x => x.isIntersecting) && !played && !busy && mode === "example") { io.disconnect(); replay(true); }
   }, {threshold: .6});
   io.observe(el.row.isConnected ? el.row : el.actors.isConnected ? el.actors : el.grid);
@@ -1361,32 +1192,18 @@ function mount(root, cfg, T, art){
 }
 return {mount};
 })();
-// ===== actants.js
-/* Carte degli Attanti (RNP-SITE, Tavoli interattivi): il cartoncino di Prima di giocare, davanti il Nome,
-   dietro i Tratti e l'Obiettivo; accanto, se serve, il dado del grado. Un tocco gira la carta.
-   Con i passi la carta cambia sotto gli occhi del lettore: una Condizione scritta a mano, un Tratto che cresce.
-   Con start.dice accanto alle carte c'è il tiro: il Prezzo (tappa 6) sposta il dado di mezzo mentre si scrive
-   la Condizione, così si vede che l'una paga l'altro.
-   Configurazione: build/tables/<id>.json con "kind": "actants", "cards" e, se servono, "steps".
-   Testi: i dati delle carte sotto "actants" in i18n/<lingua>/tables.json; le righe del tavolo sotto il suo id. */
 const Actants = (() => {
 const fill = UI.fill;
 const wait = ms => new Promise(r => setTimeout(r, Dice.reduce() ? 0 : ms));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 
-// le illustrazioni sul davanti, solo dove l'esempio le mette (Prima di giocare): Tommaso disegna Thaddeus con il martello,
-// Davide incolla un'illustrazione stampata di Osric, agile come un gatto. Le altre carte hanno il monogramma.
-// Segnaposto finché non arrivano le illustrazioni vere (RNP-SITE, Tavoli interattivi). "art" sta in actants.<id>
 const ART = {
-  // a matita: Thaddeus a mezzo busto con il martello alzato, tratti doppi e un po' storti, come disegnati a mano
   hammer: `<svg viewBox="0 0 60 60" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
 <circle cx="23" cy="17" r="6.5" stroke-width="2"/><path d="M17.5 19.5 Q23 27 28.5 19.5" stroke-width="1.1" opacity=".6"/>
 <path d="M10 54 C10.5 38 15 29 23 27.5 C30 28 34 32 37 37" stroke-width="2"/><path d="M23 27.5 C28 31 30.5 41 31 54" stroke-width="1.6"/>
 <path d="M37 37 L44.5 27" stroke-width="2.2"/><path d="M44.5 27 L47 9" stroke-width="2.2"/><path d="M45.6 26 L48 10" stroke-width="1" opacity=".55"/>
 <path d="M39 6 L54.5 9.5 L53.4 14.8 L38 11.3 Z" stroke-width="2"/><path d="M40.2 7.4 L53.6 10.6" stroke-width="1" opacity=".55"/>
 <path d="M14 40 L18 41 M27 38 L29 43" stroke-width="1" opacity=".5"/></g></svg>`,
-  // stampata: una piccola incisione in cornice, piena d'inchiostro. Il soggetto, un gatto sui tetti sotto la luna, è un segnaposto
-  // ricavato dal Tratto "agile come un gatto": l'esempio non dice cosa raffigura l'illustrazione
   cat: `<svg viewBox="0 0 60 70" aria-hidden="true"><rect x="3" y="3" width="54" height="64" rx="1.5" fill="currentColor" opacity=".16"/>
 <rect x="3" y="3" width="54" height="64" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/>
 <circle cx="41" cy="18" r="7" fill="none" stroke="currentColor" stroke-width="1.4"/>
@@ -1396,7 +1213,6 @@ const ART = {
 const front = a => a.art && ART[a.art] ? `<span class="ac-art ${a.art}">${ART[a.art]}</span>`
   : `<span class="ac-mono" aria-hidden="true">${esc(a.name.replace(/^(lord|la|il|i|gli|le) /i, "")[0])}</span>`;
 
-// una carta: a è il testo dell'Attante (name, role, traits, special, goal); T i testi comuni
 function cardHtml(id, a, T, extra){
   const L = T.actant;
   const traits = a.traits.map((t, i) => `<li data-i="${i}"${(a.special || []).includes(i) ? ` class="special" title="${esc(L.special)}"` : ""}><span class="old">${esc(t)}</span></li>`).join("");
@@ -1409,7 +1225,6 @@ ${a.goal ? `<span class="ac-h">${esc(L.goal)}</span><p class="ac-goal">${esc(a.g
 </div></div></div><span class="ac-role">${esc(a.role)}</span>${extra || ""}`;
 }
 
-// root: l'elemento .rnp-table; cfg: la configurazione; T: testi comuni; A: gli Attanti dei testi
 function mount(root, cfg, T, A){
   const S = cfg.texts || {}, cards = cfg.cards || [], steps = cfg.steps || [], roll = (cfg.start || {}).dice;
   root.classList.add("v-actants");
@@ -1430,7 +1245,6 @@ ${cards.some(c => (A[c.id].special || []).length) ? `<p class="ac-legend">✦ ${
   const el = id => root.querySelector(`.ac-card[data-id="${id}"]`);
   const label = c => { const a = A[c.dataset.id]; c.setAttribute("aria-label", fill(T.actant.aria, {name: a.name, side: c.classList.contains("back") ? T.actant.back : T.actant.front})); };
   const turn = c => { c.classList.toggle("back"); Sfx.play("flip", !muted && on()); label(c); };
-  // il tiro, in fila, con il dado di mezzo segnato
   const rowEl = root.querySelector(".ac-dice");
   const markMid = () => [...rowEl.children].forEach((d, i) => d.classList.toggle("mid", i === 1));
   function resetDice(){
@@ -1440,13 +1254,11 @@ ${cards.some(c => (A[c.id].special || []).length) ? `<p class="ac-legend">✦ ${
     }));
     markMid();
   }
-  // il Prezzo: il dado di mezzo si sposta di step.price, poi la fila si riordina
   async function price(by){
     const d = rowEl.children[1];
     Sfx.play("bump", !muted && on());
     await Dice.set(d, +d.dataset.v + by); await Dice.sort(rowEl, [d]); markMid();
   }
-  // da capo: ogni carta sul lato di partenza, senza Condizioni e senza Crescita
   function reset(){
     resetDice();
     for (const c of cards) {
@@ -1458,18 +1270,14 @@ ${cards.some(c => (A[c.id].special || []).length) ? `<p class="ac-legend">✦ ${
     }
     cap.textContent = S.start || "";
   }
-  // un passo: la Condizione scritta a mano; il Tratto barrato e quello nuovo scritto a mano
   async function play(step){
     const x = el(step.card);
     if (!x.classList.contains("back")) { turn(x); await wait(600); }
-    // la Condizione è un Tratto che se ne va con la storia: in coda ai Tratti, a matita
     if (step.do === "condition") {
       const li = document.createElement("li");
       li.className = "cond"; li.innerHTML = `<span class="hand pencil write">${esc(S.write[step.text])}</span>`;
       x.querySelector(".ac-traits").append(li);
-      // con il Prezzo il dado sale mentre la matita scrive: una Condizione, un punto sul tiro
       if (step.price && rowEl) { await wait(250); await price(step.price); }
-    // la Crescita trasforma il Tratto: barrato, e riscritto al suo posto
     } else if (step.do === "grow") {
       const old = x.querySelector(`.ac-traits li[data-i="${step.trait}"]`);
       old.classList.add("struck");
@@ -1492,7 +1300,6 @@ ${cards.some(c => (A[c.id].special || []).length) ? `<p class="ac-legend">✦ ${
     if (b) b.disabled = false;
   }
 
-  // dadi del grado, accanto alla carta
   cards.forEach(c => {
     if (!c.g) return;
     const d = Dice.make(c.g, c.tint || "", fill(T.actant.die_aria, {name: A[c.id].name, g: c.g}));
@@ -1508,7 +1315,6 @@ ${cards.some(c => (A[c.id].special || []).length) ? `<p class="ac-legend">✦ ${
   reset();
   root.rnp = {replay, turn: id => turn(el(id))};   // per la verifica automatica
   if (!steps.length) return root;
-  // i passi si vedono una volta quando il tavolo entra nello schermo, senza suono; con le animazioni ridotte, subito
   if (Dice.reduce()) { replay(true); return root; }
   const io = new IntersectionObserver(es => {
     if (es.some(x => x.isIntersecting) && !played && !busy) { io.disconnect(); replay(true); }
@@ -1519,9 +1325,6 @@ ${cards.some(c => (A[c.id].special || []).length) ? `<p class="ac-legend">✦ ${
 return {mount, cardHtml};
 })();
 
-/* Il tavolo intero (RNP-SITE, Tavoli interattivi; Prima di giocare): le carte degli Eroi e della Squadra con i loro
-   dadi, i sei Tarocchi con sotto i tre dadi del tiro, il foglio degli appunti. Compone i tavoli che ci sono già:
-   le carte si girano, i Tarocchi si aprono grandi. Configurazione: "kind": "board", "cards", "start.dice". */
 const Board = (() => {
 function mount(root, cfg, T, art, A){
   const S = cfg.texts || {};
@@ -1535,10 +1338,6 @@ function mount(root, cfg, T, art, A){
 }
 return {mount};
 })();
-// ===== mount.js
-/* Monta i tavoli della pagina: ogni elemento .rnp-table con data-table="<id>" riceve la sua configurazione
-   (build/tables/<id>.json) e i suoi testi da window.RNP.table. Qui stanno l'ordine delle azioni e i tempi
-   delle animazioni; le regole sono nel motore, il disegno nell'interfaccia. */
 (() => {
 const D = (window.RNP || {}).table;
 if (!D) return;
@@ -1551,21 +1350,17 @@ function mount(root){
   if (!cfg) return;
   const T = D.texts, S = cfg.texts || {}, modes = cfg.modes || ["turn"];
   const e = Engine.create(cfg), st = e.state;
-  // la scheda iniziale può venire dall'indirizzo (prova/#prova apre la Prova)
   const hashes = cfg.hash || {};
   const fromHash = Object.keys(hashes).find(m => location.hash === `#${hashes[m]}`);
   if (fromHash && fromHash !== st.mode) st.mode = fromHash;
   const ui = UI.create(root, T, S, e, D.art, modes), el = ui.el;
-  // suoni: la scelta del lettore, o quella del tavolo (senza "sound": true il suono parte spento)
   const soundOn = () => Sfx.enabled(cfg.sound === true);
   const sfx = name => Sfx.play(name, soundOn());
-  // dadi che cambiano valore senza essere tirati: un balzo ciascuno, un solo suono per tutti, e solo se qualcosa cambia
   const bump = (...pairs) => {
     if (pairs.some(([d, v]) => +d.dataset.v !== v)) sfx("bump");
     return Promise.all(pairs.map(([d, v]) => Dice.set(d, v)));
   };
   let busy = false, heroDie = null, trialDie = null;
-  // all'apertura e al cambio di scheda il tavolo è fermo sul tiro di prima: il pulsante della barra fa partire
   let idle = false;
   const byId = new Map();                         // id del motore -> dado nel DOM
   const update = () => { ui.update(busy); if (idle) idleBar(); };
@@ -1579,7 +1374,6 @@ function mount(root){
     el.grid.querySelectorAll(".tarot").forEach(c => c.classList.remove("can", "dim"));
   }
   const idleHint = () => { el.hint.classList.remove("warn"); el.hint.textContent = e.isTrial() ? I.hint_trial : I.hint_turn; };
-  // un tiro a caso, fermo, come se fosse il tiro di prima
   function idleStart(){
     idle = true;
     const v = [0, 1, 2].map(() => 1 + Math.floor(Math.random() * 6)).sort((a, b) => a - b);
@@ -1610,7 +1404,6 @@ function mount(root){
     el.trialSlot.append(trialDie);
   }
 
-  // ---------- turni
   async function newTurn(bonfire, keepNarrator){
     if (busy) return;
     busy = true;
@@ -1660,7 +1453,6 @@ function mount(root){
     idleStart();
   }
 
-  // ---------- gesti
   async function tapCard(n){
     if (busy) return;
     if (idle) return idleHint();
@@ -1728,7 +1520,6 @@ function mount(root){
     const r = e.undo();
     if (!r.ok) return;
     await lock(async () => {
-      // le carte che il gesto aveva cambiato ruotano e si girano indietro, come nei gesti
       let rot = false, flip = false;
       el.grid.querySelectorAll(".tarot").forEach(c => {
         const t = st.tarots[+c.dataset.n];
@@ -1770,7 +1561,6 @@ function mount(root){
     }
   }
 
-  // ---------- eventi: un tocco, e sul dado dell'Eroe due tocchi veloci per lo scambio
   const DOUBLE = 280; let heroPending = null;
   const key = (ev, fn) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fn(); } };
   el.grid.addEventListener("click", ev => { const c = ev.target.closest(".tarot"); if (c) tapCard(+c.dataset.n); });
@@ -1799,9 +1589,7 @@ function mount(root){
   root.rnp = {engine: e, ui};                   // per la verifica automatica
 }
 
-// la barra delle fasi si ferma sotto la barra del sito
 const tb = document.querySelector(".topbar");
-// ogni tavolo con il suo componente: righello, carta annotata, disposizione, tavolo dell'esempio (con passi) o sandbox
 const VIEWS = {ruler: Views.ruler, card: Views.card, layout: Views.layout, sheet: Views.sheet};
 document.querySelectorAll(".rnp-table[data-table]").forEach(root => {
   const cfg = D.tables[root.dataset.table];
