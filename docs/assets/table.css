@@ -354,6 +354,13 @@
 .rnp-table .ac-die .die{--s:42px}
 .rnp-table.v-actants .caption{max-width:560px;margin:10px auto 6px;text-align:center;min-height:0}
 @media (prefers-reduced-motion:reduce){.rnp-table .ac-flip{transition:none}.rnp-table .hand.write,.rnp-table .ac-traits li.struck .old::before{animation:none}}
+/* carte con il tiro accanto (il Prezzo e la Condizione): i tre dadi in fila con le scritte, poi la carta; da telefono in colonna */
+.rnp-table.with-roll .ac-board{align-items:center;gap:22px 28px}
+.rnp-table .ac-roll{gap:0}
+.rnp-table .ac-dice,.rnp-table .ac-labels{display:grid;grid-template-columns:repeat(3,78px);justify-items:center;column-gap:6px}
+.rnp-table .ac-dice .die{--s:52px}
+.rnp-table .ac-labels{margin-top:26px;font-size:.78rem;line-height:1.2;color:var(--ink-soft);text-align:center}
+@media (max-width:620px){.rnp-table.with-roll .ac-board{display:flex;flex-direction:column}}
 @media (max-width:620px){.rnp-table .ac-board{display:grid;grid-template-columns:repeat(2,var(--aw));justify-content:center;gap:12px}.rnp-table .ac-board:has(.ac-slot:only-child){display:flex}}
 /* una carta sola (Condizione, Crescita): più grande, così il retro si legge tutto */
 .rnp-table .ac-board:has(.ac-slot:only-child){--aw:min(210px,58vw)}

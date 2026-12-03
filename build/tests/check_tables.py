@@ -56,8 +56,6 @@ RULES_JS = """() => {
   t("nota: 2 3 6, scambio a 6: risultato 6, nessun Tarocco", keys(e.hero("swap")), []);
   e = Engine.create({start: {tarots: {skill: "pride"}}}); e.roll([2, 3, 5]); e.toKharma();
   t("nota: Orgoglio, nessuna nota", keys(e.unleash(3)), []);
-  e = Engine.create({}); e.roll([2, 3, 4]);
-  t("Prezzo +1", e.price(1).to, 4);
   return bad;
 }"""
 

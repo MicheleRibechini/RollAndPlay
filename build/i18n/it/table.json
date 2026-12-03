@@ -86,9 +86,7 @@
     "now_unleash": "Ora il risultato è {side}: si può sprigionare {cards}.",
     "now_unleash_many": "Ora il risultato è {side}: si possono sprigionare {cards}.",
     "now_unleash_try": "Al tavolo potreste continuare: ora il risultato è {side}, e si può sprigionare {cards}.",
-    "now_unleash_many_try": "Al tavolo potreste continuare: ora il risultato è {side}, e si possono sprigionare {cards}.",
-    "price": "Con il Prezzo il dado di mezzo va da {from} a {to}. In fila {row}, risultato {v}.",
-    "no_price": "Il dado di mezzo è a {v}: il Prezzo non può spostarlo oltre."
+    "now_unleash_many_try": "Al tavolo potreste continuare: ora il risultato è {side}, e si possono sprigionare {cards}."
   },
   "tags": {
     "easy": "Facile",

@@ -146,13 +146,6 @@ function create(cfg = {}, rng = Math.random){
       [s.hero, s.other] = [s.other, s.hero];
       return {ok: true, hero: s.hero, other: s.other, msgs: []};
     },
-    // il Prezzo (tappa 6): il Narratore vende un punto sul tiro, il dado di mezzo si sposta di "by"
-    price(by){
-      const d = s.dice[1], from = d.v, to = from + by;
-      if (!by || to < Rules.MIN || to > Rules.MAX) return {ok: false, msgs: [warn("no_price", {v: from})]};
-      d.v = to; sortDice();
-      return {ok: true, id: d.id, from, to, msgs: [say("price", {from, to, row: row(), v: mid()})]};
-    },
     // solo per mostrare il riordino (Tre dadi): un dado si ritira da solo, senza Tarocchi. Non è una regola del Turno
     rerollDie(id, to){
       const d = s.dice.find(x => x.id === id), from = d.v;
@@ -223,7 +216,6 @@ function create(cfg = {}, rng = Math.random){
         case "outcome": { const r = api.conclude(); if (r.trial) api.advanceTrial(); return r; }
         case "stop": return api.stopTrial();
         case "bonfire": return api.newTurn(true);
-        case "price": return api.price(step.by);
         default: throw new Error(`Passo sconosciuto: ${step.do}`);
       }
     },

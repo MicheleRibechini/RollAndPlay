@@ -34,5 +34,9 @@
     "tarots": {
       "skill": "skill h"
     }
+  },
+  "tints": {
+    "hero": "R",
+    "other": "Y"
   }
 }

@@ -298,9 +298,12 @@
     "start": "Tocca una carta per girarla: davanti il Nome, dietro Tratti e Obiettivo."
   },
   "price": {
-    "start": "Dopo il Turno di Irene: in fila 2, 3, 4, risultato 3. La grata tiene.",
+    "start": "Dopo il Turno di Irene: in fila 2, 3, 4, risultato 3. Accanto, la carta di Hester dal retro.",
+    "write": {
+      "wounded": "mano ferita"
+    },
     "say": {
-      "price": "Con il Prezzo il dado di mezzo sale di 1, da 3 a 4. In fila 2, 4, 4: risultato 4. In cambio, Hester si taglia sul ferro."
+      "condition": "Il Prezzo: Chiara scrive \"mano ferita\" sulla carta di Hester, a matita, e il dado di mezzo sale da 3 a 4. In fila 2, 4, 4: risultato 4. La Condizione se ne andrà con la storia."
     }
   },
   "condition": {

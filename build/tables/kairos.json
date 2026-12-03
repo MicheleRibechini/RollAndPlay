@@ -4,11 +4,13 @@
   "marks": [
     {
       "id": "lord",
-      "g": 2
+      "g": 2,
+      "tint": "B"
     },
     {
       "id": "people",
-      "g": 4
+      "g": 4,
+      "tint": "B"
     },
     {
       "id": "thaddeus",

@@ -21,7 +21,7 @@ TAROT_IDS = ["talent", "passion", "ambition", "skill", "duty", "redemption"]   #
 MODES = ["turn", "trial"]
 GESTURES = ["reroll", "unleash", "swap", "shift", "tie"]
 STEPS = {"roll": ["dice"], "reroll": ["tarot", "to"], "kharma": [], "unleash": ["tarot"], "swap": [], "shift": [],
-         "tie": ["value"], "outcome": [], "stop": [], "bonfire": [], "swap_other": [], "price": ["by"]}
+         "tie": ["value"], "outcome": [], "stop": [], "bonfire": [], "swap_other": []}
 KEYS = {"about", "kind", "modes", "hash", "start", "gestures", "steps", "goal", "expect", "sound", "marks", "tarot", "hide", "rewind", "cards",
         "rows", "still", "cast", "tints"}
 KINDS = ["play", "ruler", "card", "layout", "actants", "sheet", "board"]   # play: sandbox e tavoli degli esempi; gli altri senza Turno
@@ -95,9 +95,16 @@ def check(tid, cfg):
                 check_die(c["g"], f"{w}, cards, voce {i}")
             if c.get("tint", "") not in TINTS:
                 fail(f"{w}: cards, voce {i}: tint vale {', '.join(t for t in TINTS if t)}")
+        roll = cfg.get("start", {}).get("dice") if kind == "actants" else None
+        if kind == "actants" and (set(cfg.get("start", {})) - {"dice"} or (roll is not None and len(roll) != 3)):
+            fail(f"{w}: per le carte start vale solo dice, i tre dadi del tiro")
+        for v in roll or []:
+            check_die(v, f"{w}, start.dice")
         for i, st in enumerate(cfg.get("steps") or [], 1):
-            if st.get("do") not in ("condition", "grow") or "card" not in st or "text" not in st or set(st) - {"do", "card", "text", "trait", "say"}:
-                fail(f"{w}: passo {i}: per le carte valgono condition (card, text) e grow (card, trait, text)")
+            if st.get("do") not in ("condition", "grow") or "card" not in st or "text" not in st or set(st) - {"do", "card", "text", "trait", "say", "price"}:
+                fail(f"{w}: passo {i}: per le carte valgono condition (card, text, e price con il tiro) e grow (card, trait, text)")
+            if "price" in st and (st["do"] != "condition" or not roll or st["price"] not in (-1, 1)):
+                fail(f"{w}: passo {i}: price vale 1 o -1, solo in una condition, con start.dice")
             if st["card"] not in [c["id"] for c in cards]:
                 fail(f"{w}: passo {i}: la carta {st['card']} non è sul tavolo")
         if "sound" in cfg and not isinstance(cfg["sound"], bool):
@@ -148,8 +155,6 @@ def check(tid, cfg):
         for k in ("to", "value"):
             if k in step:
                 check_die(step[k], f"{w}, passo {i}")
-        if do == "price" and step.get("by") not in (-1, 1):
-            fail(f"{w}: passo {i}, il Prezzo sposta il dado di mezzo di 1: by vale 1 o -1")
     if "sound" in cfg and not isinstance(cfg["sound"], bool):
         fail(f"{w}: sound vale true o false")
     for i, c in enumerate(cfg.get("cast") or [], 1):

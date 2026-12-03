@@ -123,8 +123,6 @@ function mount(root, cfg, T, art){
         await Dice.roll(byId.get(r.id), r.to, 0);
         await wait(140); await Dice.sort(el.row, [byId.get(r.id)]); break;
       }
-      case "price":
-        await bumpAll([[byId.get(r.id), r.to]]); await Dice.sort(el.row, [byId.get(r.id)]); break;
       case "unleash": {
         const c = card();
         await bumpAll([[byId.get(r.id), r.to]]); await Dice.sort(el.row, [byId.get(r.id)]);
