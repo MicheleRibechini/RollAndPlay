@@ -486,7 +486,7 @@ class Creation:
     Una pagina può avere più creazioni: quella dell'Eroe (kind "hero") e quella della Squadra
     (kind "squad"), ognuna con un suo identificativo (cid) che separa campi, scelte e scheda.
     Le liste delle categorie sono condivise tra le creazioni della pagina, così un Tratto della
-    Squadra può avere come parametro una categoria dell'Eroe, per esempio (Classe).
+    Squadra può avere come parametro una categoria dell'Eroe, per esempio (Società).
     """
 
     def __init__(self, section, lang, disabled_codes, kind="hero", shared_lists=None):
