@@ -99,9 +99,12 @@ li::marker{color:var(--accent)}
 .ornament{display:flex;align-items:center;gap:12px;justify-content:center;color:var(--accent);margin:18px auto 0;max-width:340px}
 .ornament::before,.ornament::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--ink-soft),transparent)}
 
+/* ---------- filetti tra le sezioni (##): sfumati ai due lati, come l'ornamento dell'intestazione (RNP-THEME) */
+:root{--sep:linear-gradient(90deg,transparent,color-mix(in srgb,var(--ink-soft) 45%,transparent) 30%,color-mix(in srgb,var(--ink-soft) 45%,transparent) 70%,transparent)}
+
 /* ---------- sezioni della home: richiudibili, aperte all'inizio */
-.home-sec{border-top:1px solid var(--line);padding:0 4px}
-.home-sec:last-of-type{border-bottom:1px solid var(--line)}
+.home-sec{padding:0 4px;background:var(--sep) top/100% 1px no-repeat}
+.home-sec:last-of-type{background:var(--sep) top/100% 1px no-repeat,var(--sep) bottom/100% 1px no-repeat}
 .home-sec>summary{padding:22px 0}
 .home-body{padding:0 0 34px}
 .sec-h{display:flex;align-items:baseline;gap:14px;margin:0;font:700 clamp(1.35rem,5vw,1.85rem)/1.2 "Cinzel Decorative",serif}
@@ -210,8 +213,8 @@ th{font:700 1.08rem/1.2 "Cormorant Garamond",serif;background:var(--paper-2)}
 .lead{margin:0 4px 24px;font-size:1.05rem}
 details summary{list-style:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 details summary::-webkit-details-marker{display:none}
-details.top{border-top:1px solid var(--line)}
-details.top:last-of-type{border-bottom:1px solid var(--line)}
+details.top{background:var(--sep) top/100% 1px no-repeat}
+details.top:last-of-type{background:var(--sep) top/100% 1px no-repeat,var(--sep) bottom/100% 1px no-repeat}
 details.top>summary{display:flex;align-items:baseline;gap:14px;padding:18px 4px}
 .top-h{font:700 clamp(1.35rem,5vw,1.85rem)/1.2 "Cinzel Decorative",serif;flex:1}
 details.top>summary::after,details.sub>summary::after,details.h4>summary::after{content:"";display:inline-block;flex:none;width:.5rem;height:.5rem;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:translateY(-.2rem) rotate(45deg);transition:transform .2s}
@@ -223,11 +226,14 @@ details.sub>summary{display:flex;align-items:baseline;gap:10px;padding:8px 0}
 .sub-h{font:700 1.32rem/1.25 "Cinzel Decorative",serif;flex:1}
 .sub-num{font:700 1.05rem/1 "Cormorant Garamond",serif}
 .sub-body{padding:2px 0 12px}
-/* titoli interni (####): color accento, filetto a tutta larghezza (RNP-THEME) */
+/* titoli interni (####): colore accento; sotto, una riga stondata spessa il 7% del titolo (poco meno della gamba della i,
+   che in Cormorant Garamond Bold è il 9,4%), dall'accento pieno a trasparente verso destra (RNP-THEME) */
 /* titoli interni (####): apribili e chiudibili, aperti all'inizio, nella colonna di testo */
-details.h4{margin:1.5em 0 0}
-details.h4>summary{display:flex;align-items:baseline;gap:10px;padding-bottom:4px;border-bottom:1px solid var(--line)}
-details.h4>summary h4{flex:1;margin:0;font:700 1.32rem/1.2 "Cormorant Garamond",serif;color:var(--accent)}
+details.h4{margin:1.5em 0 0;--h4-size:1.64rem;--h4-rule:calc(var(--h4-size)*.07)}
+details.h4>summary{position:relative;display:flex;align-items:baseline;gap:10px;padding-bottom:calc(5px + var(--h4-rule))}
+details.h4>summary::before{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--h4-rule);border-radius:999px;
+  background:linear-gradient(90deg,var(--accent),transparent)}
+details.h4>summary h4{flex:1;margin:0;font:700 var(--h4-size)/1.2 "Cormorant Garamond",serif;color:var(--accent)}
 details.h4>summary::after{width:.42rem;height:.42rem}
 details.h4>.prose{padding-top:.3em}
 /* titoletto laterale (#####): fuori dalla colonna, in grigio tenue, con una linea color linea accanto al testo che riguarda;
@@ -292,23 +298,40 @@ select,input[type=text],textarea{font:inherit;color:var(--ink);background:var(--
 .saved-list small{display:block;font-size:.82rem;color:color-mix(in srgb,var(--sheet-text) 70%,transparent)}
 .sheet .saved-list button{padding:7px 11px;font-size:.85rem}
 
-/* ---------- passaggio del mouse su pulsanti e titoli apribili (RNP-THEME): il testo si accende.
+/* ---------- passaggio del mouse su pulsanti e titoli apribili (RNP-THEME): il testo si accende in dissolvenza.
    Tema scuro: un bagliore del colore del testo stesso. Tema chiaro: un'ombra morbida sotto il testo.
-   Niente fondo che si accende. Solo con un mouse, perché su telefono resterebbe acceso dopo il tocco. */
-:root{--lift:0 0 .55em color-mix(in srgb,currentColor 55%,transparent),0 0 .15em color-mix(in srgb,currentColor 35%,transparent);
+   Niente fondo che si accende. Solo con un mouse, perché su telefono resterebbe acceso dopo il tocco.
+   L'intensità è --ga, da 0 a 1: è registrata con @property perché il browser la possa animare anche quando il colore
+   dipende da currentColor (animando direttamente l'ombra, il colore scattava alla fine). --ld vale 1 nel tema scuro, 0 nel chiaro.
+   --lift e --lift-mark restano per chi li usa fermi (le carte dei tavoli). */
+@property --ga{syntax:"<number>";inherits:true;initial-value:0}
+:root{--ld:1;--lift:0 0 .55em color-mix(in srgb,currentColor 55%,transparent),0 0 .15em color-mix(in srgb,currentColor 35%,transparent);
   --lift-mark:drop-shadow(0 0 3px color-mix(in srgb,var(--accent) 70%,transparent))}
-:root:not([data-theme="dark"]){--lift:0 1px 2px color-mix(in srgb,var(--ink) 28%,transparent),0 2px 8px color-mix(in srgb,var(--ink) 18%,transparent);
+:root:not([data-theme="dark"]){--ld:0;--lift:0 1px 2px color-mix(in srgb,var(--ink) 28%,transparent),0 2px 8px color-mix(in srgb,var(--ink) 18%,transparent);
   --lift-mark:drop-shadow(0 1px 1.5px color-mix(in srgb,var(--ink) 35%,transparent))}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ld:1;
   --lift:0 0 .55em color-mix(in srgb,currentColor 55%,transparent),0 0 .15em color-mix(in srgb,currentColor 35%,transparent);
   --lift-mark:drop-shadow(0 0 3px color-mix(in srgb,var(--accent) 70%,transparent))}}
 details>summary,.topbar a,.nav-caret,.theme-toggle,.carousel-btn,.goal-add,.goal-del,.sheet button{
-  transition:text-shadow .2s,filter .2s,color .15s,border-color .15s}
-details>summary::after,.home-sec>summary .sec-h::after,.nav-caret::before{transition:transform .2s,filter .2s}
+  transition:--ga .15s ease-out,color .15s,border-color .15s}
+details>summary,.topbar a,.goal-add,.goal-del,.sheet button{text-shadow:
+  0 0 .55em color-mix(in srgb,currentColor calc(var(--ga)*var(--ld)*55%),transparent),
+  0 0 .15em color-mix(in srgb,currentColor calc(var(--ga)*var(--ld)*35%),transparent),
+  0 1px 2px color-mix(in srgb,var(--ink) calc(var(--ga)*(1 - var(--ld))*28%),transparent),
+  0 2px 8px color-mix(in srgb,var(--ink) calc(var(--ga)*(1 - var(--ld))*18%),transparent)}
+details>summary::after,.home-sec>summary .sec-h::after,.nav-caret::before,.theme-toggle svg,.carousel-btn{filter:
+  drop-shadow(0 0 3px color-mix(in srgb,var(--accent) calc(var(--ga)*var(--ld)*70%),transparent))
+  drop-shadow(0 1px 1.5px color-mix(in srgb,var(--ink) calc(var(--ga)*(1 - var(--ld))*35%),transparent))}
+details>summary::after,.home-sec>summary .sec-h::after,.nav-caret::before{transition:transform .2s}
+.nav-item.is-open .nav-caret{--ga:1}
 @media (hover:hover) and (pointer:fine){
-  details>summary:hover,.topbar a:hover,.goal-add:hover,.goal-del:hover,.sheet button:hover{text-shadow:var(--lift)}
-  details>summary:hover::after,.home-sec>summary:hover .sec-h::after,.nav-caret:hover::before,.nav-item.is-open .nav-caret::before{filter:var(--lift-mark)}
-  .theme-toggle:hover svg,.carousel-btn:hover:not(:disabled){filter:var(--lift-mark)}
+  details>summary:hover,.topbar a:hover,.nav-caret:hover,.theme-toggle:hover,.carousel-btn:hover:not(:disabled),
+  .goal-add:hover,.goal-del:hover,.sheet button:hover{--ga:1}
+}
+/* titoli apribili: al passaggio del mouse il testo cresce del 2% e resta così finché il mouse è sopra (RNP-THEME) */
+.sec-h>span:last-child,.top-h,.sub-h,details.h4>summary h4{transform-origin:left center;transition:transform .15s ease-out}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  details>summary:hover :is(.sec-h>span:last-child,.top-h,.sub-h,h4){transform:scale(1.02)}
 }
 /* menu delle Ambientazioni: un setting in arrivo si vede ma non si apre */
 .nav-soon{display:flex;align-items:center;gap:8px;padding:8px 10px;color:var(--ink-soft);opacity:.75;cursor:not-allowed;
