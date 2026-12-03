@@ -1,0 +1,18 @@
+{
+  "about": "Come si gioca, Prima di giocare: le carte di Hester, Osric, Thaddeus e dei Senza Catene, come le creano gli Attori.",
+  "kind": "actants",
+  "cards": [
+    {
+      "id": "hester"
+    },
+    {
+      "id": "osric"
+    },
+    {
+      "id": "thaddeus"
+    },
+    {
+      "id": "squad"
+    }
+  ]
+}

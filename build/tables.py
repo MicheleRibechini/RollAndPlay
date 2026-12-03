@@ -13,7 +13,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 # ordine di unione: ogni modulo usa solo quelli prima di lui
-MODULES = ["dice.js", "rules.js", "tarot.js", "sfx.js", "engine.js", "narrator.js", "ui.js", "views.js", "example.js", "mount.js"]
+MODULES = ["dice.js", "rules.js", "tarot.js", "sfx.js", "engine.js", "narrator.js", "ui.js", "views.js", "example.js", "actants.js", "mount.js"]
 SOUNDS = ["roll", "bump", "rotate", "flip"]   # assets/sfx/<nome>.mp3: dado tirato, dado che cambia valore, Tarocco ruotato e girato
 FACES = ["talent", "impetus", "passion", "nightmare", "ambition", "aberration",
          "skill", "pride", "duty", "obsession", "redemption", "trauma"]
@@ -22,8 +22,8 @@ MODES = ["turn", "trial"]
 GESTURES = ["reroll", "unleash", "swap", "shift", "tie"]
 STEPS = {"roll": ["dice"], "reroll": ["tarot", "to"], "kharma": [], "unleash": ["tarot"], "swap": [], "shift": [],
          "tie": ["value"], "outcome": [], "stop": [], "bonfire": [], "swap_other": []}
-KEYS = {"about", "kind", "modes", "hash", "start", "gestures", "steps", "goal", "expect", "sound", "marks", "tarot", "hide", "rewind"}
-KINDS = ["play", "ruler", "card", "layout"]   # play: sandbox e tavoli degli esempi; gli altri senza Turno
+KEYS = {"about", "kind", "modes", "hash", "start", "gestures", "steps", "goal", "expect", "sound", "marks", "tarot", "hide", "rewind", "cards"}
+KINDS = ["play", "ruler", "card", "layout", "actants"]   # play: sandbox e tavoli degli esempi; gli altri senza Turno
 START_KEYS = {"dice", "hero", "other", "trial", "tarots", "phase"}
 
 
@@ -60,6 +60,23 @@ def check(tid, cfg):
             check_die(m.get("g"), f"{w}, marks, voce {i}")
             if m.get("tint", "") not in ("", "R", "B"):
                 fail(f"{w}: marks, voce {i}: tint vale R (Eroe) o B (Prova)")
+    if kind == "actants":
+        cards = cfg.get("cards") or []
+        if not cards:
+            fail(f"{w}: un tavolo di carte vuole cards, almeno una")
+        for i, c in enumerate(cards, 1):
+            if set(c) - {"id", "side", "g", "tint"} or "id" not in c or c.get("side", "front") not in ("front", "back"):
+                fail(f"{w}: cards, voce {i}: servono id e, se serve, side (front o back), g e tint")
+            if "g" in c:
+                check_die(c["g"], f"{w}, cards, voce {i}")
+        for i, st in enumerate(cfg.get("steps") or [], 1):
+            if st.get("do") not in ("condition", "grow") or "card" not in st or "text" not in st or set(st) - {"do", "card", "text", "trait", "say"}:
+                fail(f"{w}: passo {i}: per le carte valgono condition (card, text) e grow (card, trait, text)")
+            if st["card"] not in [c["id"] for c in cards]:
+                fail(f"{w}: passo {i}: la carta {st['card']} non è sul tavolo")
+        if "sound" in cfg and not isinstance(cfg["sound"], bool):
+            fail(f"{w}: sound vale true o false")
+        return                                        # le carte non hanno Turno: il resto dei controlli non vale
     if kind == "card" and cfg.get("tarot") not in TAROT_IDS:
         fail(f"{w}: tarot vuole un Tarocco, con la faccia fausta: {', '.join(TAROT_IDS)}")
     if kind == "layout" and len(cfg.get("start", {}).get("dice", [])) != 3:
@@ -183,7 +200,8 @@ class Tables:
         return {"texts": L["table"],
                 "art": {f: f"{root}assets/tarot/{f}.webp?v={self.digest(p)}" for f, p in self.art.items()},
                 "sfx": {s: f"{root}assets/sfx/{s}.mp3?v={self.digest(p)}" for s, p in self.sfx.items()},
-                "tables": {t: dict(self.configs[t], texts=L["tables"].get(t, {})) for t in self.used}}
+                "tables": {t: dict(self.configs[t], texts=L["tables"].get(t, {})) for t in self.used},
+                "actants": L["tables"].get("actants", {})}     # le carte degli Attanti degli esempi
 
     # ---------- file comuni
     @staticmethod

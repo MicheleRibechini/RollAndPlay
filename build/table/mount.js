@@ -216,6 +216,7 @@ document.querySelectorAll(".rnp-table[data-table]").forEach(root => {
   const cfg = D.tables[root.dataset.table];
   if (!cfg) return;
   if (VIEWS[cfg.kind]) return VIEWS[cfg.kind](root, cfg, D.texts, D.art);
+  if (cfg.kind === "actants") return Actants.mount(root, cfg, D.texts, D.actants || {});
   if (cfg.steps) return Example.mount(root, cfg, D.texts, D.art);
   if (tb) root.style.setProperty("--bar-top", `${tb.offsetHeight}px`);
   mount(root);

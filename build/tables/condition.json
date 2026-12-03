@@ -1,0 +1,18 @@
+{
+  "about": "Come si gioca, tappa 6, Le Condizioni: Chiara scrive \"mano ferita\" sulla carta di Hester.",
+  "kind": "actants",
+  "cards": [
+    {
+      "id": "hester",
+      "side": "back"
+    }
+  ],
+  "steps": [
+    {
+      "do": "condition",
+      "card": "hester",
+      "text": "wounded",
+      "say": "condition"
+    }
+  ]
+}

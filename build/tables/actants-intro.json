@@ -1,0 +1,16 @@
+{
+  "about": "Come si gioca, tappa 1, Nome e Tratti: la carta di lord Mordaunt accanto a quelle di Thaddeus e dei Senza Catene.",
+  "kind": "actants",
+  "cards": [
+    {
+      "id": "lord",
+      "side": "back"
+    },
+    {
+      "id": "thaddeus"
+    },
+    {
+      "id": "squad"
+    }
+  ]
+}

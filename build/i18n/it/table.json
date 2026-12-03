@@ -213,5 +213,14 @@
     "close": "Chiudi",
     "turn": "Vedi l'altra faccia"
   },
-  "card_zoom_aria": "{name}: tocca per vederlo da vicino"
+  "card_zoom_aria": "{name}: tocca per vederlo da vicino",
+  "actant": {
+    "traits": "Tratti",
+    "goal": "Obiettivo",
+    "special": "Tratto speciale",
+    "aria": "{name}, {side}: tocca per girarla",
+    "front": "davanti",
+    "back": "dietro",
+    "die_aria": "Dado di {name}: {g}"
+  }
 }

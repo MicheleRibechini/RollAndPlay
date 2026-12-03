@@ -96,7 +96,8 @@ def harness(tmp, lang="it"):
     texts = json.loads((d / "table.json").read_text(encoding="utf8"))
     tt = json.loads((d / "tables.json").read_text(encoding="utf8"))
     data = {"table": {"texts": texts, "art": {},
-                      "tables": {tid: dict(cfg, texts=tt.get(tid, {})) for tid, cfg in t.configs.items()}}}
+                      "tables": {tid: dict(cfg, texts=tt.get(tid, {})) for tid, cfg in t.configs.items()},
+                      "actants": tt.get("actants", {})}}
     others = [x for x in t.configs if x != "sandbox"]
     (tmp / "table.js").write_text(t.js(expose=True), encoding="utf8")
     (tmp / "index.html").write_text(
@@ -127,6 +128,16 @@ VIEWS_JS = """() => {
            if (document.querySelector(".rnp-zoom")) bad.push("disposizione: la carta ingrandita non si chiude");
            const dice = [...l.querySelectorAll(".ex-dice .die")].map(d => +d.dataset.v);
            if (JSON.stringify(dice) !== "[1,3,5]") bad.push(`disposizione: dadi ${dice}`); }
+  // carte degli Attanti: si girano, e con i passi compaiono la Condizione e la Crescita
+  for (const r of document.querySelectorAll(".rnp-table.v-actants")) {
+    const id = r.dataset.table, c = r.querySelector(".ac-card"), was = c.classList.contains("back");
+    c.click(); if (c.classList.contains("back") === was) bad.push(`carte ${id}: la carta non si gira`);
+    c.click();
+  }
+  const cond = q("condition");
+  if (cond && !cond.querySelector(".hand.pencil")) bad.push("carte condition: la Condizione non è scritta");
+  const grow = q("growth");
+  if (grow && !(grow.querySelector("li.struck") && grow.querySelector("li.struck .hand"))) bad.push("carte growth: il Tratto non è trasformato");
   return bad;
 }"""
 
@@ -155,7 +166,7 @@ def main():
             configs[f"tests/{f.stem}"] = cfg
         n = 0
         for tid, cfg in configs.items():
-            if not cfg.get("steps"):
+            if not cfg.get("steps") or cfg.get("kind", "play") != "play":
                 continue
             n += 1
             problems += [f"tavolo {tid}: {x}" for x in pg.evaluate(REPLAY_JS, cfg)]

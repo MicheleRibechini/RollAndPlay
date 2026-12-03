@@ -1,0 +1,19 @@
+{
+  "about": "Come si gioca, tappa 8, La Crescita: \"ha forgiato la catena del porto\" diventa \"ha spezzato la catena del porto\".",
+  "kind": "actants",
+  "cards": [
+    {
+      "id": "thaddeus",
+      "side": "back"
+    }
+  ],
+  "steps": [
+    {
+      "do": "grow",
+      "card": "thaddeus",
+      "trait": 1,
+      "text": "broke",
+      "say": "grow"
+    }
+  ]
+}

@@ -239,5 +239,74 @@
       "result": "",
       "again": "In questo esempio si può scambiare una sola volta. Per riprovare, seleziona Ricomincia."
     }
+  },
+  "actants": {
+    "hester": {
+      "name": "Hester",
+      "role": "Eroe",
+      "traits": [
+        "contatti criminali",
+        "Nata dal Mare"
+      ],
+      "special": [
+        1
+      ],
+      "goal": "andarsene senza un padrone"
+    },
+    "osric": {
+      "name": "Osric",
+      "role": "Eroe",
+      "traits": [
+        "agile come un gatto",
+        "Debito"
+      ],
+      "goal": "una città che non abbia paura della ronda"
+    },
+    "thaddeus": {
+      "name": "Thaddeus",
+      "role": "Eroe",
+      "traits": [
+        "fabbro",
+        "ha forgiato la catena del porto"
+      ],
+      "goal": "spezzare le catene del lord, a cominciare da quella"
+    },
+    "squad": {
+      "name": "i Senza Catene",
+      "role": "Squadra",
+      "traits": [
+        "Covo",
+        "conosciamo ogni vicolo"
+      ],
+      "goal": "togliere il porto al lord"
+    },
+    "lord": {
+      "name": "lord Mordaunt",
+      "role": "Ombra",
+      "traits": [
+        "padrone del porto"
+      ]
+    }
+  },
+  "heroes": {
+    "start": "Tocca una carta per girarla: davanti il Nome, dietro Tratti e Obiettivo."
+  },
+  "condition": {
+    "start": "La carta di Hester, dal retro.",
+    "write": {
+      "wounded": "mano ferita"
+    },
+    "say": {
+      "condition": "Chiara scrive \"mano ferita\" sulla carta di Hester, a matita: è una Condizione, e se ne andrà con la storia."
+    }
+  },
+  "growth": {
+    "start": "La carta di Thaddeus, dal retro.",
+    "write": {
+      "broke": "ha spezzato la catena del porto"
+    },
+    "say": {
+      "grow": "Crescita: \"ha forgiato la catena del porto\" diventa \"ha spezzato la catena del porto\"."
+    }
   }
 }

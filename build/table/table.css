@@ -276,3 +276,48 @@
   background:var(--card);color:var(--ink)}
 @media (max-width:620px){.rnp-zoom .zoom-x{right:-6px;top:-44px}}
 .rnp-table .ruler-q{max-width:520px;margin:0 auto 8px;font-family:"Cormorant Garamond",Georgia,serif;font-size:1.15rem;color:var(--accent);text-align:center}
+/* carte degli Attanti: il cartoncino di Prima di giocare, davanti il Nome, dietro i Tratti; si gira con un tocco */
+.rnp-table.v-actants{margin:14px 0 22px;--aw:min(150px,40vw);--ah:calc(var(--aw) * 1.4)}
+.rnp-table .ac-board{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 10px}
+.rnp-table .ac-slot{display:flex;flex-direction:column;align-items:center;gap:10px}
+.rnp-table .ac-card{width:var(--aw);height:calc(var(--aw) * 1.4);perspective:900px;cursor:pointer;position:relative}
+.rnp-table .ac-card:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:10px}
+.rnp-table .ac-flip{position:absolute;inset:0;transition:transform .55s cubic-bezier(.3,.7,.3,1);transform-style:preserve-3d}
+.rnp-table .ac-card.back .ac-flip{transform:rotateY(180deg)}
+.rnp-table .ac-side{position:absolute;inset:0;backface-visibility:hidden;border-radius:10px;border:1px solid var(--line);
+  background:color-mix(in srgb,var(--paper) 55%,#fff8ea);box-shadow:var(--lift,0 2px 8px rgba(0,0,0,.14));display:flex;flex-direction:column;overflow:hidden}
+:root[data-theme="dark"] .rnp-table .ac-side{background:color-mix(in srgb,var(--paper) 80%,#fff)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .rnp-table .ac-side{background:color-mix(in srgb,var(--paper) 80%,#fff)}}
+/* l'angolo piegato: dice che la carta si gira */
+.rnp-table .ac-side::after{content:"";position:absolute;right:0;bottom:0;width:18px;height:18px;
+  background:linear-gradient(135deg,transparent 50%,var(--line) 50%);border-top-left-radius:4px}
+.rnp-table .ac-front{align-items:center;justify-content:center;gap:10px;padding:14px 10px}
+.rnp-table .ac-back{transform:rotateY(180deg);padding:10px 12px;gap:2px;text-align:left}
+.rnp-table .ac-role{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
+.rnp-table .ac-legend{text-align:center;margin:8px 0 0;font-size:.82rem;color:var(--ink-soft)}
+.rnp-table .ac-mono{width:calc(var(--aw) * .42);height:calc(var(--aw) * .42);border-radius:50%;border:2px solid var(--accent);color:var(--accent);
+  display:flex;align-items:center;justify-content:center;font-family:"Cormorant Garamond",Georgia,serif;font-size:calc(var(--aw) * .26);font-weight:600}
+.rnp-table .ac-name{font-family:"Cormorant Garamond",Georgia,serif;font-size:1.15rem;font-weight:600;color:var(--ink);text-align:center;line-height:1.1}
+.rnp-table .ac-name.sm{font-size:.98rem;text-align:left;margin-bottom:4px}
+.rnp-table .ac-h{font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);margin-top:6px}
+.rnp-table .ac-traits{list-style:none;margin:0;padding:0;font-size:.8rem;line-height:1.25;color:var(--ink)}
+.rnp-table .ac-traits li{margin:2px 0;position:relative;width:fit-content}
+.rnp-table .ac-traits li.special .old::after{content:" ✦";color:var(--accent)}
+.rnp-table .ac-goal{margin:0;font-size:.76rem;line-height:1.25;color:var(--ink)}
+/* scritto a mano, a matita: la Condizione se ne va con la storia, la Crescita è appena scritta */
+.rnp-table .hand{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:.98rem;color:var(--accent)}
+.rnp-table .hand.pencil{color:var(--ink-soft);border-bottom:1px dashed var(--ink-soft)}
+.rnp-table .ac-traits li .hand{display:block}
+.rnp-table .hand.write{animation:rnp-write .9s ease-out both}
+@keyframes rnp-write{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.rnp-table .ac-traits li .old{position:relative}
+.rnp-table .ac-traits li.struck .old::before{content:"";position:absolute;left:-2px;right:-2px;top:55%;height:1.5px;background:var(--accent);
+  animation:rnp-strike .6s ease-out both;transform-origin:left}
+@keyframes rnp-strike{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.rnp-table .ac-traits li.struck .old{color:var(--ink-soft)}
+.rnp-table .ac-die .die{--s:42px}
+.rnp-table.v-actants .caption{max-width:560px;margin:10px auto 6px;text-align:center;min-height:0}
+@media (prefers-reduced-motion:reduce){.rnp-table .ac-flip{transition:none}.rnp-table .hand.write,.rnp-table .ac-traits li.struck .old::before{animation:none}}
+@media (max-width:620px){.rnp-table .ac-board{display:grid;grid-template-columns:repeat(2,var(--aw));justify-content:center;gap:12px}.rnp-table .ac-board:has(.ac-slot:only-child){display:flex}}
+/* una carta sola (Condizione, Crescita): più grande, così il retro si legge tutto */
+.rnp-table .ac-board:has(.ac-slot:only-child){--aw:min(210px,58vw)}
