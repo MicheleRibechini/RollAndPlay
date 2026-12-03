@@ -28,6 +28,10 @@ function create(cfg = {}, rng = Math.random){
   const sortDice = () => s.dice.sort((a, b) => a.v - b.v);   // stabile: a parità resta l'ordine di prima
   const faceOf = n => Rules.shown(n, s.tarots[n].back).face;
   const closed = () => warn("closed");
+  // Annulla (RNP-SITE, Prova un Turno): gli stati prima di ogni gesto della fase in corso. Il tiro e il cambio di fase lo svuotano
+  let hist = [];
+  const remember = () => hist.push({dice: s.dice.map(d => ({...d})), hero: s.hero, tarots: s.tarots.map(t => ({...t}))});
+  const forget = () => { hist = []; };
 
   // stato di partenza dei Tarocchi: {"skill": "pride h"} = il Tarocco skill/pride mostra pride, in orizzontale
   function applyTarots(map){
@@ -49,10 +53,18 @@ function create(cfg = {}, rng = Math.random){
     },
     canHero: () => s.phase === "kharma" && (allowed("swap") || allowed("shift")) && s.hero !== mid(),
     canTie: id => s.phase === "kharma" && allowed("tie") && Rules.tie(vals(), s.dice.findIndex(d => d.id === id)).ok,
+    canUndo: () => (s.phase === "fate" || s.phase === "kharma") && hist.length > 0,
+    // toglie l'ultimo gesto della fase in corso: dadi, Tarocchi ed Eroe tornano come prima
+    undo(){
+      if (!api.canUndo()) return {ok: false, msgs: []};
+      const p = hist.pop();
+      s.dice = p.dice; s.hero = p.hero; s.tarots = p.tarots;
+      return {ok: true, msgs: [say("undo")]};
+    },
 
     // ---------- turno: un tiro nuovo; con il Falò, Tarocchi verticali e fausti ed Eroe al grado di partenza
     newTurn(bonfire){
-      s.phase = "roll"; s.trial.canStop = false;
+      s.phase = "roll"; s.trial.canStop = false; forget();
       const msgs = [];
       if (bonfire) {
         s.tarots.forEach(t => { t.h = false; t.back = false; });
@@ -66,7 +78,7 @@ function create(cfg = {}, rng = Math.random){
       const v = values || [die(), die(), die()];
       s.dice.forEach((d, i) => { d.v = v[i]; });
       sortDice();
-      s.phase = "fate"; s.rollNo++;
+      s.phase = "fate"; s.rollNo++; forget();
       return {values: v, msgs: [say("roll", {n: s.rollNo, row: row(), v: mid()})]};
     },
     // ---------- Sorte
@@ -75,6 +87,7 @@ function create(cfg = {}, rng = Math.random){
       if (s.phase !== "fate") return {ok: false, msgs: []};
       if (!allowed("reroll")) return {ok: false, nope: true, msgs: [warn("not_here")]};
       if (!Rules.canReroll(s.tarots[n])) return {ok: false, nope: true, msgs: [warn("locked", {card: faceOf(n)})]};
+      remember();
       s.tarots[n].h = true;
       const idx = Rules.TAROTS[n].die, d = s.dice[idx], from = d.v;
       d.v = to ?? die();
@@ -84,7 +97,7 @@ function create(cfg = {}, rng = Math.random){
     },
     toKharma(){
       if (s.phase !== "fate") return {ok: false, msgs: []};
-      s.phase = "kharma";
+      s.phase = "kharma"; forget();
       return {ok: true, msgs: [say("to_kharma")]};
     },
     // ---------- Kharma
@@ -94,6 +107,7 @@ function create(cfg = {}, rng = Math.random){
       if (!allowed("unleash")) return {ok: false, nope: true, msgs: [warn("not_here")]};
       const t = s.tarots[n], c = Rules.unleash(n, t.back, mid());
       if (!c.ok) return {ok: false, nope: true, msgs: [warn(c.key, {card: faceOf(n), ...c.vars})]};
+      remember();
       const card = faceOf(n), wasH = t.h, d = s.dice[1], from = d.v;
       d.v = c.to; sortDice();
       t.h = false; t.back = !t.back;
@@ -107,6 +121,7 @@ function create(cfg = {}, rng = Math.random){
       const d = s.dice[1], h1 = s.hero, m1 = d.v;
       if (h1 === m1) return {ok: false, nope: true, msgs: [warn("equal", {v: h1})]};
       const [h2, m2] = kind === "swap" ? Rules.swap(h1, m1) : Rules.shift(h1, m1);
+      remember();
       s.hero = h2; d.v = m2; sortDice();
       const key = kind === "swap" ? "swap" : Math.abs(h1 - m1) === 1 ? "shift_one" : "shift";
       return {ok: true, id: d.id, hero: h2, mid: m2, msgs: [say(key, {h1, m1, h2, m2, row: row(), v: mid()})]};
@@ -131,6 +146,7 @@ function create(cfg = {}, rng = Math.random){
       if (!allowed("tie")) return {ok: false, nope: true, msgs: [warn("not_here")]};
       const i = s.dice.findIndex(d => d.id === id), c = Rules.tie(vals(), i);
       if (!c.ok) return {ok: false, nope: true, msgs: [warn(c.key, c.vars)]};
+      remember();
       const a = s.dice[i], b = s.dice[c.twin], v = a.v;
       a.v = c.up; b.v = c.down; sortDice();
       return {ok: true, ids: [a.id, b.id], up: c.up, down: c.down,
@@ -139,7 +155,7 @@ function create(cfg = {}, rng = Math.random){
     // ---------- Esito; nella Prova, il passo della Prova e l'eventuale Eventualità
     conclude(){
       if (s.phase !== "kharma") return {ok: false, msgs: []};
-      s.phase = "outcome";
+      s.phase = "outcome"; forget();
       const v = mid(), side = Rules.outcome(v);
       if (!isTrial()) return {ok: true, v, msgs: [say("outcome", {v, side, formula: v})]};
       return {ok: true, v, trial: true, msgs: [log("trial.outcome", {v, side, action: side})]};
@@ -168,7 +184,7 @@ function create(cfg = {}, rng = Math.random){
     },
     // cambio di scheda: registro e Tarocchi da capo, Eroe al grado di partenza
     switchMode(m){
-      s.mode = m; s.rollNo = 0; s.phase = "roll";
+      s.mode = m; s.rollNo = 0; s.phase = "roll"; forget();
       s.tarots.forEach(t => { t.h = false; t.back = false; });
       s.hero = Rules.HERO_START;
     },

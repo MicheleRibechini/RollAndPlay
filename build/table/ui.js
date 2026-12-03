@@ -12,16 +12,20 @@ const SOUND_ICON = {
   off: `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5h3l4-3.5v12l-4-3.5h-3z" fill="currentColor"/><path d="M13.5 7.5l4.5 5M18 7.5l-4.5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`};
 const MARKUP = `<div class="head"><div class="tabs" role="tablist"></div><button type="button" class="sound" hidden></button></div>
 <p class="note"></p>
-<div class="bar"><div class="phases"></div><div class="bar-btns"><button type="button" class="bonfire"></button><button type="button" class="stop" hidden></button><button type="button" class="phase-btn"></button></div></div>
+<div class="bar"><div class="phases"></div><div class="bar-btns"><button type="button" class="undo"><span class="u-ico" aria-hidden="true">&#8630;</span><span class="u-txt"></span></button><button type="button" class="bonfire"></button><button type="button" class="stop" hidden></button><button type="button" class="phase-btn"></button></div></div>
 <p class="hint" aria-live="polite"></p>
+<div class="play">
 <div class="board">
   <div class="hero hero-card"><div class="hero-name"></div><div class="hero-sub"></div><div class="slot-die"></div><div class="hero-help"></div></div>
-  <div class="roll"><div class="row"></div><div class="result"></div></div>
   <div class="hero trial-card" hidden><div class="hero-name"></div><div class="hero-sub"></div><div class="slot-die"></div><div class="hero-help"></div></div>
-  <div class="trial-track" hidden><div class="narrator"><span class="who"></span><p class="line"></p>
-    <div class="evt-wrap"><div><p class="evt"></p><p class="evt-note"></p></div></div></div></div>
+  <div class="trial-track" hidden><div class="narrator"><span class="who"></span><p class="step"></p><p class="line"></p>
+    <div class="evt-wrap"><div><p class="evt"><span class="evt-k"></span><span class="evt-t"></span></p><p class="evt-note"></p></div></div></div></div>
 </div>
-<div class="grid s-graphic"></div>
+<div class="table-col">
+  <div class="grid s-graphic"></div>
+  <div class="roll"><div class="row"></div><div class="roll-labels"></div><div class="result"></div></div>
+</div>
+</div>
 <div class="log"><ol></ol></div>`;
 
 // un messaggio del motore in testo: i codici delle variabili diventano parole della lingua
@@ -52,11 +56,14 @@ function create(root, T, S, e, art, modes){
   root.innerHTML = MARKUP;
   const $ = sel => root.querySelector(sel);
   const hc = $(".hero-card"), tc = $(".trial-card");
-  const el = {tabs: $(".tabs"), note: $(".note"), phases: $(".phases"), bonfire: $(".bonfire"), stop: $(".stop"), sound: $(".sound"), next: $(".phase-btn"),
+  const el = {tabs: $(".tabs"), note: $(".note"), phases: $(".phases"), bonfire: $(".bonfire"), stop: $(".stop"), sound: $(".sound"), next: $(".phase-btn"), undo: $(".undo"),
+    step: $(".narrator .step"), evtK: $(".narrator .evt-k"), evtT: $(".narrator .evt-t"), labels: $(".roll-labels"),
     hint: $(".hint"), board: $(".board"), row: $(".row"), result: $(".result"), grid: $(".grid"), log: $(".log ol"),
     heroSlot: hc.querySelector(".slot-die"), trialCard: tc, trialSlot: tc.querySelector(".slot-die"), track: $(".trial-track"),
     narrator: $(".narrator"), line: $(".narrator .line"), evt: $(".narrator .evt"), evtNote: $(".narrator .evt-note"), who: $(".narrator .who")};
   if (modes.length < 2) { el.tabs.remove(); root.querySelector(".head").classList.add("solo"); }
+  // sotto ogni dado la colonna dei Tarocchi che lo ritirano, come nel manuale
+  el.labels.innerHTML = T.which.map(w => `<span>${w}</span>`).join("");
   const st = e.state;
 
   const text = m => textOf(T, m);
@@ -87,6 +94,7 @@ function create(root, T, S, e, art, modes){
     const td = el.trialSlot.firstChild;
     if (td) td.setAttribute("aria-label", fill(T.trial.die_aria, {g: st.trial.g}));
     el.bonfire.textContent = T.again; el.bonfire.title = T.again_title;
+    el.undo.querySelector(".u-txt").textContent = T.undo; el.undo.title = T.undo_title; el.undo.setAttribute("aria-label", T.undo);
     el.stop.textContent = T.trial.stop; el.stop.title = T.trial.stop_title;
     hc.querySelector(".hero-name").textContent = T.hero;
     hc.querySelector(".hero-sub").textContent = T.hero_sub;
@@ -106,6 +114,7 @@ function create(root, T, S, e, art, modes){
     // Basta così: solo nella Prova, all'Esito di un successo che l'ha portata a 4 o a 5
     el.stop.hidden = !(trial && st.phase === "outcome" && st.trial.canStop);
     el.stop.disabled = busy;
+    el.undo.disabled = busy || !e.canUndo();
     const dice = [...el.row.children];
     if (dice.length === 3 && st.phase !== "roll") {
       // il risultato lo dicono i dadi che si vedono: durante un'animazione il motore è già avanti
@@ -137,9 +146,14 @@ function create(root, T, S, e, art, modes){
   }
   // Narratore della Prova: la frase, l'Eventualità, e tra un tiro e l'altro la frase che sfuma
   let thinkTimer = 0;
-  function narrate(line, evt){
+  // step: l'esito del tiro e la spinta sulla Prova; line: il nuovo stato; evt: l'Eventualità, per ultima (RNP-DESIGN, Forme)
+  function narrate(line, evt, step){
+    el.step.textContent = step || "";
     el.line.textContent = line;
-    el.evt.textContent = evt || "";
+    const m = /^([^:]+):\s*(.*)$/s.exec(evt || "");
+    el.evtK.textContent = m ? m[1] : "";
+    el.evtT.textContent = m ? m[2] : (evt || "");
+    el.evt.hidden = !evt;
     el.evtNote.textContent = evt ? T.trial.events_note : "";
     clearTimeout(thinkTimer);
     el.narrator.classList.remove("pop", "faded", "thinking"); void el.narrator.offsetWidth; el.narrator.classList.add("pop");
@@ -151,7 +165,7 @@ function create(root, T, S, e, art, modes){
     clearTimeout(thinkTimer);
     thinkTimer = setTimeout(() => {
       if (!el.narrator.classList.contains("faded")) return;
-      el.line.textContent = T.trial.thinking;
+      el.line.textContent = T.trial.thinking; el.step.textContent = "";
       el.narrator.classList.add("thinking");
     }, 500);
   }

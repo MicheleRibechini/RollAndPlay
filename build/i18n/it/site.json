@@ -41,7 +41,7 @@
     "other_placeholder": "Scrivi la tua scelta",
     "form_title": "Scegli la forma",
     "beast": "Bestia",
-    "only_experience": "solo con l'Esperienza",
+    "only_experience": "solo con la Crescita",
     "hero_sheet_title": "La tua scheda",
     "hero_sheet_name": "Nome",
     "hero_sheet_goal": "Obiettivi",
@@ -69,7 +69,8 @@
     "try_title": "Prova un Turno",
     "try_subtitle": "Prova a giocare",
     "try_cta_sub": "Tira i dadi, ritira con i Tarocchi, sposta i gradi con il Kharma.",
-    "try_noscript": "La prova del Turno ha bisogno di JavaScript."
+    "try_noscript": "La prova del Turno ha bisogno di JavaScript.",
+    "nav_menu": "Menu"
   },
   "placeholders": {
     "intro": "Qui andranno l'introduzione al sistema e la sua filosofia, uguali per tutti i setting. Fonte: RNP-MANUAL, ancora vuoto.",
@@ -86,7 +87,7 @@
     },
     "arplagenn": {
       "name": "ArPlagenn",
-      "description": "Europa, 1348: la peste nera massacra il continente. In questo mondo i popoli celtici sono, di fatto, mezzelfi, e la magia esiste, anche se rara. Dark fantasy storico.",
+      "description": "Europa, 1348: la peste nera massacra il continente. In questo mondo nelle terre dei Celti scorre un sangue non del tutto umano, e la magia esiste, anche se rara. Dark fantasy storico.",
       "image_alt": "Un gruppo di mezzelfi in mantelli medievali, con lancia, spada e balestra, davanti a rovine di pietra e a un castello su una collina."
     },
     "elysion": {

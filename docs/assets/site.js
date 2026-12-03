@@ -37,6 +37,24 @@
   }));
   openHash();
 
+  // ---------- menu ☰ da telefono: i link della barra in una lista verticale, sotto la barra (RNP-SITE, Principi)
+  const topbar = $(".topbar"), navToggle = $(".nav-toggle");
+  const menuOpen = () => topbar && topbar.classList.contains("menu-open");
+  function setNav(open){
+    if (!topbar || !navToggle) return;
+    topbar.style.setProperty("--tb-h", topbar.getBoundingClientRect().bottom + "px");
+    topbar.classList.toggle("menu-open", open);
+    navToggle.setAttribute("aria-expanded", String(open));
+  }
+  if (navToggle) {
+    navToggle.addEventListener("click", e => { e.stopPropagation(); setNav(!menuOpen()); });
+    // un link scelto chiude la lista; la freccia di un capitolo apre le sue sottosezioni senza chiuderla
+    $(".topbar .links").addEventListener("click", e => { if (e.target.closest("a")) setNav(false); });
+    document.addEventListener("click", e => { if (menuOpen() && !topbar.contains(e.target)) setNav(false); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && menuOpen()) { setNav(false); navToggle.focus(); } });
+    addEventListener("resize", () => { if (menuOpen() && getComputedStyle(navToggle).display === "none") setNav(false); });
+  }
+
   // ---------- menu a tendina della barra in alto: sottosezioni di un capitolo
   // La freccia apre e chiude il menu; su schermo largo con il mouse si apre anche al passaggio.
   // Il menu è fisso sotto la barra, così la fila di link che scorre in orizzontale non lo taglia.
@@ -82,8 +100,9 @@
   document.addEventListener("keydown", e => {
     if (e.key === "Escape" && openItem) { const c = $(".nav-caret", openItem); closeMenu(); c.focus(); }
   });
-  addEventListener("resize", () => closeMenu());
-  $$(".topbar .links").forEach(l => l.addEventListener("scroll", () => closeMenu(), {passive: true}));
+  addEventListener("resize", () => { if (!menuOpen()) closeMenu(); });
+  // la fila di link che scorre di lato chiude il menu; nella lista verticale da telefono no
+  $$(".topbar .links").forEach(l => l.addEventListener("scroll", () => { if (!menuOpen()) closeMenu(); }, {passive: true}));
 
   // ---------- email dei contatti: l'indirizzo arriva codificato e si compone qui
   $$(".js-mail").forEach(a => {

@@ -244,15 +244,20 @@ function mount(root, cfg, T, art){
     const c = ev.target.closest(".tarot");
     if (c && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); c.click(); }
   });
+  // in Prova tu un tocco su ciò che il gesto della tappa non usa lo dice, invece di non rispondere
+  const notHere = target => { if (mode !== "try" || busy || !goal || !target) return; UI.nopeEl(target); caption(T.log.not_here, true); };
   el.hero.addEventListener("click", () => {
-    if (goal && (goal.do === "swap" || goal.do === "shift")) gesture(() => e.hero(goal.do), heroDie);
-    if (goal && goal.do === "swap_other") gesture(() => e.swapOther(), heroDie);
+    if (goal && (goal.do === "swap" || goal.do === "shift")) return gesture(() => e.hero(goal.do), heroDie);
+    if (goal && goal.do === "swap_other") return gesture(() => e.swapOther(), heroDie);
+    notHere(heroDie);
   });
   el.other.addEventListener("click", () => { if (goal && goal.do === "swap_other") gesture(() => e.swapOther(), otherDie); });
   el.row.addEventListener("click", ev => {
     const d = ev.target.closest(".die");
-    if (d && goal && goal.do === "tie") gesture(() => e.tie(+d.dataset.id), d);
-    if (d && goal && goal.do === "roll") rerollOne(+d.dataset.id);
+    if (!d) return;
+    if (goal && goal.do === "tie") return gesture(() => e.tie(+d.dataset.id), d);
+    if (goal && goal.do === "roll") return rerollOne(+d.dataset.id);
+    notHere(d);
   });
   el.b1.onclick = () => mode === "try" ? tryStart() : replay(false);
   el.b2.onclick = () => mode === "try" ? replay(false) : tryStart();

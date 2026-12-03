@@ -191,6 +191,35 @@
 
 .rnp-table .board.with-trial{align-items:flex-start}
 }
+/* Prova un Turno: come nel manuale, i dadi sotto i Tarocchi, ogni dado sotto la colonna che lo ritira (RNP-SITE, Prova un Turno) */
+.rnp-table:not(.ex){--slot:var(--ch)}
+.rnp-table:not(.ex) .grid{grid-template-columns:repeat(3,var(--slot))}
+.rnp-table .roll{width:auto;padding-top:22px;display:block}
+.rnp-table:not(.ex) .roll .row{display:grid;grid-template-columns:repeat(3,var(--slot));gap:0 10px;justify-content:center;justify-items:center}
+.rnp-table .roll-labels{display:grid;grid-template-columns:repeat(3,var(--slot));column-gap:10px;justify-content:center;text-align:center;
+  margin-top:28px;font-size:.8rem;color:var(--ink-soft);line-height:1.2}
+.rnp-table .roll .result{margin-top:10px}
+.rnp-table .narrator .step{font-size:.82rem;color:var(--ink-soft);margin-bottom:2px}
+.rnp-table .narrator .step:empty{display:none}
+/* l'Eventualità nel riquadro del Narratore, sotto la frase, con la sua etichetta */
+.rnp-table .narrator .evt{margin-top:8px;padding-top:6px;border-top:1px dashed var(--line)}
+.rnp-table .narrator .evt[hidden]{display:none}
+.rnp-table .narrator .evt-k{display:block;font-style:normal;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--ink-soft)}
+.rnp-table .undo{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;padding:6px 10px;background:transparent;color:var(--ink-soft)}
+.rnp-table .undo .u-ico{font-size:1.1em;line-height:1}
+@media (max-width:620px){
+.rnp-table:not(.ex){--slot:calc(var(--cw) * 1.2)}
+.rnp-table:not(.ex) .roll .row,.rnp-table .roll-labels{column-gap:6px}
+.rnp-table .undo .u-txt{display:none}
+.rnp-table .undo{padding:6px 9px}
+}
+/* schermo largo: due colonne, carte e Narratore a sinistra, Tarocchi e dadi a destra, così il dado dell'Eroe e quelli del tiro si vedono insieme */
+@media (min-width:1120px){
+.rnp-table[data-table="sandbox"]{--sw:min(calc(100vw - 48px),1160px);width:var(--sw);margin-left:calc(50% - var(--sw) / 2)}
+.rnp-table[data-table="sandbox"] .play{display:grid;grid-template-columns:360px 1fr;gap:24px;align-items:start}
+.rnp-table[data-table="sandbox"] .board{position:sticky;top:calc(var(--bar-top,52px) + 70px);align-items:flex-start;gap:14px;padding:16px 10px 18px}
+.rnp-table[data-table="sandbox"] .grid{margin-top:0}
+}
 /* ---------- tavoli degli esempi e tavoli senza Turno (RNP-SITE, Tavoli interattivi): più piccoli della sandbox,
    senza barra delle fasi; le carte stanno in colonna sopra i dadi che ritirano */
 .rnp-table.ex,.rnp-table.v-ruler,.rnp-table.v-card{margin:14px 0 22px}

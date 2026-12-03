@@ -128,12 +128,20 @@ def wikilink(m):
     return f"<a href='{esc(href or '#')}'>{esc(text)}</a>"
 
 
+def link_md(m):
+    """Link markdown. Un link a Prova un Turno si apre in una scheda nuova, così il lettore non perde
+    il punto del manuale in cui era (RNP-SITE, Home)."""
+    text, href = m.group(1), m.group(2)
+    new_tab = ' target="_blank" rel="noopener"' if re.match(r"^(\.\./)*prova/", href) else ""
+    return f'<a href="{href}"{new_tab}>{text}</a>'
+
+
 def inline(s):
     s = re.sub(r"!\[\[[^\[\]]*\]\]", "", s)           # niente embed nei MANUAL
     s = esc(s)
     s = re.sub(r"\[\[([^\[\]]+?)\]\]", wikilink, s)
     s = re.sub(r"`([^`]+)`", r"<code>\1</code>", s)
-    s = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", r'<a href="\2">\1</a>', s)
+    s = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", link_md, s)
     s = re.sub(r"\*\*\*(.+?)\*\*\*", r"<strong><em>\1</em></strong>", s)
     s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
     s = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"<em>\1</em>", s)
@@ -259,7 +267,10 @@ def render_table(rows_raw, merge=False):
     # una tabella larga esce dalla colonna di testo e scorre in orizzontale (RNP-SITE, Principi);
     # nel gioco in una pagina (merge) le tabelle seguono le regole del compendio
     wide = " tw-wide" if not merge and len(head) > 4 else ""
-    t = f"<div class='table-wrap{wide}'><table><thead><tr>"
+    # da telefono una tabella con quattro colonne o più diventa una scheda per riga (RNP-SITE, Principi)
+    cards = " tw-cards" if not merge and len(head) >= 4 else ""
+    labels = [re.sub(r"<[^>]+>", "", inline(c)) for c in head]
+    t = f"<div class='table-wrap{wide}{cards}'><table><thead><tr>"
     t += "".join(f"<th>{inline(c)}</th>" for c in head) + "</tr></thead><tbody>"
     for r in body:
         cells, i = [], 0
@@ -268,7 +279,8 @@ def render_table(rows_raw, merge=False):
             while merge and r[i] and j < len(r) and r[j] == r[i]:
                 j += 1
             span = f" colspan='{j - i}'" if j - i > 1 else ""
-            cells.append(f"<td{span}>{inline(r[i])}</td>")
+            lab = f" data-label='{labels[i]}'" if cards and i < len(labels) else ""
+            cells.append(f"<td{span}{lab}>{inline(r[i])}</td>")
             i = j
         t += "<tr>" + "".join(cells) + "</tr>"
     return t + "</tbody></table></div>"
@@ -725,7 +737,7 @@ class Site:
 <link rel="stylesheet" href="{root}assets/site.css?v={self.version}">{f'<style>{extra_css}</style>' if extra_css else ''}
 </head>
 <body>
-<nav class="topbar">{topbar}<button type="button" class="theme-toggle" aria-label="{esc(ui['theme_toggle'])}" title="{esc(ui['theme_toggle'])}"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 2a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button></nav>
+<nav class="topbar">{topbar}<button type="button" class="nav-toggle" aria-expanded="false" aria-label="{esc(ui['nav_menu'])}" title="{esc(ui['nav_menu'])}"><span></span></button><button type="button" class="theme-toggle" aria-label="{esc(ui['theme_toggle'])}" title="{esc(ui['theme_toggle'])}"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 2a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button></nav>
 <div class="wrap">
 {header}
 <main>
@@ -950,7 +962,7 @@ class Site:
             return self.manual_block(ui, sec["intro"] if sec else [], sec["subs"] if sec else [], ph[key], menus[key], before_nucleus)
 
         # invito a Prova un Turno: un pulsante grande, centrato, prima del gioco in una pagina (Michele, 2 dicembre 2026)
-        try_big = (f"<div class='try-big'><a class='try-btn' href='{root}prova/'>{esc(ui['try_title'])}</a>"
+        try_big = (f"<div class='try-big'><a class='try-btn' href='{root}prova/' target='_blank' rel='noopener'>{esc(ui['try_title'])}</a>"
                    f"<p>{esc(ui['try_cta_sub'])}</p></div>")
 
         rendered = [self.card_html(L, c, root) + (c,) for c in self.cards]
@@ -980,8 +992,8 @@ class Site:
                  ("play", ui["nav_play"], block("play", try_big)),
                  ("narrator", ui["nav_narrator"], block("narrator")),
                  ("contacts", ui["nav_contacts"], contacts_html)]
-        # sezioni richiudibili e indipendenti, aperte all'inizio: la home resta una pagina da scorrere
-        main = "".join(f"<details class='home-sec' id='{k}' open><summary><h2 class='sec-h'><span class='num'>{roman(i)}</span>"
+        # sezioni richiudibili e indipendenti; all'apertura solo l'Introduzione è aperta (RNP-SITE, Home)
+        main = "".join(f"<details class='home-sec' id='{k}'{' open' if k == 'intro' else ''}><summary><h2 class='sec-h'><span class='num'>{roman(i)}</span>"
                        f"<span>{esc(t)}</span></h2></summary><div class='home-body'>{body}</div></details>"
                        for i, (k, t, body) in enumerate(parts, 1))
         # menu delle Ambientazioni: i setting pubblicati aprono la loro pagina, quelli in arrivo

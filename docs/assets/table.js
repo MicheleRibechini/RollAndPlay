@@ -438,6 +438,10 @@ function create(cfg = {}, rng = Math.random){
   const sortDice = () => s.dice.sort((a, b) => a.v - b.v);   // stabile: a parità resta l'ordine di prima
   const faceOf = n => Rules.shown(n, s.tarots[n].back).face;
   const closed = () => warn("closed");
+  // Annulla (RNP-SITE, Prova un Turno): gli stati prima di ogni gesto della fase in corso. Il tiro e il cambio di fase lo svuotano
+  let hist = [];
+  const remember = () => hist.push({dice: s.dice.map(d => ({...d})), hero: s.hero, tarots: s.tarots.map(t => ({...t}))});
+  const forget = () => { hist = []; };
 
   // stato di partenza dei Tarocchi: {"skill": "pride h"} = il Tarocco skill/pride mostra pride, in orizzontale
   function applyTarots(map){
@@ -459,10 +463,18 @@ function create(cfg = {}, rng = Math.random){
     },
     canHero: () => s.phase === "kharma" && (allowed("swap") || allowed("shift")) && s.hero !== mid(),
     canTie: id => s.phase === "kharma" && allowed("tie") && Rules.tie(vals(), s.dice.findIndex(d => d.id === id)).ok,
+    canUndo: () => (s.phase === "fate" || s.phase === "kharma") && hist.length > 0,
+    // toglie l'ultimo gesto della fase in corso: dadi, Tarocchi ed Eroe tornano come prima
+    undo(){
+      if (!api.canUndo()) return {ok: false, msgs: []};
+      const p = hist.pop();
+      s.dice = p.dice; s.hero = p.hero; s.tarots = p.tarots;
+      return {ok: true, msgs: [say("undo")]};
+    },
 
     // ---------- turno: un tiro nuovo; con il Falò, Tarocchi verticali e fausti ed Eroe al grado di partenza
     newTurn(bonfire){
-      s.phase = "roll"; s.trial.canStop = false;
+      s.phase = "roll"; s.trial.canStop = false; forget();
       const msgs = [];
       if (bonfire) {
         s.tarots.forEach(t => { t.h = false; t.back = false; });
@@ -476,7 +488,7 @@ function create(cfg = {}, rng = Math.random){
       const v = values || [die(), die(), die()];
       s.dice.forEach((d, i) => { d.v = v[i]; });
       sortDice();
-      s.phase = "fate"; s.rollNo++;
+      s.phase = "fate"; s.rollNo++; forget();
       return {values: v, msgs: [say("roll", {n: s.rollNo, row: row(), v: mid()})]};
     },
     // ---------- Sorte
@@ -485,6 +497,7 @@ function create(cfg = {}, rng = Math.random){
       if (s.phase !== "fate") return {ok: false, msgs: []};
       if (!allowed("reroll")) return {ok: false, nope: true, msgs: [warn("not_here")]};
       if (!Rules.canReroll(s.tarots[n])) return {ok: false, nope: true, msgs: [warn("locked", {card: faceOf(n)})]};
+      remember();
       s.tarots[n].h = true;
       const idx = Rules.TAROTS[n].die, d = s.dice[idx], from = d.v;
       d.v = to ?? die();
@@ -494,7 +507,7 @@ function create(cfg = {}, rng = Math.random){
     },
     toKharma(){
       if (s.phase !== "fate") return {ok: false, msgs: []};
-      s.phase = "kharma";
+      s.phase = "kharma"; forget();
       return {ok: true, msgs: [say("to_kharma")]};
     },
     // ---------- Kharma
@@ -504,6 +517,7 @@ function create(cfg = {}, rng = Math.random){
       if (!allowed("unleash")) return {ok: false, nope: true, msgs: [warn("not_here")]};
       const t = s.tarots[n], c = Rules.unleash(n, t.back, mid());
       if (!c.ok) return {ok: false, nope: true, msgs: [warn(c.key, {card: faceOf(n), ...c.vars})]};
+      remember();
       const card = faceOf(n), wasH = t.h, d = s.dice[1], from = d.v;
       d.v = c.to; sortDice();
       t.h = false; t.back = !t.back;
@@ -517,6 +531,7 @@ function create(cfg = {}, rng = Math.random){
       const d = s.dice[1], h1 = s.hero, m1 = d.v;
       if (h1 === m1) return {ok: false, nope: true, msgs: [warn("equal", {v: h1})]};
       const [h2, m2] = kind === "swap" ? Rules.swap(h1, m1) : Rules.shift(h1, m1);
+      remember();
       s.hero = h2; d.v = m2; sortDice();
       const key = kind === "swap" ? "swap" : Math.abs(h1 - m1) === 1 ? "shift_one" : "shift";
       return {ok: true, id: d.id, hero: h2, mid: m2, msgs: [say(key, {h1, m1, h2, m2, row: row(), v: mid()})]};
@@ -541,6 +556,7 @@ function create(cfg = {}, rng = Math.random){
       if (!allowed("tie")) return {ok: false, nope: true, msgs: [warn("not_here")]};
       const i = s.dice.findIndex(d => d.id === id), c = Rules.tie(vals(), i);
       if (!c.ok) return {ok: false, nope: true, msgs: [warn(c.key, c.vars)]};
+      remember();
       const a = s.dice[i], b = s.dice[c.twin], v = a.v;
       a.v = c.up; b.v = c.down; sortDice();
       return {ok: true, ids: [a.id, b.id], up: c.up, down: c.down,
@@ -549,7 +565,7 @@ function create(cfg = {}, rng = Math.random){
     // ---------- Esito; nella Prova, il passo della Prova e l'eventuale Eventualità
     conclude(){
       if (s.phase !== "kharma") return {ok: false, msgs: []};
-      s.phase = "outcome";
+      s.phase = "outcome"; forget();
       const v = mid(), side = Rules.outcome(v);
       if (!isTrial()) return {ok: true, v, msgs: [say("outcome", {v, side, formula: v})]};
       return {ok: true, v, trial: true, msgs: [log("trial.outcome", {v, side, action: side})]};
@@ -578,7 +594,7 @@ function create(cfg = {}, rng = Math.random){
     },
     // cambio di scheda: registro e Tarocchi da capo, Eroe al grado di partenza
     switchMode(m){
-      s.mode = m; s.rollNo = 0; s.phase = "roll";
+      s.mode = m; s.rollNo = 0; s.phase = "roll"; forget();
       s.tarots.forEach(t => { t.h = false; t.back = false; });
       s.hero = Rules.HERO_START;
     },
@@ -635,7 +651,8 @@ return {create, replay};
 /* Frasi del Narratore nella Prova. Le frasi della situazione stanno nei testi del tavolo
    (i18n/<lingua>/tables.json, chiave trial), le formule del sì e del no nei testi del motore. */
 const Narrator = (() => {
-// ogni frase comincia con la risposta: il grado della Prova e la sua formula ("3: No, ma...").
+// la frase dello stato comincia con la risposta: il grado della Prova e la sua formula ("3: No, ma...").
+// Prima di lei, il riquadro dice l'esito del tiro e la sua spinta sulla Prova (step); per ultima l'Eventualità (RNP-DESIGN, Forme).
 // Dopo "No." e "Sì." la frase ricomincia con la maiuscola, dopo "No, ma..." continua
 function line(T, g, text){
   const f = T.formula[g];
@@ -645,11 +662,12 @@ function line(T, g, text){
 // step: {from, to, up, ended}; S: i testi della situazione; evt: l'indice della frase dell'Eventualità, o -1
 function afterStep(T, S, v, step, evt){
   const text = line(T, step.to, S.lines[step.up ? "up" : "down"][step.to]);
+  const head = UI.fill(T.trial.step[step.up ? "up" : "down"], {v, to: step.to});
   const events = evt >= 0 ? S.events[v][evt] : "";
   const msgs = [{to: "log", key: `trial.${step.up ? "up" : "down"}`, vars: {from: step.from, to: step.to}}];
   if (events) msgs.push({to: "log", key: "trial.event", vars: {event: events}});
   if (step.ended) msgs.push({to: "log", key: step.to === Rules.MAX ? "trial.won" : "trial.lost", vars: {}});
-  return {text, event: events, msgs};
+  return {text, event: events, step: head, msgs};
 }
 const opening = (T, S, g) => line(T, g, S.lines.start);
 const stop = (T, S, g) => line(T, g, S.lines.stop[g]);
@@ -673,16 +691,20 @@ const SOUND_ICON = {
   off: `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5h3l4-3.5v12l-4-3.5h-3z" fill="currentColor"/><path d="M13.5 7.5l4.5 5M18 7.5l-4.5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`};
 const MARKUP = `<div class="head"><div class="tabs" role="tablist"></div><button type="button" class="sound" hidden></button></div>
 <p class="note"></p>
-<div class="bar"><div class="phases"></div><div class="bar-btns"><button type="button" class="bonfire"></button><button type="button" class="stop" hidden></button><button type="button" class="phase-btn"></button></div></div>
+<div class="bar"><div class="phases"></div><div class="bar-btns"><button type="button" class="undo"><span class="u-ico" aria-hidden="true">&#8630;</span><span class="u-txt"></span></button><button type="button" class="bonfire"></button><button type="button" class="stop" hidden></button><button type="button" class="phase-btn"></button></div></div>
 <p class="hint" aria-live="polite"></p>
+<div class="play">
 <div class="board">
   <div class="hero hero-card"><div class="hero-name"></div><div class="hero-sub"></div><div class="slot-die"></div><div class="hero-help"></div></div>
-  <div class="roll"><div class="row"></div><div class="result"></div></div>
   <div class="hero trial-card" hidden><div class="hero-name"></div><div class="hero-sub"></div><div class="slot-die"></div><div class="hero-help"></div></div>
-  <div class="trial-track" hidden><div class="narrator"><span class="who"></span><p class="line"></p>
-    <div class="evt-wrap"><div><p class="evt"></p><p class="evt-note"></p></div></div></div></div>
+  <div class="trial-track" hidden><div class="narrator"><span class="who"></span><p class="step"></p><p class="line"></p>
+    <div class="evt-wrap"><div><p class="evt"><span class="evt-k"></span><span class="evt-t"></span></p><p class="evt-note"></p></div></div></div></div>
 </div>
-<div class="grid s-graphic"></div>
+<div class="table-col">
+  <div class="grid s-graphic"></div>
+  <div class="roll"><div class="row"></div><div class="roll-labels"></div><div class="result"></div></div>
+</div>
+</div>
 <div class="log"><ol></ol></div>`;
 
 // un messaggio del motore in testo: i codici delle variabili diventano parole della lingua
@@ -713,11 +735,14 @@ function create(root, T, S, e, art, modes){
   root.innerHTML = MARKUP;
   const $ = sel => root.querySelector(sel);
   const hc = $(".hero-card"), tc = $(".trial-card");
-  const el = {tabs: $(".tabs"), note: $(".note"), phases: $(".phases"), bonfire: $(".bonfire"), stop: $(".stop"), sound: $(".sound"), next: $(".phase-btn"),
+  const el = {tabs: $(".tabs"), note: $(".note"), phases: $(".phases"), bonfire: $(".bonfire"), stop: $(".stop"), sound: $(".sound"), next: $(".phase-btn"), undo: $(".undo"),
+    step: $(".narrator .step"), evtK: $(".narrator .evt-k"), evtT: $(".narrator .evt-t"), labels: $(".roll-labels"),
     hint: $(".hint"), board: $(".board"), row: $(".row"), result: $(".result"), grid: $(".grid"), log: $(".log ol"),
     heroSlot: hc.querySelector(".slot-die"), trialCard: tc, trialSlot: tc.querySelector(".slot-die"), track: $(".trial-track"),
     narrator: $(".narrator"), line: $(".narrator .line"), evt: $(".narrator .evt"), evtNote: $(".narrator .evt-note"), who: $(".narrator .who")};
   if (modes.length < 2) { el.tabs.remove(); root.querySelector(".head").classList.add("solo"); }
+  // sotto ogni dado la colonna dei Tarocchi che lo ritirano, come nel manuale
+  el.labels.innerHTML = T.which.map(w => `<span>${w}</span>`).join("");
   const st = e.state;
 
   const text = m => textOf(T, m);
@@ -748,6 +773,7 @@ function create(root, T, S, e, art, modes){
     const td = el.trialSlot.firstChild;
     if (td) td.setAttribute("aria-label", fill(T.trial.die_aria, {g: st.trial.g}));
     el.bonfire.textContent = T.again; el.bonfire.title = T.again_title;
+    el.undo.querySelector(".u-txt").textContent = T.undo; el.undo.title = T.undo_title; el.undo.setAttribute("aria-label", T.undo);
     el.stop.textContent = T.trial.stop; el.stop.title = T.trial.stop_title;
     hc.querySelector(".hero-name").textContent = T.hero;
     hc.querySelector(".hero-sub").textContent = T.hero_sub;
@@ -767,6 +793,7 @@ function create(root, T, S, e, art, modes){
     // Basta così: solo nella Prova, all'Esito di un successo che l'ha portata a 4 o a 5
     el.stop.hidden = !(trial && st.phase === "outcome" && st.trial.canStop);
     el.stop.disabled = busy;
+    el.undo.disabled = busy || !e.canUndo();
     const dice = [...el.row.children];
     if (dice.length === 3 && st.phase !== "roll") {
       // il risultato lo dicono i dadi che si vedono: durante un'animazione il motore è già avanti
@@ -798,9 +825,14 @@ function create(root, T, S, e, art, modes){
   }
   // Narratore della Prova: la frase, l'Eventualità, e tra un tiro e l'altro la frase che sfuma
   let thinkTimer = 0;
-  function narrate(line, evt){
+  // step: l'esito del tiro e la spinta sulla Prova; line: il nuovo stato; evt: l'Eventualità, per ultima (RNP-DESIGN, Forme)
+  function narrate(line, evt, step){
+    el.step.textContent = step || "";
     el.line.textContent = line;
-    el.evt.textContent = evt || "";
+    const m = /^([^:]+):\s*(.*)$/s.exec(evt || "");
+    el.evtK.textContent = m ? m[1] : "";
+    el.evtT.textContent = m ? m[2] : (evt || "");
+    el.evt.hidden = !evt;
     el.evtNote.textContent = evt ? T.trial.events_note : "";
     clearTimeout(thinkTimer);
     el.narrator.classList.remove("pop", "faded", "thinking"); void el.narrator.offsetWidth; el.narrator.classList.add("pop");
@@ -812,7 +844,7 @@ function create(root, T, S, e, art, modes){
     clearTimeout(thinkTimer);
     thinkTimer = setTimeout(() => {
       if (!el.narrator.classList.contains("faded")) return;
-      el.line.textContent = T.trial.thinking;
+      el.line.textContent = T.trial.thinking; el.step.textContent = "";
       el.narrator.classList.add("thinking");
     }, 500);
   }
@@ -1214,15 +1246,20 @@ function mount(root, cfg, T, art){
     const c = ev.target.closest(".tarot");
     if (c && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); c.click(); }
   });
+  // in Prova tu un tocco su ciò che il gesto della tappa non usa lo dice, invece di non rispondere
+  const notHere = target => { if (mode !== "try" || busy || !goal || !target) return; UI.nopeEl(target); caption(T.log.not_here, true); };
   el.hero.addEventListener("click", () => {
-    if (goal && (goal.do === "swap" || goal.do === "shift")) gesture(() => e.hero(goal.do), heroDie);
-    if (goal && goal.do === "swap_other") gesture(() => e.swapOther(), heroDie);
+    if (goal && (goal.do === "swap" || goal.do === "shift")) return gesture(() => e.hero(goal.do), heroDie);
+    if (goal && goal.do === "swap_other") return gesture(() => e.swapOther(), heroDie);
+    notHere(heroDie);
   });
   el.other.addEventListener("click", () => { if (goal && goal.do === "swap_other") gesture(() => e.swapOther(), otherDie); });
   el.row.addEventListener("click", ev => {
     const d = ev.target.closest(".die");
-    if (d && goal && goal.do === "tie") gesture(() => e.tie(+d.dataset.id), d);
-    if (d && goal && goal.do === "roll") rerollOne(+d.dataset.id);
+    if (!d) return;
+    if (goal && goal.do === "tie") return gesture(() => e.tie(+d.dataset.id), d);
+    if (goal && goal.do === "roll") return rerollOne(+d.dataset.id);
+    notHere(d);
   });
   el.b1.onclick = () => mode === "try" ? tryStart() : replay(false);
   el.b2.onclick = () => mode === "try" ? replay(false) : tryStart();
@@ -1515,8 +1552,19 @@ function mount(root){
     await bump([trialDie, step.to]);
     const evt = e.event(step.v, Narrator.eventCount(S.trial, step.v));
     const a = Narrator.afterStep(T, S.trial, step.v, step, evt);
-    ui.narrate(a.text, a.event);
+    ui.narrate(a.text, a.event, a.step);
     ui.show(a.msgs);
+  }
+  async function undo(){
+    if (busy) return;
+    const r = e.undo();
+    if (!r.ok) return;
+    await lock(async () => {
+      await bump(...st.dice.map(d => [byId.get(d.id), d.v]), [heroDie, st.hero]);
+      await sorted();
+      ui.renderCards();
+      ui.show(r.msgs);
+    });
   }
   async function stop(){
     if (busy) return;
@@ -1560,6 +1608,7 @@ function mount(root){
   });
   el.next.onclick = next;
   el.bonfire.onclick = bonfire;
+  el.undo.onclick = undo;
   el.stop.onclick = stop;
   el.sound.onclick = () => Sfx.set(!soundOn());
   document.addEventListener("rnp-sound", () => ui.renderSound(soundOn()));

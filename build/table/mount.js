@@ -152,8 +152,19 @@ function mount(root){
     await bump([trialDie, step.to]);
     const evt = e.event(step.v, Narrator.eventCount(S.trial, step.v));
     const a = Narrator.afterStep(T, S.trial, step.v, step, evt);
-    ui.narrate(a.text, a.event);
+    ui.narrate(a.text, a.event, a.step);
     ui.show(a.msgs);
+  }
+  async function undo(){
+    if (busy) return;
+    const r = e.undo();
+    if (!r.ok) return;
+    await lock(async () => {
+      await bump(...st.dice.map(d => [byId.get(d.id), d.v]), [heroDie, st.hero]);
+      await sorted();
+      ui.renderCards();
+      ui.show(r.msgs);
+    });
   }
   async function stop(){
     if (busy) return;
@@ -197,6 +208,7 @@ function mount(root){
   });
   el.next.onclick = next;
   el.bonfire.onclick = bonfire;
+  el.undo.onclick = undo;
   el.stop.onclick = stop;
   el.sound.onclick = () => Sfx.set(!soundOn());
   document.addEventListener("rnp-sound", () => ui.renderSound(soundOn()));

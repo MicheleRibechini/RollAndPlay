@@ -2,7 +2,7 @@
   "next": {
     "fate": "Passa al Kharma",
     "kharma": "Concludi il Kharma",
-    "roll": "Il fato tira...",
+    "roll": "L'Attore tira...",
     "outcome": "Nuovo tiro"
   },
   "again": "Falò",
@@ -50,7 +50,7 @@
     "6": "Positivo, con un'Opportunità"
   },
   "hint": {
-    "roll": "Il fato tira i dadi...",
+    "roll": "L'Attore tira i dadi...",
     "fate": "Sorte: tocca un Tarocco in verticale per ritirare il dado che indica. Quando hai finito, passa al Kharma: non si torna indietro.",
     "kharma": "Kharma: in verde ciò che si può toccare. Quando hai finito, concludi il Kharma.",
     "outcome": "Esito: {v}, {side}. {formula} Nuovo tiro: tieni Tarocchi e grado dell'Eroe come sono. Falò: rimetti tutto come all'inizio."
@@ -80,7 +80,8 @@
     "tie_edge": "Due {v} non si spareggiano: un dado uscirebbe da 1-6.",
     "outcome": "Esito: {v}, {side}. {formula}",
     "closed": "Il Turno è chiuso: Nuovo tiro per continuare, Falò per ricominciare.",
-    "not_here": "Qui non si può: questo tavolo mostra solo il gesto della sua tappa."
+    "not_here": "Qui non si può: questo tavolo mostra solo il gesto della sua tappa.",
+    "undo": "Annulli l'ultimo gesto: dadi, Tarocchi ed Eroe tornano come prima."
   },
   "tags": {
     "easy": "Facile",
@@ -185,22 +186,26 @@
     "stop_title": "Basta così: la Prova si chiude qui, con un successo",
     "hint": {
       "outcome": "Esito: {v}, {side}, {action}. La Prova è a {g}. Nuovo tiro: Tarocchi e grado dell'Eroe restano come sono. Falò: l'Eroe riposa, la Prova resta dov'è.",
-      "end": "Esito: {v}, {side}, {action}. Basta così: la Prova si chiude a {g}. Nuova Prova: riparte da 2, con Tarocchi ed Eroe come li hai lasciati.",
+      "end": "Esito: {v}, {side}, {action}. La Prova si chiude a {g}. Nuova Prova: riparte da 2, con Tarocchi ed Eroe come li hai lasciati.",
       "outcome_stop": "Esito: {v}, {side}, {action}. La Prova è a {g}: Basta così la chiude qui; Nuovo tiro rischia per avere di più. Falò: l'Eroe riposa, la Prova resta dov'è."
     },
-    "events_note": "Il simulatore non gestisce le Eventualità. Al tavolo il Narratore le racconta, e può tradurle in un grado +1 o -1, o in un nuovo Attante.",
+    "events_note": "Il simulatore non la gestisce: al tavolo il Narratore la racconta, e può tradurla in un grado +1 o -1, o in un nuovo Attante.",
     "log": {
       "start": "La Prova comincia: il barcaiolo è a {g}.",
       "outcome": "Esito: {v}, {side}, {action}.",
       "up": "Successo: la Prova sale da {from} a {to}.",
       "down": "Fallimento: la Prova scende da {from} a {to}.",
       "event": "{event}",
-      "won": "Basta così: la Prova è vinta.",
-      "lost": "Basta così: la Prova è persa.",
+      "won": "La Prova arriva a 6: il Narratore aveva già deciso di chiuderla qui. È vinta.",
+      "lost": "La Prova arriva a 1: il Narratore aveva già deciso di chiuderla qui. È persa.",
       "bonfire": "Falò: i Tarocchi tornano in verticale e fausti, l'Eroe torna a 6. La Prova resta a {g}.",
       "stopped": "Basta così: la Prova si chiude a {g}, con un successo."
     },
-    "thinking": "..."
+    "thinking": "...",
+    "step": {
+      "up": "Tiro {v}, successo: la Prova sale a {to}.",
+      "down": "Tiro {v}, fallimento: la Prova scende a {to}."
+    }
   },
   "example": {
     "replay": "Rigioca",
@@ -222,5 +227,7 @@
     "front": "davanti",
     "back": "dietro",
     "die_aria": "Dado di {name}: {g}"
-  }
+  },
+  "undo": "Annulla",
+  "undo_title": "Annulla l'ultimo gesto di questa fase"
 }
