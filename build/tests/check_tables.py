@@ -146,7 +146,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--chrome", default="/usr/bin/google-chrome", help="eseguibile di Chrome o Chromium")
     a = ap.parse_args()
-    from playwright.sync_api import sync_playwright
+    from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout
     problems = check_texts()
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
         tmp = Path(tmp)
@@ -225,11 +225,24 @@ def main():
             if before != sorted(cfg["start"]["dice"]):
                 problems.append(f"tavolo dell'esempio {tid}: prima di entrare nello schermo non mostra lo stato di partenza ({before})")
             pg2.locator(sel).scroll_into_view_if_needed()
-            pg2.wait_for_timeout(9000 if cfg.get("rewind") or len(cfg["steps"]) > 1 else 5000)
-            after = pg2.evaluate(f"() => document.querySelector(\"{sel}\").rnp.engine.snapshot().dice")
             want = sorted(cfg["start"]["dice"]) if cfg.get("rewind") else cfg["expect"]["dice"]
+            # si aspetta lo stato giusto invece di un tempo fisso: con rewind prima i dadi devono cambiare,
+            # poi tornare come all'inizio; se lo stato finale è uguale a quello di partenza resta l'attesa fissa
+            dice = f"document.querySelector(\"{sel}\").rnp.engine.snapshot().dice"
+            same = f"JSON.stringify({dice}) === JSON.stringify(%s)"
+            try:
+                if want == before and not cfg.get("rewind"):
+                    pg2.wait_for_timeout(5000)
+                else:
+                    if cfg.get("rewind"):
+                        pg2.wait_for_function(f"() => !({same % json.dumps(before)})", timeout=12000)
+                    pg2.wait_for_function(f"() => {same % json.dumps(want)}", timeout=12000)
+            except PWTimeout:
+                pass                                  # lo stato sbagliato lo segnala il controllo qui sotto
+            after = pg2.evaluate(f"() => {dice}")
             if after != want:
                 problems.append(f"tavolo dell'esempio {tid}: entrato nello schermo non si è rigiocato ({after})")
+        pg2.wait_for_timeout(1500)                    # la coda dell'ultima animazione, per gli errori tardivi
         problems += [f"errore nella pagina, animazioni vere: {e}" for e in errors]
         b.close()
     print(f"tavoli con passi rigiocati: {n}")

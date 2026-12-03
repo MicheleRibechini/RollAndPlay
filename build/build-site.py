@@ -6,6 +6,7 @@ Uso e opzioni: vedi build/README.md.
 """
 import argparse
 import base64
+import hashlib
 import importlib.util
 import datetime
 import html
@@ -60,6 +61,11 @@ def warn(msg):
     if not CTX["quiet"] and msg not in WARNED:
         WARNED.add(msg)
         print("ATTENZIONE:", msg, file=sys.stderr)
+
+
+def digest(data):
+    """Impronta corta di un contenuto: il ?v= dei file, che cambia solo se cambia il file."""
+    return hashlib.sha1(data.encode("utf8") if isinstance(data, str) else data).hexdigest()[:8]
 
 
 # Stato della pagina in costruzione. La build gira in due passate per lingua: la prima, muta,
@@ -146,6 +152,11 @@ def inline(s):
     s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
     s = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"<em>\1</em>", s)
     return s
+
+
+# i tavoli usano gli stessi avvisi (muti nella prima passata, una volta per testo) e la stessa resa del testo
+rnp_tables.warn = warn
+rnp_tables.inline = inline
 
 
 def parse_page(text):
@@ -666,20 +677,22 @@ class Site:
         except Exception:
             now = datetime.datetime.now()
         self.version = now.strftime("%y%m%d-%H%M%S")
-        # numero di versione X.Y da site.json; con --bump sale di 1 nella seconda cifra (RNP-PROTOCOL, Versioning)
+        # numero di versione X.Y da site.json; con --bump sale di 1 nella seconda cifra (RNP-PROTOCOL, Versioning).
+        # site.json si riscrive solo a build riuscita (build()), così una build fallita non brucia un numero
         self.release = str(self.config.get("version", "0.1"))
+        self.bump = bump
         if bump:
             major, minor = self.release.split(".")
             self.release = f"{major}.{int(minor) + 1}"
-            self.config["version"] = self.release
-            (HERE / "site.json").write_text(json.dumps(self.config, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
-            print("versione", self.release)
         if not self.palette["light"]:
             sys.exit("RNP-THEME: palette chiara non trovata.")
         if not self.palette["dark"]:
             warn("RNP-THEME: palette scura non definita, il tema scuro usa la chiara.")
         self.settings = self.find_settings()
-        self.warned = set()
+        unknown = set(self.overrides) - {s["code"] for s in self.settings}
+        if unknown:
+            warn(f"--manual: {', '.join(sorted(unknown))} non è un setting del vault, ignorato.")
+        self.hashes = {}      # percorso in docs/ -> impronta, per il ?v= dei link (build())
         self.cards = self.load_cards()
         self.card_by_code = {c["code"]: c for c in self.cards}
 
@@ -687,8 +700,8 @@ class Site:
 
     def find_settings(self):
         """Ogni cartella settings/<nome>/ con un <NOME>-MANUAL.md e un setting."""
-        res = []
-        for d in sorted((self.vault / "settings").iterdir()):
+        res, root = [], self.vault / "settings"
+        for d in sorted(root.iterdir()) if root.is_dir() else []:
             manual = d / f"{d.name.upper()}-MANUAL.md"
             if d.is_dir() and manual.exists():
                 code = slug(d.name)
@@ -717,13 +730,20 @@ class Site:
         return (f"<div class='placeholder'><span class='ph-label'>{esc(ui['placeholder_label'])}</span>"
                 f"<p>{esc(text)}</p></div>")
 
+    def asset(self, root, name):
+        """Indirizzo di un file di docs/assets/ con ?v= dall'impronta del contenuto: il browser
+        riscarica un file solo quando cambia davvero, non a ogni build."""
+        return f"{root}assets/{name}?v={self.hashes.get(f'assets/{name}', self.version)}"
+
     def shell(self, L, root, title, topbar, header, main, extra_css="", data=None, scripts=()):
         ui = L["ui"]
+        styles = ["site.css"]
         if TABLES.used:
-            # la pagina ha dei tavoli: il loro CSS, i loro dati e il motore
-            extra_css += TABLES.css()
+            # la pagina ha dei tavoli: il loro CSS (file a parte, in cache tra le pagine), i loro dati e il motore
+            styles.append("table.css")
             data = dict(data or {}, table=TABLES.page_data(L, root))
             scripts = tuple(scripts) + ("table.js",)
+        links = "".join(f'<link rel="stylesheet" href="{self.asset(root, x)}">' for x in styles)
         data_js = f"<script>window.RNP={json.dumps(data, ensure_ascii=False)};</script>" if data else ""
         return f"""<!doctype html>
 <html lang="{L['lang']}">
@@ -735,7 +755,7 @@ class Site:
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Nunito+Sans:ital,wght@0,400;0,600;0,700;1,400;1,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{root}assets/site.css?v={self.version}">{f'<style>{extra_css}</style>' if extra_css else ''}
+{links}{f'<style>{extra_css}</style>' if extra_css else ''}
 </head>
 <body>
 <nav class="topbar"><a class="brand-m" href="{root}" title="{esc(ui['back_home'])}">{esc(ui['brand'])}</a>{topbar}<button type="button" class="nav-toggle" aria-expanded="false" aria-label="{esc(ui['nav_menu'])}" title="{esc(ui['nav_menu'])}"><span></span></button><button type="button" class="theme-toggle" aria-label="{esc(ui['theme_toggle'])}" title="{esc(ui['theme_toggle'])}"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 2a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button></nav>
@@ -746,7 +766,7 @@ class Site:
 </main>
 <footer>{esc(ui['footer'])}<br><small class='version'>{esc(ui['version'])} {esc(self.release)}<br>{self.version}</small></footer>
 </div>
-{data_js}<script src="{root}assets/site.js?v={self.version}"></script>{''.join(f'<script src="{root}assets/{x}?v={self.version}"></script>' for x in scripts)}
+{data_js}{''.join(f'<script src="{self.asset(root, x)}"></script>' for x in ("site.js",) + tuple(scripts))}
 </body>
 </html>
 """
@@ -770,11 +790,6 @@ class Site:
                 f"<figcaption>{esc(ui['image_placeholder'])}</figcaption></figure>")
 
     # ---------- schede dei setting: un solo elenco per home, pagine e immagini
-
-    def warn_once(self, msg):
-        if msg not in self.warned:
-            self.warned.add(msg)
-            warn(msg)
 
     def load_cards(self):
         """Schede in ordine: prima quelle elencate in site.json, poi i setting del vault non elencati.
@@ -809,7 +824,7 @@ class Site:
         if img.get("ai"):
             return ui["image_ai_caption"], esc(ui["image_ai_credit"]), ui["image_ai_license"]
         if not (t.get("image_credit") and t.get("image_license")):
-            self.warn_once(f"immagine di {code} ({L['lang']}): fonte e licenza non dichiarate, uso il segnaposto.")
+            warn(f"immagine di {code} ({L['lang']}): fonte e licenza non dichiarate, uso il segnaposto.")
             return None
         who = (f"<a href='{esc(img['source'])}'>{esc(t['image_credit'])}</a>" if img.get("source")
                else esc(t["image_credit"]))
@@ -1123,38 +1138,65 @@ class Site:
     def render_language(self, L, base):
         """Tutte le pagine di una lingua: {percorso: html}."""
         pages, root = {}, self.prefix(L["lang"], 0)
+        self.used_tables = set()      # tavoli richiamati nelle pagine della lingua
         self.start_page("RNP-MANUAL", root)
         pages[f"{base}index.html"] = self.home(L)
+        self.used_tables.update(TABLES.used)
         self.end_page("RNP-MANUAL", "", L["ui"]["home_title"])
         pages[f"{base}prova/index.html"] = self.try_page(L)
+        self.used_tables.update(TABLES.used)
         for s in self.settings:
             name = f"{s['dir'].name.upper()}-MANUAL"
             self.start_page(name, self.prefix(L["lang"], 1))
             pages[f"{base}{s['code']}/index.html"] = self.setting_page(L, s)
+            self.used_tables.update(TABLES.used)
             self.end_page(name, f"{s['code']}/", parse_page(read_text(s["manual"]))["title"] or s["code"])
         return pages
 
     def build(self):
-        self.write("assets/site.css", palette_css(self.palette) + "\n" + self.css)
-        self.write("assets/site.js", self.js)
-        for rel, data in TABLES.files().items():
-            self.write(rel, data)
-        self.write(".nojekyll", "")
+        """Prepara tutto il sito in memoria e scrive solo alla fine: se qualcosa si ferma a metà,
+        docs/ resta com'era, senza pagine nuove accanto a CSS o motore vecchi."""
+        files = {"assets/site.css": palette_css(self.palette) + "\n" + self.css,
+                 "assets/site.js": self.js,
+                 **TABLES.files(),
+                 ".nojekyll": ""}
+        self.hashes = {rel: digest(data) for rel, data in files.items()}
         langs = [self.lang(lc) for lc in self.config["languages"]]
         for card in self.cards:
             # si copia solo un'immagine pubblicabile: un file in docs/ è già online
             if any(self.published_image(L, card)[0] for L in langs):
                 f = card["image"]["file"]
-                self.write(f"assets/img/{f}", (HERE / "assets" / "img" / f).read_bytes())
+                files[f"assets/img/{f}"] = (HERE / "assets" / "img" / f).read_bytes()
+        used = set()
         for L in langs:
             base = "" if L["lang"] == self.config["default_language"] else f"{L['lang']}/"
-            # prima passata, muta: raccoglie le ancore di ogni pagina; la seconda scrive il sito
+            # prima passata, muta: raccoglie le ancore di ogni pagina; la seconda prepara il sito
             self.next_index = {}
             CTX.update(quiet=True, index={})
             self.render_language(L, base)
             CTX.update(quiet=False, index=self.next_index)
-            for rel, text in self.render_language(L, base).items():
-                self.write(rel, text)
+            files.update(self.render_language(L, base))
+            used |= self.used_tables
+        for tid in sorted(set(TABLES.configs) - used):
+            warn(f"build/tables/{tid}.json non è richiamato da nessuna pagina.")
+        for rel, data in files.items():
+            self.write(rel, data)
+        self.orphans(files)
+        if self.bump:
+            self.config["version"] = self.release
+            (HERE / "site.json").write_text(json.dumps(self.config, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
+            print("versione", self.release)
+
+    def orphans(self, files):
+        """Avvisa dei file in docs/ che la build non genera più (un setting tolto, un'immagine cambiata):
+        sono ancora online. Non li cancella: lo fa Michele, dopo averli visti."""
+        if not self.out.exists():
+            return
+        made = {Path(r) for r in files}
+        for p in sorted(self.out.rglob("*")):
+            rel = p.relative_to(self.out)
+            if p.is_file() and rel not in made:
+                warn(f"docs/{rel.as_posix()} non è più generato dalla build: resta online finché non si cancella.")
 
 
 def main():
@@ -1166,7 +1208,16 @@ def main():
     ap.add_argument("--bump", action="store_true",
                     help="alza il numero di versione in site.json (build da pubblicare)")
     a = ap.parse_args()
-    overrides = dict(x.split("=", 1) for x in a.manual)
+    overrides = {}
+    for x in a.manual:
+        code, sep, file_ = x.partition("=")
+        if not sep or not code or not file_:
+            ap.error(f"--manual vuole SETTING=FILE, non '{x}'")
+        if not Path(file_).is_file():
+            ap.error(f"--manual {code}: il file '{file_}' non esiste")
+        overrides[code] = file_
+    if not (Path(a.vault) / "system" / "RNP-MANUAL.md").is_file():
+        ap.error(f"--vault: '{a.vault}' non è la cartella Roll&Play del vault (manca system/RNP-MANUAL.md)")
     Site(a.vault, a.out, overrides, a.bump).build()
 
 

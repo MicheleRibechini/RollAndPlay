@@ -33,6 +33,16 @@ def fail(msg):
     sys.exit(f"ERRORE tavoli: {msg}")
 
 
+# la build le sostituisce con le sue: avvisi muti nella prima passata e una volta per testo,
+# resa del testo dei MANUAL (escape e markdown in linea). Queste valgono per la verifica dei tavoli.
+def warn(msg):
+    print("ATTENZIONE:", msg, file=sys.stderr)
+
+
+def inline(s):
+    return html.escape(s, quote=True)
+
+
 def check_die(v, where):
     if not isinstance(v, int) or not 1 <= v <= 6:
         fail(f"{where}: {v!r} non è un dado da 1 a 6")
@@ -167,16 +177,18 @@ class Tables:
             if p.stem in FACES:
                 self.art[p.stem] = p
             else:
-                print(f"ATTENZIONE: assets/tarot/{p.name} non ha il nome di una faccia dei Tarocchi, ignorato.",
-                      file=sys.stderr)
+                warn(f"assets/tarot/{p.name} non ha il nome di una faccia dei Tarocchi, ignorato.")
         sfx = HERE / "assets" / "sfx"
         self.sfx = {}
         for p in sorted(sfx.glob("*.mp3")) if sfx.exists() else []:
             if p.stem in SOUNDS:
                 self.sfx[p.stem] = p
             else:
-                print(f"ATTENZIONE: assets/sfx/{p.name} non è un suono previsto ({', '.join(SOUNDS)}), ignorato.",
-                      file=sys.stderr)
+                warn(f"assets/sfx/{p.name} non è un suono previsto ({', '.join(SOUNDS)}), ignorato.")
+        # illustrazioni e suoni si leggono una volta: contenuto e impronta per il ?v= (prima a ogni pagina)
+        self.blobs = {f"assets/tarot/{f}.webp": p.read_bytes() for f, p in self.art.items()}
+        self.blobs.update({f"assets/sfx/{s}.mp3": p.read_bytes() for s, p in self.sfx.items()})
+        self.hashes = {rel: hashlib.sha1(b).hexdigest()[:8] for rel, b in self.blobs.items()}
         self.used = []
 
     # ---------- per la pagina in costruzione
@@ -203,34 +215,31 @@ class Tables:
         readings, question = {}, ""
         for x in rest:
             cells = [c.strip() for c in x.strip().strip("|").split("|")] if x.strip().startswith("|") else []
+            # le frasi passano dalla stessa resa del testo del MANUAL: niente markdown o HTML crudi nel righello
             if len(cells) >= 2 and re.fullmatch(r"[1-6]", cells[0]):
-                readings[cells[0]] = cells[-1]
+                readings[cells[0]] = inline(cells[-1])
             elif len(cells) >= 2 and not readings and not set(cells[-1]) <= set("-: "):
-                question = cells[-1]          # l'intestazione: la domanda a cui rispondono le frasi
+                question = inline(cells[-1])  # l'intestazione: la domanda a cui rispondono le frasi
         if readings:
-            if self.configs[tid].get("kind") != "ruler" if tid in self.configs else False:
+            if tid in self.configs and self.configs[tid].get("kind") != "ruler":
                 fail(f"> [!table] {tid}: una tabella sotto il richiamo vale solo per un righello")
             if sorted(readings) != list("123456"):
                 fail(f"> [!table] {tid}: la tabella vuole una riga per ogni grado, da 1 a 6")
             if question:
                 readings["q"] = question
         elif any(x.strip() for x in rest):
-            print(f"ATTENZIONE: > [!table] {tid}: il testo sotto il richiamo non si usa.", file=sys.stderr)
+            warn(f"> [!table] {tid}: il testo sotto il richiamo non si usa.")
         return self.element(tid, readings=readings or None)
 
     def page_data(self, L, root):
         """window.RNP.table: testi del motore, illustrazioni, configurazioni e testi dei tavoli della pagina."""
         return {"texts": L["table"],
-                "art": {f: f"{root}assets/tarot/{f}.webp?v={self.digest(p)}" for f, p in self.art.items()},
-                "sfx": {s: f"{root}assets/sfx/{s}.mp3?v={self.digest(p)}" for s, p in self.sfx.items()},
+                "art": {f: f"{root}assets/tarot/{f}.webp?v={self.hashes[f'assets/tarot/{f}.webp']}" for f in self.art},
+                "sfx": {s: f"{root}assets/sfx/{s}.mp3?v={self.hashes[f'assets/sfx/{s}.mp3']}" for s in self.sfx},
                 "tables": {t: dict(self.configs[t], texts=L["tables"].get(t, {})) for t in self.used},
                 "actants": L["tables"].get("actants", {})}     # le carte degli Attanti degli esempi
 
     # ---------- file comuni
-    @staticmethod
-    def digest(p):
-        return hashlib.sha1(Path(p).read_bytes()).hexdigest()[:8]
-
     def css(self):
         return (self.dir / "table.css").read_text(encoding="utf8").replace("\r\n", "\n")
 
@@ -246,10 +255,6 @@ class Tables:
         return "\n".join(parts) + "\n"
 
     def files(self):
-        """{percorso in docs/: contenuto} dei file comuni dei tavoli."""
-        out = {"assets/table.js": self.js()}
-        for f, p in self.art.items():
-            out[f"assets/tarot/{f}.webp"] = p.read_bytes()
-        for s, p in self.sfx.items():
-            out[f"assets/sfx/{s}.mp3"] = p.read_bytes()
-        return out
+        """{percorso in docs/: contenuto} dei file comuni dei tavoli. Il CSS è un file a parte, non
+        ripetuto in ogni pagina: il browser lo tiene in cache tra la home e Prova un Turno."""
+        return {"assets/table.js": self.js(), "assets/table.css": self.css(), **self.blobs}
