@@ -969,7 +969,47 @@ function layout(root, cfg, T, art){
   root.rnp = {state: st};
 }
 
-return {ruler, card, layout};
+// ---------- foglio di carta (A5): un titolo e righe scritte a mano, con il Kairos a matita. Serve per ciò che si
+// conserva tra le sessioni (Imprese e Status) e per gli appunti degli Attori (gli Indizi). Le righe si scrivono
+// una volta quando il foglio entra nello schermo; Rigioca le riscrive. Senza righe è un foglio bianco.
+function sheet(root, cfg, T){
+  const S = cfg.texts || {}, rows = cfg.rows || [], R = S.rows || {};
+  const wait = ms => new Promise(r => setTimeout(r, Dice.reduce() ? 0 : ms));
+  root.classList.add("v-sheet");
+  root.innerHTML = `<div class="paper"><p class="paper-t">${S.title || ""}</p><ol class="paper-rows">`
+    + rows.map((r, i) => `<li data-i="${i}"><span class="p-text"></span><span class="p-g"></span></li>`).join("")
+    + `${rows.length ? "" : "<li></li><li></li><li></li>"}</ol></div>`
+    + (S.start ? `<p class="caption" aria-live="polite">${S.start}</p>` : "")
+    + (rows.length && !cfg.still ? `<div class="ex-btns"><button type="button" class="replay">${T.example.replay}</button></div>` : "");
+  const lis = [...root.querySelectorAll(".paper-rows li[data-i]")], cap = root.querySelector(".caption");
+  let busy = false, played = false;
+  const write = (el, text, cls) => { el.innerHTML = `<span class="hand ${cls} write">${text}</span>`; };
+  async function replay(){
+    if (busy) return;
+    busy = true;
+    const b = root.querySelector(".replay"); if (b) b.disabled = true;
+    lis.forEach(li => { li.querySelector(".p-text").innerHTML = ""; li.querySelector(".p-g").innerHTML = ""; });
+    if (cap) cap.textContent = S.start || "";
+    for (const [i, r] of rows.entries()) {
+      await wait(500);
+      write(lis[i].querySelector(".p-text"), R[r.text] || r.text, "ink");
+      if (r.g) { await wait(900); write(lis[i].querySelector(".p-g"), r.g, "pencil"); }
+    }
+    await wait(900);
+    if (cap && S.say) cap.textContent = S.say;
+    busy = false; played = true;
+    if (b) b.disabled = false;
+  }
+  const rb = root.querySelector(".replay"); if (rb) rb.onclick = replay;
+  root.rnp = {replay};
+  if (!rows.length) return root;
+  if (cfg.still || Dice.reduce()) { rows.forEach((r, i) => { lis[i].querySelector(".p-text").innerHTML = `<span class="hand ink">${R[r.text] || r.text}</span>`; if (r.g) lis[i].querySelector(".p-g").innerHTML = `<span class="hand pencil">${r.g}</span>`; }); if (cap && S.say) cap.textContent = S.say; return root; }
+  const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting) && !played && !busy) { io.disconnect(); replay(); } }, {threshold: .6});
+  io.observe(root.querySelector(".paper"));
+  return root;
+}
+
+return {ruler, card, layout, sheet};
 })();
 
 /* Una carta da vicino: si apre grande al centro dello schermo, con il tasto per vedere l'altra faccia.
@@ -1037,6 +1077,7 @@ function mount(root, cfg, T, art){
   const hasHero = start.hero !== undefined, hasOther = start.other !== undefined, hasTrial = (cfg.modes || []).includes("trial");
   el.hero.hidden = !hasHero; el.other.hidden = !hasOther; el.trial.hidden = !hasTrial;
   if (!hasHero && !hasOther && !hasTrial) el.actors.remove();
+  const tint = cfg.tints || {};
   el.hero.querySelector(".actor-name").textContent = S.hero || "";
   el.other.querySelector(".actor-name").textContent = S.other || "";
   el.trial.querySelector(".actor-name").textContent = S.trial || "";
@@ -1047,6 +1088,14 @@ function mount(root, cfg, T, art){
   const say = m => UI.text(T, m);
   function caption(text, warn){ el.cap.textContent = text || ""; el.cap.classList.toggle("warn", !!warn); }
   const fixDie = d => { d.classList.add("fixed"); d.removeAttribute("tabindex"); d.setAttribute("role", "img"); return d; };
+  // "cast": altri Attanti con il loro dado, fermi, prima dell'Eroe (il Falò mostra tutti gli Eroi e la Squadra)
+  for (const c of [...(cfg.cast || [])].reverse()) {
+    const a = document.createElement("div"); a.className = "actor cast-a";
+    a.innerHTML = `<span class="slot-die"></span><span class="actor-name"></span>`;
+    a.querySelector(".actor-name").textContent = (S.cast || {})[c.id] || c.id;
+    a.querySelector(".slot-die").append(fixDie(Dice.make(c.g, c.tint || "", (S.cast || {})[c.id] || c.id)));
+    el.actors.prepend(a);
+  }
 
   // da capo: lo stato di partenza dell'esempio, senza animazioni
   function reset(){
@@ -1062,8 +1111,8 @@ function mount(root, cfg, T, art){
     e.state.dice.forEach((d, i) => {
       const x = fixDie(Dice.make(shown ? shown[i] : d.v, "", T.die_aria)); x.dataset.id = d.id; byId.set(d.id, x); el.row.append(x);
     });
-    if (hasHero) { heroDie = fixDie(Dice.make(e.state.hero, "R", S.hero)); el.hero.querySelector(".slot-die").replaceChildren(heroDie); }
-    if (hasOther) { otherDie = fixDie(Dice.make(e.state.other, "", S.other)); el.other.querySelector(".slot-die").replaceChildren(otherDie); }
+    if (hasHero) { heroDie = fixDie(Dice.make(e.state.hero, tint.hero || "R", S.hero)); el.hero.querySelector(".slot-die").replaceChildren(heroDie); }
+    if (hasOther) { otherDie = fixDie(Dice.make(e.state.other, tint.other || "", S.other)); el.other.querySelector(".slot-die").replaceChildren(otherDie); }
     if (hasTrial) { trialDie = fixDie(Dice.make(e.state.trial.g, "B", S.trial)); el.trial.querySelector(".slot-die").replaceChildren(trialDie); }
     marks();
   }
@@ -1406,6 +1455,23 @@ ${cards.some(c => (A[c.id].special || []).length) ? `<p class="ac-legend">✦ ${
 }
 return {mount, cardHtml};
 })();
+
+/* Il tavolo intero (RNP-SITE, Tavoli interattivi; Prima di giocare): le carte degli Eroi e della Squadra con i loro
+   dadi, i sei Tarocchi con sotto i tre dadi del tiro, il foglio degli appunti. Compone i tavoli che ci sono già:
+   le carte si girano, i Tarocchi si aprono grandi. Configurazione: "kind": "board", "cards", "start.dice". */
+const Board = (() => {
+function mount(root, cfg, T, art, A){
+  const S = cfg.texts || {};
+  root.classList.add("v-board");
+  root.innerHTML = `<div class="bd"><div class="bd-tarots rnp-table"></div><div class="bd-side"><div class="bd-cards rnp-table"></div>`
+    + `<div class="bd-notes rnp-table"></div></div></div><p class="caption">${S.start || ""}</p>`;
+  Views.layout(root.querySelector(".bd-tarots"), {start: {dice: cfg.start.dice}, sound: cfg.sound}, T, art);
+  Actants.mount(root.querySelector(".bd-cards"), {cards: cfg.cards, sound: cfg.sound}, T, A);
+  Views.sheet(root.querySelector(".bd-notes"), {texts: {title: S.notes}}, T);
+  return root;
+}
+return {mount};
+})();
 // ===== mount.js
 /* Monta i tavoli della pagina: ogni elemento .rnp-table con data-table="<id>" riceve la sua configurazione
    (build/tables/<id>.json) e i suoi testi da window.RNP.table. Qui stanno l'ordine delle azioni e i tempi
@@ -1436,8 +1502,34 @@ function mount(root){
     return Promise.all(pairs.map(([d, v]) => Dice.set(d, v)));
   };
   let busy = false, heroDie = null, trialDie = null;
+  // all'apertura e al cambio di scheda il tavolo è fermo sul tiro di prima: il pulsante della barra fa partire
+  let idle = false;
   const byId = new Map();                         // id del motore -> dado nel DOM
-  const update = () => ui.update(busy);
+  const update = () => { ui.update(busy); if (idle) idleBar(); };
+  const I = T.idle || {};
+  function idleBar(){
+    const trial = e.isTrial();
+    el.next.innerHTML = `<span>${trial ? I.trial : I.turn}</span>`;
+    el.next.disabled = busy;
+    el.bonfire.hidden = true; el.stop.hidden = true;
+    el.result.textContent = I.prev || "";
+    el.grid.querySelectorAll(".tarot").forEach(c => c.classList.remove("can", "dim"));
+  }
+  const idleHint = () => { el.hint.classList.remove("warn"); el.hint.textContent = e.isTrial() ? I.hint_trial : I.hint_turn; };
+  // un tiro a caso, fermo, come se fosse il tiro di prima
+  function idleStart(){
+    idle = true;
+    const v = [0, 1, 2].map(() => 1 + Math.floor(Math.random() * 6)).sort((a, b) => a - b);
+    st.dice.forEach((d, i) => { d.v = v[i]; });
+    el.row.replaceChildren(); byId.clear();
+    ensureDice();
+    update(); idleHint();
+  }
+  async function begin(){
+    idle = false; el.bonfire.hidden = false;
+    if (e.isTrial()) { busy = true; update(); await newTrial(); busy = false; }
+    newTurn(true, true);
+  }
   async function lock(fn){ if (busy) return; busy = true; update(); try { await fn(); } finally { busy = false; update(); } }
   const sorted = changed => Dice.sort(el.row, changed && changed.map(i => byId.get(i)));
 
@@ -1486,12 +1578,14 @@ function mount(root){
   }
   async function bonfire(){
     if (busy) return;
+    if (idle) return begin();
     const fresh = e.isTrial() && st.trial.ended;
     if (fresh) { busy = true; update(); await newTrial(); busy = false; }
     newTurn(true, fresh);
   }
   async function switchMode(m){
     if (busy || m === st.mode) return;
+    idle = false;
     busy = true;
     e.switchMode(m);
     const h = hashes[m];
@@ -1499,14 +1593,14 @@ function mount(root){
     el.log.replaceChildren();
     ui.renderCards(); ui.renderText();
     if (heroDie) await bump([heroDie, st.hero]);
-    if (e.isTrial()) await newTrial();
     busy = false;
-    newTurn(true, true);
+    idleStart();
   }
 
   // ---------- gesti
   async function tapCard(n){
     if (busy) return;
+    if (idle) return idleHint();
     const c = el.grid.querySelector(`.tarot[data-n="${n}"]`);
     if (st.phase === "fate") {
       const r = e.reroll(n);
@@ -1537,6 +1631,7 @@ function mount(root){
   }
   async function heroAct(kind){
     if (busy) return;
+    if (idle) return idleHint();
     const r = e.hero(kind);
     if (!r.ok) { if (r.nope) ui.nope(heroDie); ui.show(r.msgs); return; }
     await lock(async () => {
@@ -1547,6 +1642,7 @@ function mount(root){
   }
   async function tapDie(d){
     if (busy) return;
+    if (idle) return idleHint();
     const r = e.tie(+d.dataset.id);
     if (!r.ok) { if (r.nope) ui.nope(d); ui.show(r.msgs); return; }
     await lock(async () => {
@@ -1569,8 +1665,18 @@ function mount(root){
     const r = e.undo();
     if (!r.ok) return;
     await lock(async () => {
+      // le carte che il gesto aveva cambiato ruotano e si girano indietro, come nei gesti
+      let rot = false, flip = false;
+      el.grid.querySelectorAll(".tarot").forEach(c => {
+        const t = st.tarots[+c.dataset.n];
+        if (c.classList.contains("h") !== t.h) { c.classList.toggle("h", t.h); rot = true; }
+        if (c.classList.contains("back") !== t.back) { c.classList.toggle("back", t.back); flip = true; }
+      });
+      if (rot) sfx("rotate");
+      if (flip) sfx("flip");
       await bump(...st.dice.map(d => [byId.get(d.id), d.v]), [heroDie, st.hero]);
       await sorted();
+      if (rot || flip) await wait(420);
       ui.renderCards();
       ui.show(r.msgs);
     });
@@ -1585,6 +1691,7 @@ function mount(root){
   }
   async function next(){
     if (busy) return;
+    if (idle) return begin();
     if (st.phase === "fate") { ui.show(e.toKharma().msgs); update(); ui.hint(); return; }
     if (st.phase === "kharma") {
       const r = e.conclude();
@@ -1625,19 +1732,20 @@ function mount(root){
   if (modes.length > 1) el.tabs.addEventListener("click", ev => { const b = ev.target.closest(".tab"); if (b) switchMode(b.dataset.mode); });
 
   ui.renderCards(); ui.renderText();
-  (async () => { if (e.isTrial()) await newTrial(); newTurn(true, true); })();
+  idleStart();
   root.rnp = {engine: e, ui};                   // per la verifica automatica
 }
 
 // la barra delle fasi si ferma sotto la barra del sito
 const tb = document.querySelector(".topbar");
 // ogni tavolo con il suo componente: righello, carta annotata, disposizione, tavolo dell'esempio (con passi) o sandbox
-const VIEWS = {ruler: Views.ruler, card: Views.card, layout: Views.layout};
+const VIEWS = {ruler: Views.ruler, card: Views.card, layout: Views.layout, sheet: Views.sheet};
 document.querySelectorAll(".rnp-table[data-table]").forEach(root => {
   const cfg = D.tables[root.dataset.table];
   if (!cfg) return;
   if (VIEWS[cfg.kind]) return VIEWS[cfg.kind](root, cfg, D.texts, D.art);
   if (cfg.kind === "actants") return Actants.mount(root, cfg, D.texts, D.actants || {});
+  if (cfg.kind === "board") return Board.mount(root, cfg, D.texts, D.art, D.actants || {});
   if (cfg.steps) return Example.mount(root, cfg, D.texts, D.art);
   if (tb) root.style.setProperty("--bar-top", `${tb.offsetHeight}px`);
   mount(root);

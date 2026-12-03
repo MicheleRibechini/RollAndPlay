@@ -26,6 +26,7 @@ function mount(root, cfg, T, art){
   const hasHero = start.hero !== undefined, hasOther = start.other !== undefined, hasTrial = (cfg.modes || []).includes("trial");
   el.hero.hidden = !hasHero; el.other.hidden = !hasOther; el.trial.hidden = !hasTrial;
   if (!hasHero && !hasOther && !hasTrial) el.actors.remove();
+  const tint = cfg.tints || {};
   el.hero.querySelector(".actor-name").textContent = S.hero || "";
   el.other.querySelector(".actor-name").textContent = S.other || "";
   el.trial.querySelector(".actor-name").textContent = S.trial || "";
@@ -36,6 +37,14 @@ function mount(root, cfg, T, art){
   const say = m => UI.text(T, m);
   function caption(text, warn){ el.cap.textContent = text || ""; el.cap.classList.toggle("warn", !!warn); }
   const fixDie = d => { d.classList.add("fixed"); d.removeAttribute("tabindex"); d.setAttribute("role", "img"); return d; };
+  // "cast": altri Attanti con il loro dado, fermi, prima dell'Eroe (il Falò mostra tutti gli Eroi e la Squadra)
+  for (const c of [...(cfg.cast || [])].reverse()) {
+    const a = document.createElement("div"); a.className = "actor cast-a";
+    a.innerHTML = `<span class="slot-die"></span><span class="actor-name"></span>`;
+    a.querySelector(".actor-name").textContent = (S.cast || {})[c.id] || c.id;
+    a.querySelector(".slot-die").append(fixDie(Dice.make(c.g, c.tint || "", (S.cast || {})[c.id] || c.id)));
+    el.actors.prepend(a);
+  }
 
   // da capo: lo stato di partenza dell'esempio, senza animazioni
   function reset(){
@@ -51,8 +60,8 @@ function mount(root, cfg, T, art){
     e.state.dice.forEach((d, i) => {
       const x = fixDie(Dice.make(shown ? shown[i] : d.v, "", T.die_aria)); x.dataset.id = d.id; byId.set(d.id, x); el.row.append(x);
     });
-    if (hasHero) { heroDie = fixDie(Dice.make(e.state.hero, "R", S.hero)); el.hero.querySelector(".slot-die").replaceChildren(heroDie); }
-    if (hasOther) { otherDie = fixDie(Dice.make(e.state.other, "", S.other)); el.other.querySelector(".slot-die").replaceChildren(otherDie); }
+    if (hasHero) { heroDie = fixDie(Dice.make(e.state.hero, tint.hero || "R", S.hero)); el.hero.querySelector(".slot-die").replaceChildren(heroDie); }
+    if (hasOther) { otherDie = fixDie(Dice.make(e.state.other, tint.other || "", S.other)); el.other.querySelector(".slot-die").replaceChildren(otherDie); }
     if (hasTrial) { trialDie = fixDie(Dice.make(e.state.trial.g, "B", S.trial)); el.trial.querySelector(".slot-die").replaceChildren(trialDie); }
     marks();
   }

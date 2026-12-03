@@ -1,0 +1,33 @@
+{
+  "about": "Come si gioca, Prima di giocare: il tavolo pronto. Le carte degli Eroi e dei Senza Catene con i loro dadi, i sei Tarocchi con sotto i tre dadi bianchi, il foglio degli appunti.",
+  "kind": "board",
+  "cards": [
+    {
+      "id": "hester",
+      "g": 6,
+      "tint": "G"
+    },
+    {
+      "id": "osric",
+      "g": 6,
+      "tint": "V"
+    },
+    {
+      "id": "thaddeus",
+      "g": 6,
+      "tint": "R"
+    },
+    {
+      "id": "squad",
+      "g": 6,
+      "tint": "Y"
+    }
+  ],
+  "start": {
+    "dice": [
+      2,
+      4,
+      5
+    ]
+  }
+}

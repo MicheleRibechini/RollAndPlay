@@ -107,7 +107,47 @@ function layout(root, cfg, T, art){
   root.rnp = {state: st};
 }
 
-return {ruler, card, layout};
+// ---------- foglio di carta (A5): un titolo e righe scritte a mano, con il Kairos a matita. Serve per ciò che si
+// conserva tra le sessioni (Imprese e Status) e per gli appunti degli Attori (gli Indizi). Le righe si scrivono
+// una volta quando il foglio entra nello schermo; Rigioca le riscrive. Senza righe è un foglio bianco.
+function sheet(root, cfg, T){
+  const S = cfg.texts || {}, rows = cfg.rows || [], R = S.rows || {};
+  const wait = ms => new Promise(r => setTimeout(r, Dice.reduce() ? 0 : ms));
+  root.classList.add("v-sheet");
+  root.innerHTML = `<div class="paper"><p class="paper-t">${S.title || ""}</p><ol class="paper-rows">`
+    + rows.map((r, i) => `<li data-i="${i}"><span class="p-text"></span><span class="p-g"></span></li>`).join("")
+    + `${rows.length ? "" : "<li></li><li></li><li></li>"}</ol></div>`
+    + (S.start ? `<p class="caption" aria-live="polite">${S.start}</p>` : "")
+    + (rows.length && !cfg.still ? `<div class="ex-btns"><button type="button" class="replay">${T.example.replay}</button></div>` : "");
+  const lis = [...root.querySelectorAll(".paper-rows li[data-i]")], cap = root.querySelector(".caption");
+  let busy = false, played = false;
+  const write = (el, text, cls) => { el.innerHTML = `<span class="hand ${cls} write">${text}</span>`; };
+  async function replay(){
+    if (busy) return;
+    busy = true;
+    const b = root.querySelector(".replay"); if (b) b.disabled = true;
+    lis.forEach(li => { li.querySelector(".p-text").innerHTML = ""; li.querySelector(".p-g").innerHTML = ""; });
+    if (cap) cap.textContent = S.start || "";
+    for (const [i, r] of rows.entries()) {
+      await wait(500);
+      write(lis[i].querySelector(".p-text"), R[r.text] || r.text, "ink");
+      if (r.g) { await wait(900); write(lis[i].querySelector(".p-g"), r.g, "pencil"); }
+    }
+    await wait(900);
+    if (cap && S.say) cap.textContent = S.say;
+    busy = false; played = true;
+    if (b) b.disabled = false;
+  }
+  const rb = root.querySelector(".replay"); if (rb) rb.onclick = replay;
+  root.rnp = {replay};
+  if (!rows.length) return root;
+  if (cfg.still || Dice.reduce()) { rows.forEach((r, i) => { lis[i].querySelector(".p-text").innerHTML = `<span class="hand ink">${R[r.text] || r.text}</span>`; if (r.g) lis[i].querySelector(".p-g").innerHTML = `<span class="hand pencil">${r.g}</span>`; }); if (cap && S.say) cap.textContent = S.say; return root; }
+  const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting) && !played && !busy) { io.disconnect(); replay(); } }, {threshold: .6});
+  io.observe(root.querySelector(".paper"));
+  return root;
+}
+
+return {ruler, card, layout, sheet};
 })();
 
 /* Una carta da vicino: si apre grande al centro dello schermo, con il tasto per vedere l'altra faccia.

@@ -53,7 +53,8 @@ li::marker{color:var(--accent)}
   font:600 .9rem/1.3 "Nunito Sans",sans-serif;letter-spacing:0;text-transform:none;white-space:normal}
 .topbar .nav-menu a:hover{color:var(--accent)}
 .nav-menu .sub-num{margin-right:.5em}
-/* menu ☰ da telefono (RNP-SITE, Principi): i link della barra in una lista verticale */
+/* menu ☰ da telefono (RNP-SITE, Principi), forma classica: a sinistra il nome del sito, a destra ☰ e tema */
+.topbar a.brand-m{display:none;color:var(--ink);letter-spacing:.16em}
 .nav-toggle{display:none;flex:none;width:36px;height:36px;margin-left:auto;margin-right:8px;padding:0;place-items:center;border:1px solid var(--line);border-radius:50%;
   background:var(--card);color:var(--accent);cursor:pointer}
 .nav-toggle span,.nav-toggle span::before,.nav-toggle span::after{display:block;width:16px;height:2px;border-radius:1px;background:currentColor}
@@ -66,6 +67,8 @@ li::marker{color:var(--accent)}
 .topbar.menu-open .nav-toggle span::after{transform:translateY(-5px) rotate(-45deg)}
 @media (max-width:760px){
   .nav-toggle{display:grid}
+  .topbar a.brand-m{display:block;padding-left:4px}
+  .topbar.menu-open .links>a.home{display:none}
   .nav-toggle+.theme-toggle{margin-left:0}
   .topbar .links{display:none}
   .topbar.menu-open .links{display:flex;flex-direction:column;align-items:stretch;gap:0;position:fixed;left:0;right:0;top:var(--tb-h,53px);
@@ -173,6 +176,12 @@ details.sub>summary h3.sub-h{margin:0}
 .callout{margin:16px 0;padding:12px 16px;background:var(--card);border-left:3px solid var(--accent)}
 .callout-title{font:700 1.18rem/1.2 "Cormorant Garamond",serif;color:var(--accent);margin-bottom:4px}
 .callout p{margin:.3em 0}
+/* sezione ancora in lavorazione (> [!wip], RNP-SITE, Formato dei MANUAL): bordo tratteggiato e fascia a strisce */
+.callout-wip{border:1.5px dashed var(--accent);border-radius:6px;padding:10px 16px 10px 52px;position:relative;
+  background:linear-gradient(var(--card),var(--card)) padding-box}
+.callout-wip::before{content:"";position:absolute;left:0;top:0;bottom:0;width:36px;border-radius:4px 0 0 4px;
+  background:repeating-linear-gradient(-45deg,var(--accent) 0 7px,transparent 7px 14px);opacity:.55}
+.callout-wip .callout-title{font:700 .72rem/1.4 "Nunito Sans",sans-serif;letter-spacing:.14em;text-transform:uppercase;margin-bottom:2px}
 .table-wrap{overflow-x:auto;margin:12px 0}
 /* tabelle larghe: fuori dalla colonna, centrate, scorrevoli se non ci stanno (RNP-SITE, Principi) */
 .tw-wide{--tw:min(calc(100vw - 32px),1200px);width:var(--tw);margin-left:calc(50% - var(--tw)/2)}
@@ -263,6 +272,7 @@ select,input[type=text],textarea{font:inherit;color:var(--ink);background:var(--
 .sheet dt small{display:block;font:400 .72rem/1 "Nunito Sans",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:color-mix(in srgb,var(--sheet-text) 60%,transparent)}
 .sheet dd{margin:0;white-space:pre-line}
 .sheet dd.empty{color:color-mix(in srgb,var(--sheet-text) 50%,transparent);font-style:italic}
+.sheet dd.todo{color:var(--accent)}
 .sheet-actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
 .sheet button{font:600 .95rem/1 "Nunito Sans",sans-serif;padding:10px 14px;border-radius:2px;border:1px solid var(--sheet-label);background:var(--sheet-label);color:var(--sheet);cursor:pointer}
 .sheet button.ghost{background:transparent;color:var(--sheet-text);border-color:color-mix(in srgb,var(--sheet-text) 35%,transparent)}

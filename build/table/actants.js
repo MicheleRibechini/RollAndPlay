@@ -110,3 +110,20 @@ ${cards.some(c => (A[c.id].special || []).length) ? `<p class="ac-legend">✦ ${
 }
 return {mount, cardHtml};
 })();
+
+/* Il tavolo intero (RNP-SITE, Tavoli interattivi; Prima di giocare): le carte degli Eroi e della Squadra con i loro
+   dadi, i sei Tarocchi con sotto i tre dadi del tiro, il foglio degli appunti. Compone i tavoli che ci sono già:
+   le carte si girano, i Tarocchi si aprono grandi. Configurazione: "kind": "board", "cards", "start.dice". */
+const Board = (() => {
+function mount(root, cfg, T, art, A){
+  const S = cfg.texts || {};
+  root.classList.add("v-board");
+  root.innerHTML = `<div class="bd"><div class="bd-tarots rnp-table"></div><div class="bd-side"><div class="bd-cards rnp-table"></div>`
+    + `<div class="bd-notes rnp-table"></div></div></div><p class="caption">${S.start || ""}</p>`;
+  Views.layout(root.querySelector(".bd-tarots"), {start: {dice: cfg.start.dice}, sound: cfg.sound}, T, art);
+  Actants.mount(root.querySelector(".bd-cards"), {cards: cfg.cards, sound: cfg.sound}, T, A);
+  Views.sheet(root.querySelector(".bd-notes"), {texts: {title: S.notes}}, T);
+  return root;
+}
+return {mount};
+})();

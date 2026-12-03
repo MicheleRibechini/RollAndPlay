@@ -1,0 +1,14 @@
+{
+  "about": "Come si gioca, tappa 7, dopo L'Impresa e Lo Status: il foglio Imprese e Status, con il Kairos a matita.",
+  "kind": "sheet",
+  "rows": [
+    {
+      "text": "port",
+      "g": 2
+    },
+    {
+      "text": "fame",
+      "g": 4
+    }
+  ]
+}

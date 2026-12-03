@@ -220,11 +220,15 @@
   },
   "bonfire": {
     "hero": "Thaddeus",
-    "start": "Prima del Falò: il Riscatto in orizzontale, Orgoglio e Ossessione sul tavolo, Thaddeus e i Senza Catene a 4.",
+    "start": "Prima del Falò: il Riscatto in orizzontale, Orgoglio e Ossessione sul tavolo, Thaddeus e i Senza Catene a 4. Hester e Osric sono a 6.",
     "say": {
-      "bonfire": "Falò: tutti i Tarocchi tornano in verticale, sulla faccia fausta. Thaddeus e i Senza Catene tornano a 6."
+      "bonfire": "Falò: tutti i Tarocchi tornano in verticale, sulla faccia fausta. Tutti gli Eroi e i Senza Catene sono a 6."
     },
-    "other": "i Senza Catene (Squadra)"
+    "other": "i Senza Catene (Squadra)",
+    "cast": {
+      "hester": "Hester",
+      "osric": "Osric"
+    }
   },
   "swap-squad": {
     "hero": "Thaddeus",
@@ -311,5 +315,26 @@
   },
   "tarot-showcase": {
     "start": "I sei Tarocchi, nella disposizione ufficiale. Tocca un Tarocco per ingrandirlo e vedere l'altra faccia."
+  },
+  "notes": {
+    "title": "Appunti",
+    "rows": {
+      "clue": "Sangue che sfrigola sul ferro (Nata dal Mare?)"
+    },
+    "start": "Il foglio degli appunti, accanto alle carte.",
+    "say": "Chiara si segna l'Indizio: lo ritroverà quando servirà."
+  },
+  "ledger": {
+    "title": "Imprese e Status",
+    "rows": {
+      "port": "Togliere il porto al lord",
+      "fame": "La fama dei Senza Catene"
+    },
+    "start": "Il foglio Imprese e Status: si conserva da una sessione all'altra.",
+    "say": "Il Kairos si scrive a matita: si cancella quando cambia."
+  },
+  "table-full": {
+    "start": "Il tavolo pronto: tocca una carta per girarla, o un Tarocco per vederlo da vicino.",
+    "notes": "Appunti"
   }
 }

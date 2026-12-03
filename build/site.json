@@ -1,5 +1,5 @@
 {
-  "version": "0.46",
+  "version": "0.47",
   "languages": [
     "it"
   ],
@@ -17,6 +17,9 @@
   ],
   "creation_disabled": [
     "maestro"
+  ],
+  "creation_not_own": [
+    "apprentice"
   ],
   "settings": [
     {

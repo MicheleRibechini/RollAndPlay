@@ -9,10 +9,13 @@ La build controlla ogni configurazione e si ferma con un errore se trova una chi
 | Chiave | Cosa contiene | Usata dal motore |
 |---|---|---|
 | `about` | Una riga per chi legge il file: quale esempio del manuale ripropone. | No, è un commento |
-| `kind` | Il componente: `play` (un Turno con il motore: la sandbox e, con `steps`, il tavolo dell'esempio), `ruler` (righello del Kairos), `card` (Tarocco annotato), `layout` (disposizione ufficiale sopra i dadi), `actants` (carte degli Attanti). Senza: `play`. | Sì |
+| `kind` | Il componente: `play` (un Turno con il motore: la sandbox e, con `steps`, il tavolo dell'esempio), `ruler` (righello del Kairos), `card` (Tarocco annotato), `layout` (disposizione ufficiale sopra i dadi), `actants` (carte degli Attanti), `sheet` (foglio di carta A5), `board` (il tavolo intero: Tarocchi, dadi del tiro, carte e foglio degli appunti). Senza: `play`. | Sì |
 | `marks` | Solo `ruler`: i dadi degli Attanti dell'esempio, `[{"id": "lord", "g": 2}]`; `"tint": "R"` per il dado rosso di un Eroe. Nome e frase stanno nei testi, sotto `marks.<id>` (`name`, `label` facoltativo per un nome più corto sopra il dado, `line`). | Sì |
 | `tarot` | Solo `card`: il Tarocco da annotare, con la faccia fausta (`skill`). | Sì |
 | `cards` | Solo `actants`: le carte, `[{"id": "hester", "side": "back"}]`; `side` è il lato di partenza (`front` di partenza), `g` e `tint` mettono il dado del grado sotto la carta. Nome, ruolo, Tratti (`special`: gli indici dei Tratti speciali) e Obiettivo stanno nei testi, sotto `actants.<id>`, una volta sola per tutti i tavoli. Passi: `{"do": "condition", "card": "hester", "text": "wounded"}` scrive una Condizione a matita in coda ai Tratti; `{"do": "grow", "card": "thaddeus", "trait": 1, "text": "broke"}` barra il Tratto e lo riscrive al suo posto. Il testo scritto sta sotto `write.<text>` nei testi del tavolo. | Sì |
+| `rows` | Solo `sheet`: le righe scritte a mano, `[{"text": "port", "g": 2}]`; `g` è il Kairos a matita. Il testo sta sotto `rows.<text>` nei testi del tavolo, con `title`, `start` e `say`. Senza righe, un foglio bianco. | Sì |
+| `cast` | Solo `play`: altri Attanti con il loro dado fermo, prima della carta dell'Eroe, `[{"id": "hester", "g": 6, "tint": "G"}]`. I nomi stanno sotto `cast.<id>` nei testi del tavolo. | Sì |
+| `tints` | Solo `play`: il colore dei dadi dell'Eroe e dell'altro Attante, `{"hero": "R", "other": "Y"}`. Colori: R, B, G, V, Y. | Sì |
 | `modes` | Le schede: `turn` (un Turno), `trial` (una Prova). Con due modi il tavolo ha le schede; la prima è quella di partenza. Senza: `["turn"]`. | Sì |
 | `hash` | Per ogni modo, l'ancora dell'indirizzo che lo apre: `{"trial": "prova"}` vuol dire che `#prova` apre la Prova. L'ancora è pubblica, quindi in italiano. | Sì |
 | `start` | Lo stato di partenza, sotto. | Sì |
@@ -82,10 +85,13 @@ I testi comuni a tutti i tavoli stanno in `i18n/<lingua>/table.json`: tra questi
 | `unleash-vertical` | 5, Un Tarocco verticale | `play` |
 | `narrator-turn` | 6, Il Turno del Narratore | `play` |
 | `trial` | 7, La Prova | `play`, modo `trial`, Tira a ripetizione |
-| `bonfire` | 8, Il Falò | `play`, senza Prova tu |
+| `bonfire` | 8, Il Falò | `play`, senza Prova tu, con `cast` (Hester e Osric) e `tints` |
 | `heroes` | Prima di giocare, Gli Eroi | `actants`, con i dadi del Kairos, uno per colore |
 | `tarot-showcase` | Prima di giocare, I Tarocchi | `layout`, `hide: ["dice"]`: solo i sei Tarocchi |
 | `tarot-card` | Prima di giocare, I Tarocchi | `card` |
 | `actants-intro` | 1, Nome e Tratti | `actants`, Thaddeus e la Squadra con i loro dadi |
 | `condition` | 6, Le Condizioni | `actants`, con un passo |
 | `growth` | 8, La Crescita | `actants`, con un passo |
+| `table-full` | Prima di giocare, il tavolo pronto | `board` |
+| `notes` | 6, Gli Indizi | `sheet`, il foglio degli appunti |
+| `ledger` | 7, Lo Status | `sheet`, il foglio Imprese e Status |

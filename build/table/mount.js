@@ -27,8 +27,34 @@ function mount(root){
     return Promise.all(pairs.map(([d, v]) => Dice.set(d, v)));
   };
   let busy = false, heroDie = null, trialDie = null;
+  // all'apertura e al cambio di scheda il tavolo è fermo sul tiro di prima: il pulsante della barra fa partire
+  let idle = false;
   const byId = new Map();                         // id del motore -> dado nel DOM
-  const update = () => ui.update(busy);
+  const update = () => { ui.update(busy); if (idle) idleBar(); };
+  const I = T.idle || {};
+  function idleBar(){
+    const trial = e.isTrial();
+    el.next.innerHTML = `<span>${trial ? I.trial : I.turn}</span>`;
+    el.next.disabled = busy;
+    el.bonfire.hidden = true; el.stop.hidden = true;
+    el.result.textContent = I.prev || "";
+    el.grid.querySelectorAll(".tarot").forEach(c => c.classList.remove("can", "dim"));
+  }
+  const idleHint = () => { el.hint.classList.remove("warn"); el.hint.textContent = e.isTrial() ? I.hint_trial : I.hint_turn; };
+  // un tiro a caso, fermo, come se fosse il tiro di prima
+  function idleStart(){
+    idle = true;
+    const v = [0, 1, 2].map(() => 1 + Math.floor(Math.random() * 6)).sort((a, b) => a - b);
+    st.dice.forEach((d, i) => { d.v = v[i]; });
+    el.row.replaceChildren(); byId.clear();
+    ensureDice();
+    update(); idleHint();
+  }
+  async function begin(){
+    idle = false; el.bonfire.hidden = false;
+    if (e.isTrial()) { busy = true; update(); await newTrial(); busy = false; }
+    newTurn(true, true);
+  }
   async function lock(fn){ if (busy) return; busy = true; update(); try { await fn(); } finally { busy = false; update(); } }
   const sorted = changed => Dice.sort(el.row, changed && changed.map(i => byId.get(i)));
 
@@ -77,12 +103,14 @@ function mount(root){
   }
   async function bonfire(){
     if (busy) return;
+    if (idle) return begin();
     const fresh = e.isTrial() && st.trial.ended;
     if (fresh) { busy = true; update(); await newTrial(); busy = false; }
     newTurn(true, fresh);
   }
   async function switchMode(m){
     if (busy || m === st.mode) return;
+    idle = false;
     busy = true;
     e.switchMode(m);
     const h = hashes[m];
@@ -90,14 +118,14 @@ function mount(root){
     el.log.replaceChildren();
     ui.renderCards(); ui.renderText();
     if (heroDie) await bump([heroDie, st.hero]);
-    if (e.isTrial()) await newTrial();
     busy = false;
-    newTurn(true, true);
+    idleStart();
   }
 
   // ---------- gesti
   async function tapCard(n){
     if (busy) return;
+    if (idle) return idleHint();
     const c = el.grid.querySelector(`.tarot[data-n="${n}"]`);
     if (st.phase === "fate") {
       const r = e.reroll(n);
@@ -128,6 +156,7 @@ function mount(root){
   }
   async function heroAct(kind){
     if (busy) return;
+    if (idle) return idleHint();
     const r = e.hero(kind);
     if (!r.ok) { if (r.nope) ui.nope(heroDie); ui.show(r.msgs); return; }
     await lock(async () => {
@@ -138,6 +167,7 @@ function mount(root){
   }
   async function tapDie(d){
     if (busy) return;
+    if (idle) return idleHint();
     const r = e.tie(+d.dataset.id);
     if (!r.ok) { if (r.nope) ui.nope(d); ui.show(r.msgs); return; }
     await lock(async () => {
@@ -160,8 +190,18 @@ function mount(root){
     const r = e.undo();
     if (!r.ok) return;
     await lock(async () => {
+      // le carte che il gesto aveva cambiato ruotano e si girano indietro, come nei gesti
+      let rot = false, flip = false;
+      el.grid.querySelectorAll(".tarot").forEach(c => {
+        const t = st.tarots[+c.dataset.n];
+        if (c.classList.contains("h") !== t.h) { c.classList.toggle("h", t.h); rot = true; }
+        if (c.classList.contains("back") !== t.back) { c.classList.toggle("back", t.back); flip = true; }
+      });
+      if (rot) sfx("rotate");
+      if (flip) sfx("flip");
       await bump(...st.dice.map(d => [byId.get(d.id), d.v]), [heroDie, st.hero]);
       await sorted();
+      if (rot || flip) await wait(420);
       ui.renderCards();
       ui.show(r.msgs);
     });
@@ -176,6 +216,7 @@ function mount(root){
   }
   async function next(){
     if (busy) return;
+    if (idle) return begin();
     if (st.phase === "fate") { ui.show(e.toKharma().msgs); update(); ui.hint(); return; }
     if (st.phase === "kharma") {
       const r = e.conclude();
@@ -216,19 +257,20 @@ function mount(root){
   if (modes.length > 1) el.tabs.addEventListener("click", ev => { const b = ev.target.closest(".tab"); if (b) switchMode(b.dataset.mode); });
 
   ui.renderCards(); ui.renderText();
-  (async () => { if (e.isTrial()) await newTrial(); newTurn(true, true); })();
+  idleStart();
   root.rnp = {engine: e, ui};                   // per la verifica automatica
 }
 
 // la barra delle fasi si ferma sotto la barra del sito
 const tb = document.querySelector(".topbar");
 // ogni tavolo con il suo componente: righello, carta annotata, disposizione, tavolo dell'esempio (con passi) o sandbox
-const VIEWS = {ruler: Views.ruler, card: Views.card, layout: Views.layout};
+const VIEWS = {ruler: Views.ruler, card: Views.card, layout: Views.layout, sheet: Views.sheet};
 document.querySelectorAll(".rnp-table[data-table]").forEach(root => {
   const cfg = D.tables[root.dataset.table];
   if (!cfg) return;
   if (VIEWS[cfg.kind]) return VIEWS[cfg.kind](root, cfg, D.texts, D.art);
   if (cfg.kind === "actants") return Actants.mount(root, cfg, D.texts, D.actants || {});
+  if (cfg.kind === "board") return Board.mount(root, cfg, D.texts, D.art, D.actants || {});
   if (cfg.steps) return Example.mount(root, cfg, D.texts, D.art);
   if (tb) root.style.setProperty("--bar-top", `${tb.offsetHeight}px`);
   mount(root);

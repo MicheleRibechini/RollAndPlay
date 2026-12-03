@@ -639,7 +639,8 @@ class Creation:
                 f"<p class='sheet-msg'></p>{saved}</section>")
 
     def data(self, storage_key):
-        d = {"id": self.cid, "kind": self.kind, "key": storage_key, "meta": self.meta, "labels": self.labels}
+        d = {"id": self.cid, "kind": self.kind, "key": storage_key, "meta": self.meta, "labels": self.labels,
+             "not_own": getattr(self, "not_own", [])}
         if self.kind == "hero":
             d["list_key"] = storage_key.replace("rnp-sheet-", "rnp-heroes-", 1)
         return d
@@ -737,7 +738,7 @@ class Site:
 <link rel="stylesheet" href="{root}assets/site.css?v={self.version}">{f'<style>{extra_css}</style>' if extra_css else ''}
 </head>
 <body>
-<nav class="topbar">{topbar}<button type="button" class="nav-toggle" aria-expanded="false" aria-label="{esc(ui['nav_menu'])}" title="{esc(ui['nav_menu'])}"><span></span></button><button type="button" class="theme-toggle" aria-label="{esc(ui['theme_toggle'])}" title="{esc(ui['theme_toggle'])}"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 2a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button></nav>
+<nav class="topbar"><a class="brand-m" href="{root}" title="{esc(ui['back_home'])}">{esc(ui['brand'])}</a>{topbar}<button type="button" class="nav-toggle" aria-expanded="false" aria-label="{esc(ui['nav_menu'])}" title="{esc(ui['nav_menu'])}"><span></span></button><button type="button" class="theme-toggle" aria-label="{esc(ui['theme_toggle'])}" title="{esc(ui['theme_toggle'])}"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 2a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button></nav>
 <div class="wrap">
 {header}
 <main>
@@ -1047,6 +1048,8 @@ class Site:
                     warn(f"{s['code']}: più di una sezione di creazione '{kind}', uso solo la prima.")
                 elif sec["subs"]:
                     creation = Creation(sec, L, self.config["creation_disabled"], kind, lists)
+                    # Doti che non possono avere come parametro la propria scelta (Apprentice: un'altra Vocazione)
+                    creation.not_own = self.config.get("creation_not_own", [])
                     creations.append(creation)
                 elif kind == "squad":
                     # titolo già nel MANUAL, lista non ancora scritta: segnaposto dedicato
@@ -1085,7 +1088,8 @@ class Site:
         data = None
         if creations:
             keys = ["to_choose", "sheet_copied", "sheet_copy_failed", "open_hero", "delete_hero",
-                    "unnamed_hero", "squad_heroes", "hero_saved"]
+                    "unnamed_hero", "squad_heroes", "hero_saved",
+                    "to_complete", "sheet_empty", "confirm_again", "not_own"]
             # chiave della scheda dell'Eroe invariata, così le schede già salvate restano valide
             data = {"ui": {k: ui[k] for k in keys},
                     "creations": [c.data(f"rnp-sheet-{s['code']}" + ("" if c.kind == "hero" else f"-{c.kind}"))

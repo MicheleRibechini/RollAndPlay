@@ -189,7 +189,7 @@
       "end": "Esito: {v}, {side}, {action}. La Prova si chiude a {g}. Nuova Prova: riparte da 2, con Tarocchi ed Eroe come li hai lasciati.",
       "outcome_stop": "Esito: {v}, {side}, {action}. La Prova è a {g}: Basta così la chiude qui; Nuovo tiro rischia per avere di più. Falò: l'Eroe riposa, la Prova resta dov'è."
     },
-    "events_note": "Il simulatore non la gestisce: al tavolo il Narratore la racconta, e può tradurla in un Kairos +1 o -1, o in un nuovo Attante.",
+    "events_note": "Il simulatore non la gestisce, ma al tavolo il Narratore la usa nella storia.",
     "log": {
       "start": "La Prova comincia: il barcaiolo è a {g}.",
       "outcome": "Esito: {v}, {side}, {action}.",
@@ -229,5 +229,12 @@
     "die_aria": "Dado di {name}: {g}"
   },
   "undo": "Annulla",
-  "undo_title": "Annulla l'ultimo gesto di questa fase"
+  "undo_title": "Annulla l'ultimo gesto di questa fase",
+  "idle": {
+    "turn": "Tira i dadi",
+    "trial": "Inizia la Prova",
+    "prev": "Il tiro di prima",
+    "hint_turn": "Sul tavolo c'è il tiro di prima. Per cominciare un Turno, tocca Tira i dadi.",
+    "hint_trial": "Sul tavolo c'è il tiro di prima. Per cominciare, tocca Inizia la Prova."
+  }
 }

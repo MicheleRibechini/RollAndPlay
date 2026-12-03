@@ -223,6 +223,29 @@
       return extras.length ? `${plain} (${extras.join(", ")})` : base;
     }
 
+    // una scelta senza la sua forma o senza il suo parametro è da completare (RNP-SITE, Creazione)
+    function incomplete(m, st){
+      const e = (st.picks || {})[m.key]; if (!m.type || !e) return false;
+      const opt = q(`input[name="${rn(m.key)}"][value="${e.code}"]`)?.closest(".option"); if (!opt) return false;
+      if ($(".form-opt", opt) && !e.form) return true;
+      return activeSelects(opt, m.key).some(s => !(e.sub || {})[s.dataset.key] && !(e.other || {})[s.dataset.key]);
+    }
+    // una Dote che non può avere come parametro la propria scelta (Apprentice: una Vocazione che non è la tua)
+    function notOwn(){
+      (C.not_own || []).forEach(code => {
+        const opt = q(`input[name^="${C.id}-"][value="${code}"]`)?.closest(".option"); if (!opt) return;
+        $$("select[data-sub]", opt).forEach(s => {
+          const own = q(`input[name="${rn(s.dataset.ns)}"]:checked`)?.value;
+          [...s.options].forEach(o => {
+            const mine = !!own && o.value === own;
+            o.disabled = mine;
+            o.textContent = (o.dataset.t ??= o.textContent) + (mine ? ` (${UI.not_own})` : "");
+          });
+          if (own && s.value === own) s.value = "";
+        });
+      });
+    }
+
     function valueOf(m, st){
       if (m.type) return labelOf(m.key, (st.picks || {})[m.key]);
       return m.key === "goal" ? goalsOf(st).join("\n") : (st[m.key] || "");
@@ -230,7 +253,7 @@
 
     // righe della scheda: quelle della creazione, più gli Eroi nella scheda della Squadra
     function rows(st){
-      const r = META.map(m => ({label: m.label, type: m.type, value: valueOf(m, st)}));
+      const r = META.map(m => ({label: m.label, type: m.type, value: valueOf(m, st), todo: incomplete(m, st)}));
       if (C.kind === "squad" && all.hero) r.splice(2, 0, {label: UI.squad_heroes, type: "", value: all.hero.heroNames().join(", ")});
       return r;
     }
@@ -243,8 +266,9 @@
         dt.textContent = row.label;
         if (row.type) { const sm = document.createElement("small"); sm.textContent = row.type; dt.append(sm); }
         const dd = document.createElement("dd");
-        dd.textContent = row.value || UI.to_choose;
+        dd.textContent = row.value ? row.value + (row.todo ? ` · ${UI.to_complete}` : "") : UI.to_choose;
         if (!row.value) dd.className = "empty";
+        else if (row.todo) dd.className = "todo";
         dl.append(dt, dd);
       });
     }
@@ -283,6 +307,7 @@
         const o = $(`input[data-other="${s.dataset.sub}"][data-key="${s.dataset.key}"]`, s.closest(".subchoice"));
         if (o) o.hidden = s.value !== "__other";
       });
+      notOwn();
       const st = readState(); save(st); renderSheet(st);
       if (C.kind === "hero") { renderSaved(); all.squad && all.squad.refresh(); }
     }
@@ -316,14 +341,22 @@
           saveList(l); apply(pick); update(); msg("");
         });
         const del = document.createElement("button"); del.type = "button"; del.className = "ghost"; del.textContent = UI.delete_hero;
-        del.addEventListener("click", () => { const l = loadList(); l.splice(i, 1); saveList(l); update(); });
+        del.addEventListener("click", () => sure(del, () => { const l = loadList(); l.splice(i, 1); saveList(l); update(); }));
         li.append(txt, open, del);
         ul.append(li);
       });
       sec.hidden = !list.length;
     }
 
-    const msg = t => { const m = q(".sheet-msg"); if (m) m.textContent = t; };
+    // il messaggio sotto la scheda resta qualche secondo, poi se ne va
+    let msgTimer = null;
+    const msg = t => { const m = q(".sheet-msg"); if (!m) return; m.textContent = t; clearTimeout(msgTimer); if (t) msgTimer = setTimeout(() => { m.textContent = ""; }, 4000); };
+    // Elimina e Azzera chiedono conferma: il primo tocco cambia il testo del pulsante, il secondo agisce
+    function sure(b, fn){
+      if (b.dataset.armed) { clearTimeout(+b.dataset.armed); delete b.dataset.armed; b.textContent = b.dataset.t; fn(); return; }
+      b.dataset.t = b.textContent; b.textContent = UI.confirm_again;
+      b.dataset.armed = setTimeout(() => { delete b.dataset.armed; b.textContent = b.dataset.t; }, 3000);
+    }
 
     q(".copy-sheet")?.addEventListener("click", async () => {
       const txt = rows(readState()).map(r => `${r.label}${r.type ? " (" + r.type + ")" : ""}: ${(r.value || "-").replace(/\n/g, "; ")}`).join("\n");
@@ -339,12 +372,13 @@
         update();
       }
     });
-    q(".reset-sheet")?.addEventListener("click", () => { clearForm(); msg(""); update(); });
+    q(".reset-sheet")?.addEventListener("click", e => sure(e.currentTarget, () => { clearForm(); msg(""); update(); }));
     q(".new-hero")?.addEventListener("click", () => {
       const cur = readState();
-      if (!isEmpty(cur)) { const l = loadList(); l.push(cur); saveList(l); }
+      if (isEmpty(cur)) { msg(UI.sheet_empty); return; }
+      const l = loadList(); l.push(cur); saveList(l);
+      // la pagina resta dov'è: la conferma si vede sotto il pulsante
       clearForm(); update(); msg(UI.hero_saved);
-      const first = q("details.sub"); if (first) { first.open = true; first.scrollIntoView({behavior: "smooth"}); }
     });
 
     return {kind: C.kind, box, update, heroNames, refresh(){ renderSheet(readState()); },

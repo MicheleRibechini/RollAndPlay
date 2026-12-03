@@ -22,8 +22,10 @@ MODES = ["turn", "trial"]
 GESTURES = ["reroll", "unleash", "swap", "shift", "tie"]
 STEPS = {"roll": ["dice"], "reroll": ["tarot", "to"], "kharma": [], "unleash": ["tarot"], "swap": [], "shift": [],
          "tie": ["value"], "outcome": [], "stop": [], "bonfire": [], "swap_other": []}
-KEYS = {"about", "kind", "modes", "hash", "start", "gestures", "steps", "goal", "expect", "sound", "marks", "tarot", "hide", "rewind", "cards"}
-KINDS = ["play", "ruler", "card", "layout", "actants"]   # play: sandbox e tavoli degli esempi; gli altri senza Turno
+KEYS = {"about", "kind", "modes", "hash", "start", "gestures", "steps", "goal", "expect", "sound", "marks", "tarot", "hide", "rewind", "cards",
+        "rows", "still", "cast", "tints"}
+KINDS = ["play", "ruler", "card", "layout", "actants", "sheet", "board"]   # play: sandbox e tavoli degli esempi; gli altri senza Turno
+TINTS = ("", "R", "B", "G", "V", "Y")       # colori dei dadi: Eroi e Squadra ognuno il suo, la Prova blu
 START_KEYS = {"dice", "hero", "other", "trial", "tarots", "phase"}
 
 
@@ -60,7 +62,19 @@ def check(tid, cfg):
             check_die(m.get("g"), f"{w}, marks, voce {i}")
             if m.get("tint", "") not in ("", "R", "B"):
                 fail(f"{w}: marks, voce {i}: tint vale R (Eroe) o B (Prova)")
-    if kind == "actants":
+    if kind == "sheet":
+        for i, r in enumerate(cfg.get("rows") or [], 1):
+            if set(r) - {"text", "g"} or "text" not in r:
+                fail(f"{w}: rows, voce {i}: servono text e, se serve, g (il Kairos a matita)")
+            if "g" in r:
+                check_die(r["g"], f"{w}, rows, voce {i}")
+        return
+    if kind == "board":
+        if len(cfg.get("start", {}).get("dice", [])) != 3 or set(cfg.get("start", {})) != {"dice"}:
+            fail(f"{w}: il tavolo intero vuole start.dice, i tre dadi del tiro, e basta")
+        for v in cfg["start"]["dice"]:
+            check_die(v, f"{w}, start.dice")
+    if kind in ("actants", "board"):
         cards = cfg.get("cards") or []
         if not cards:
             fail(f"{w}: un tavolo di carte vuole cards, almeno una")
@@ -69,6 +83,8 @@ def check(tid, cfg):
                 fail(f"{w}: cards, voce {i}: servono id e, se serve, side (front o back), g e tint")
             if "g" in c:
                 check_die(c["g"], f"{w}, cards, voce {i}")
+            if c.get("tint", "") not in TINTS:
+                fail(f"{w}: cards, voce {i}: tint vale {', '.join(t for t in TINTS if t)}")
         for i, st in enumerate(cfg.get("steps") or [], 1):
             if st.get("do") not in ("condition", "grow") or "card" not in st or "text" not in st or set(st) - {"do", "card", "text", "trait", "say"}:
                 fail(f"{w}: passo {i}: per le carte valgono condition (card, text) e grow (card, trait, text)")
@@ -124,6 +140,13 @@ def check(tid, cfg):
                 check_die(step[k], f"{w}, passo {i}")
     if "sound" in cfg and not isinstance(cfg["sound"], bool):
         fail(f"{w}: sound vale true o false")
+    for i, c in enumerate(cfg.get("cast") or [], 1):
+        if set(c) - {"id", "g", "tint"} or "id" not in c or c.get("tint", "") not in TINTS:
+            fail(f"{w}: cast, voce {i}: servono id, g e, se serve, tint")
+        check_die(c.get("g"), f"{w}, cast, voce {i}")
+    for k, t in (cfg.get("tints") or {}).items():
+        if k not in ("hero", "other") or t not in TINTS:
+            fail(f"{w}: tints vale per hero e other, con {', '.join(x for x in TINTS if x)}")
     exp = cfg.get("expect", {})
     check_tarots(exp.get("tarots"), f"{w}, expect.tarots")
     if cfg.get("steps") and not exp:
