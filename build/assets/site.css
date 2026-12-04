@@ -228,7 +228,7 @@ details.sub>summary{display:flex;align-items:baseline;gap:10px;padding:8px 0}
 /* titoli interni (####): colore accento; sotto, una riga stondata spessa il 7% del titolo (poco meno della gamba della i,
    che in Cormorant Garamond Bold è il 9,4%), dall'accento pieno a trasparente verso destra (RNP-THEME) */
 /* titoli interni (####): apribili e chiudibili, aperti all'inizio, nella colonna di testo */
-details.h4{margin:1.5em 0 0;--h4-size:1.64rem;--h4-rule:calc(var(--h4-size)*.07)}
+details.h4{margin:1.5em 0 0;--h4-size:1.56rem;--h4-rule:calc(var(--h4-size)*.07)}
 details.h4>summary{position:relative;display:flex;align-items:baseline;gap:10px;padding-bottom:calc(5px + var(--h4-rule))}
 details.h4>summary::before{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--h4-rule);border-radius:999px;
   background:linear-gradient(90deg,var(--accent),transparent)}
