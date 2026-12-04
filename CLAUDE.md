@@ -24,8 +24,8 @@ Il lavoro tecnico: build, motore dei tavoli interattivi (`build/table/`), config
 ## Differenze rispetto alla chat
 
 - **Shell sul PC.** Lavori direttamente sui file: niente copie nel tuo ambiente da riportare sul PC. Resta il controllo della data di modifica prima di salvare un file del vault, perché altri thread in chat possono scriverci.
-- **Build:** `python build/build-site.py --vault "<percorso del vault>"`; con `--bump` solo per la build da pubblicare. Dopo ogni modifica a `build/table/`, `build/tables/` o alle regole: `python build/tests/check_tables.py`, che usa Playwright e Chrome. Il resto in `build/README.md`.
-- **Git:** usa `git status` e `git diff` per controllare il lavoro. Commit e push li fa Michele con GitHub Desktop, salvo che lui non chieda di farli a te.
+- **Build:** `python build/build-site.py --vault "<percorso del vault>"`; con `--bump` solo per la build da pubblicare. Dopo ogni modifica a `build/table/`, `build/tables/` o alle regole: `python build/tests/check_tables.py`, che usa Playwright e Chrome; su Windows con `--chrome "C:\Program Files\Google\Chrome\Application\chrome.exe"`. Il resto in `build/README.md`. Se `python` o `git` non sono nel PATH: `%LOCALAPPDATA%\Programs\Python\Python312\python.exe` e `C:\Program Files\Git\cmd\git.exe`.
+- **Git:** usa `git status` e `git diff` per controllare il lavoro. A ogni build con `--bump`: verifica dei tavoli, `git diff`, poi commit e push, con messaggio uguale al numero di versione (per esempio `0.55`). Le altre modifiche al repo le committi solo se Michele lo chiede. Se il push chiede l'accesso a GitHub, Michele lo fa una volta per PC con `git credential-manager github login`; finché manca, commit e push li fa lui con GitHub Desktop.
 - **Cancellare file:** solo con l'OK di Michele, file per file.
 - **Righe:** i file del repo hanno le righe chiuse alla Linux (LF), come vuole `.gitattributes`.
 - **Memoria:** la memoria automatica di Claude Code non è una fonte. Non ci salvare decisioni o contenuti del progetto: vanno nei documenti del vault. I percorsi dei PC stanno in questo file.
