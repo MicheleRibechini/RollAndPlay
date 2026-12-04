@@ -97,7 +97,7 @@ def anchor_id(title, base=None):
 DIRECTIVE = "\x00rnp:"          # riga speciale lasciata da un commento %%rnp: nome%%
 DIRECTIVES = {"compendio"}      # direttive di resa note (RNP-SITE, Formato dei MANUAL)
 # il Vademecum A5 in PDF: fonte nel vault, copia in docs/, nome del file scaricato (RNP-SITE, Home)
-VADEMECUM_SRC = "examples/RNP-EXAMPLE-VADEMECUM.pdf"
+VADEMECUM_SRC = "system/RNP-VADEMECUM.pdf"
 VADEMECUM_OUT = "assets/vademecum.pdf"
 VADEMECUM_NAME = "RollAndPlay-Vademecum.pdf"
 
