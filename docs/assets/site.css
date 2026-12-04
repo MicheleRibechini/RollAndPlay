@@ -193,7 +193,7 @@ details.sub>summary{display:flex;align-items:baseline;gap:10px;padding:8px 0}
 .sub-h{font:700 1.32rem/1.25 "Cinzel Decorative",serif;flex:1}
 .sub-num{font:700 1.05rem/1 "Cormorant Garamond",serif}
 .sub-body{padding:2px 0 12px}
-details.h4{margin:1.5em 0 0;--h4-size:1.64rem;--h4-rule:calc(var(--h4-size)*.07)}
+details.h4{margin:1.5em 0 0;--h4-size:1.56rem;--h4-rule:calc(var(--h4-size)*.07)}
 details.h4>summary{position:relative;display:flex;align-items:baseline;gap:10px;padding-bottom:calc(5px + var(--h4-rule))}
 details.h4>summary::before{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--h4-rule);border-radius:999px;
   background:linear-gradient(90deg,var(--accent),transparent)}
