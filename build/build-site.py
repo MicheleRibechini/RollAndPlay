@@ -96,6 +96,10 @@ def anchor_id(title, base=None):
 
 DIRECTIVE = "\x00rnp:"          # riga speciale lasciata da un commento %%rnp: nome%%
 DIRECTIVES = {"compendio"}      # direttive di resa note (RNP-SITE, Formato dei MANUAL)
+# il Vademecum A5 in PDF: fonte nel vault, copia in docs/, nome del file scaricato (RNP-SITE, Home)
+VADEMECUM_SRC = "examples/RNP-EXAMPLE-VADEMECUM.pdf"
+VADEMECUM_OUT = "assets/vademecum.pdf"
+VADEMECUM_NAME = "RollAndPlay-Vademecum.pdf"
 
 
 def clean_markdown(text):
@@ -976,8 +980,12 @@ class Site:
             menus[key] = []
             return self.manual_block(ui, sec["intro"] if sec else [], sec["subs"] if sec else [], ph[key], menus[key], before_nucleus)
 
-        # invito a Prova un Turno: un pulsante grande, centrato, prima del gioco in una pagina (Michele, 2 dicembre 2026)
-        try_big = (f"<div class='try-big'><a class='try-btn' href='{root}prova/' target='_blank' rel='noopener'>{esc(ui['try_title'])}</a>"
+        # invito a Prova un Turno: un pulsante grande, centrato, in fondo a Come si gioca (Michele, 2 dicembre 2026);
+        # alla sua sinistra, se il PDF c'è, Scarica PDF Vademecum (Michele, 4 dicembre 2026; RNP-SITE, Home)
+        pdf_btn = (f"<a class='try-btn pdf-btn' href='{root}{VADEMECUM_OUT}' download='{VADEMECUM_NAME}'>"
+                   f"{esc(ui['vademecum_download'])}</a>") if self.vademecum else ""
+        try_big = (f"<div class='try-big'><div class='try-btns'>{pdf_btn}"
+                   f"<a class='try-btn' href='{root}prova/' target='_blank' rel='noopener'>{esc(ui['try_title'])}</a></div>"
                    f"<p>{esc(ui['try_cta_sub'])}</p></div>")
 
         rendered = [self.card_html(L, c, root) + (c,) for c in self.cards]
@@ -1161,6 +1169,13 @@ class Site:
                  ".nojekyll": ""}
         self.hashes = {rel: digest(data) for rel, data in files.items()}
         langs = [self.lang(lc) for lc in self.config["languages"]]
+        # il PDF del Vademecum: la fonte sta nel vault, la build lo copia in docs/ (RNP-SITE, Home)
+        pdf = self.vault / VADEMECUM_SRC
+        self.vademecum = pdf.is_file()
+        if self.vademecum:
+            files[VADEMECUM_OUT] = pdf.read_bytes()
+        else:
+            warn(f"manca {VADEMECUM_SRC} nel vault: niente pulsante Scarica PDF Vademecum.")
         for card in self.cards:
             # si copia solo un'immagine pubblicabile: un file in docs/ è già online
             if any(self.published_image(L, card)[0] for L in langs):

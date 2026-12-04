@@ -29,7 +29,7 @@ Non cancella niente, ma avvisa: un file di `docs/` che la build non genera più 
 - In tutti i MANUAL: i titoli `####` diventano titoli interni apribili; un titolo `#####` diventa un titoletto laterale, che vale fino al titolo successivo.
 - **Marcatori** (RNP-SITE, Formato dei MANUAL):
   - `> [!lead]` come primo blocco di una sottosezione `###` ne diventa il sottotitolo. Altrove resta una riga d'invito nel testo.
-  - `%%rnp: compendio%%` sotto un titolo `###` dà alla sottosezione la resa a colonne del gioco in una pagina: `####` per le pagine, `#####` per i riquadri. Non vale nelle sezioni di creazione. Le direttive note stanno in `DIRECTIVES`, nello script; una sconosciuta dà un avviso.
+  - `%%rnp: compendio%%` sotto un titolo `###` dà alla sottosezione la resa a colonne a compendio, nata per il gioco in una pagina e oggi non usata: `####` per le pagine, `#####` per i riquadri. Non vale nelle sezioni di creazione. Le direttive note stanno in `DIRECTIVES`, nello script; una sconosciuta dà un avviso.
   - `> [!table] <id>` diventa il tavolo interattivo `<id>`. Se `build/tables/<id>.json` non esiste, la build si ferma con un errore. Sotto il richiamo vale solo la tabella delle frasi di un righello, una riga per grado: la build la passa al righello (`data-readings`), con la stessa resa del testo del MANUAL (corsivo, grassetto, caratteri speciali); altro testo non si usa.
 - **Wikilink:** `[[MANUAL#Titolo|testo]]` diventa un link alla pagina e all'ancora del titolo (`##`, `###` o `####`); `[[#Titolo]]` resta nella pagina; con più titoli (`[[F#A#B]]`) conta l'ultimo. Senza alias il testo è il titolo, o il nome della pagina. Un link a un documento che non è un MANUAL resta testo, un titolo non trovato porta alla pagina: in entrambi i casi la build avvisa. Gli embed `![[...]]` si tolgono. In una tabella la barra dell'alias si scrive `\|`.
 - `settings/<nome>/<NOME>-MANUAL.md`: ogni cartella con un MANUAL è un setting e ha una pagina in `docs/<nome>/`.
@@ -39,7 +39,8 @@ Non cancella niente, ma avvisa: un file di `docs/` che la build non genera più 
 
 - `build-site.py`: lo script.
 - `site.json`: solo dati che non dipendono dalla lingua. Lingue attive, contatti della home (con un'etichetta di stato facoltativa, `status`), codici delle opzioni non selezionabili in creazione, elenco dei setting (`settings`, vedi sotto).
-- `assets/site.css`, `assets/site.js`: CSS e JavaScript comuni a tutte le pagine. In home, prima del gioco in una pagina, la build mette l'invito grande a Prova un Turno (`manual_block`, `before_nucleus`). Il CSS usa solo le variabili dei THEME.
+- `assets/site.css`, `assets/site.js`: CSS e JavaScript comuni a tutte le pagine. In home, in fondo a Come si gioca (o prima di una sottosezione a compendio, se ce n'è una), la build mette l'invito grande a Prova un Turno e, alla sua sinistra, Scarica PDF Vademecum (`manual_block`, `before_nucleus`).
+- **PDF del Vademecum:** la build copia `examples/RNP-EXAMPLE-VADEMECUM.pdf` dal vault in `docs/assets/vademecum.pdf`, che si scarica come `RollAndPlay-Vademecum.pdf` (costanti `VADEMECUM_*` in `build-site.py`). Se il file manca, la build avvisa e il pulsante non c'è. Il CSS usa solo le variabili dei THEME.
 - `assets/img/`: i file delle immagini dei setting.
 - `tables.py`: la parte della build che riguarda i tavoli interattivi (vedi Tavoli interattivi).
 - `table/`: il motore dei tavoli, a moduli, e il suo CSS `table.css`, che la build copia in `docs/assets/table.css`: un file solo, in cache tra le pagine con tavoli, non ripetuto in ognuna.
