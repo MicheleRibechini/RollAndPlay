@@ -87,6 +87,11 @@
     "squad_section": "Qui andrà la creazione della Squadra: nome, Obiettivo comune e Tratti scelti da una lista fatta per questa ambientazione."
   },
   "settings": {
+    "sovietpunk": {
+      "name": "Sovietpunk",
+      "description": "**Svitanka, 2089.** Nella Confederazione Socialista Eurasiatica, tecnologia e benessere hanno costruito un'utopia al prezzo di sorveglianza, sacrifici e libertà. Nella città-fortezza ucraina, tensioni indipendentiste, lotte di potere e reti clandestine minacciano un sistema all'apparenza perfetto.",
+      "image_alt": "Città-fortezza futuristica al tramonto: bandiere rosse con falce e martello, un albero al centro di una piazza sopra la città, una statua di un lavoratore, dirigibili tra i grattacieli, passanti con ombrelli sotto la pioggia."
+    },
     "drustvar": {
       "image_alt": "Notturno su un fiume: palazzi gotici, ciminiere fumanti, un dirigibile e passanti sotto i lampioni."
     },

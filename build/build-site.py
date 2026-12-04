@@ -860,7 +860,7 @@ class Site:
             tag_open, tag_close, cta = f"<a class='setting-card' href='{card['code']}/'>", "</a>", ui["open_setting"]
         else:
             name = t.get("name", card["code"].capitalize())
-            desc = esc(t["description"]) if t.get("description") else (
+            desc = inline(t["description"]) if t.get("description") else (
                 f"<span class='ph-label'>{esc(ui['placeholder_label'])}</span> {esc(ph['setting_description'])}")
             tag_open, tag_close, cta = "<div class='setting-card is-locked' aria-disabled='true'>", "</div>", ui["coming_soon"]
         return (f"{tag_open}{self.figure(L, card, root)}<div class='card-body'><span class='card-name'>{esc(name)}</span>"
@@ -1153,6 +1153,8 @@ class Site:
         pages[f"{base}prova/index.html"] = self.try_page(L)
         self.used_tables.update(TABLES.used)
         for s in self.settings:
+            if not self.card_by_code[s["code"]]["setting"]:
+                continue  # in arrivo (site.json, upcoming): scheda senza pagina
             name = f"{s['dir'].name.upper()}-MANUAL"
             self.start_page(name, self.prefix(L["lang"], 1))
             pages[f"{base}{s['code']}/index.html"] = self.setting_page(L, s)

@@ -1,5 +1,5 @@
 {
-  "version": "0.56",
+  "version": "0.57",
   "languages": [
     "it"
   ],
@@ -45,6 +45,14 @@
         "file": "elysion.jpg",
         "ai": true,
         "position": "center 55%"
+      }
+    },
+    {
+      "code": "sovietpunk",
+      "upcoming": true,
+      "image": {
+        "file": "sovietpunk.webp",
+        "ai": true
       }
     }
   ]
