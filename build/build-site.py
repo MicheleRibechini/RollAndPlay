@@ -455,25 +455,44 @@ def render_nucleus(lines):
 # Tema: palette dai THEME
 # =====================================================================
 
-THEME_MODES = {"chiaro": "light", "scuro": "dark"}  # titoli ### del THEME
+THEME_MODES = {"chiaro": "light", "scuro": "dark"}  # parola nel titolo ### del THEME
+
+
+def read_themes(path):
+    """Temi di un THEME, in ordine: uno per ogni titolo ### con "chiaro" o "scuro" e una tabella di palette.
+    Il resto del titolo dopo la parola è la variante ("### Tema scuro (acciaio)" -> "acciaio"), così un setting
+    può avere quanti temi vuole. Una riga `--texture` con un nome (es. `acciaio`) dà al tema la trama di fondo
+    omonima di site.css. Ogni tema: {mode, variant, vars, texture}."""
+    themes, cur = [], None
+    if not path or not Path(path).exists():
+        return themes
+    for ln in read_text(path).split("\n"):
+        if ln.startswith("#"):
+            cur = None
+            low = ln.lower()
+            if ln.startswith("### "):
+                for word, mode in THEME_MODES.items():
+                    if word in low:
+                        variant = low.split(word, 1)[1].strip(" ()-:")
+                        cur = {"mode": mode, "variant": variant, "vars": {}, "texture": None}
+                        themes.append(cur)
+                        break
+        elif cur is not None and ln.startswith("|"):
+            m = re.search(r"`(--[\w-]+)`.*?`(#[0-9a-fA-F]{3,8}|rgba?\([^`]*\))`", ln)
+            if m:
+                cur["vars"][m.group(1)] = m.group(2)
+            t = re.search(r"`--texture`.*?`([a-z][\w-]*)`", ln)
+            if t:
+                cur["texture"] = t.group(1)
+    return [t for t in themes if t["vars"]]
 
 
 def read_palette(path):
-    """Legge le tabelle di palette di un THEME: {light: {var: colore}, dark: {...}}."""
+    """La palette di base di un THEME: il primo tema chiaro e il primo scuro, {light: {...}, dark: {...}}."""
     pal = {"light": {}, "dark": {}}
-    if not path or not Path(path).exists():
-        return pal
-    mode = None
-    for ln in read_text(path).split("\n"):
-        if ln.startswith("#"):
-            mode = None
-            for word, m in THEME_MODES.items():
-                if ln.startswith("### ") and word in ln.lower():
-                    mode = m
-        elif mode and ln.startswith("|"):
-            m = re.search(r"`(--[\w-]+)`.*?`(#[0-9a-fA-F]{3,8}|rgba?\([^`]*\))`", ln)
-            if m:
-                pal[mode][m.group(1)] = m.group(2)
+    for t in read_themes(path):
+        if not pal[t["mode"]]:
+            pal[t["mode"]] = t["vars"]
     return pal
 
 
@@ -692,6 +711,7 @@ class Site:
         if not self.palette["dark"]:
             warn("RNP-THEME: palette scura non definita, il tema scuro usa la chiara.")
         self.settings = self.find_settings()
+        self.theme_groups = self.find_themes()
         unknown = set(self.overrides) - {s["code"] for s in self.settings}
         if unknown:
             warn(f"--manual: {', '.join(sorted(unknown))} non è un setting del vault, ignorato.")
@@ -713,6 +733,91 @@ class Site:
                             "test": code in self.overrides,
                             "theme": d / f"{d.name.upper()}-THEME.md"})
         return res
+
+    def find_themes(self):
+        """Temi del menu, a gruppi: prima quelli di RNP-THEME (gruppo "rnp", la base neutra della home), poi quelli
+        dei THEME dei setting, anche dei setting senza pagina (RNP-SITE, Temi). Ogni gruppo: {code, themes},
+        ogni tema con il suo id per data-palette e localStorage ("drustvar-dark", "sovietpunk-dark-acciaio")."""
+        sources = [("rnp", self.vault / "system" / "RNP-THEME.md")]
+        root = self.vault / "settings"
+        for d in sorted(root.iterdir()) if root.is_dir() else []:
+            if d.is_dir():
+                sources.append((slug(d.name), d / f"{d.name.upper()}-THEME.md"))
+        groups = []
+        for code, path in sources:
+            themes, seen = [], set()
+            for t in read_themes(path):
+                tid = f"{code}-{t['mode']}" + (f"-{slug(t['variant'])}" if t["variant"] else "")
+                if tid in seen:
+                    warn(f"{path.name}: due temi con lo stesso nome ({tid}), tengo il primo.")
+                    continue
+                seen.add(tid)
+                themes.append(dict(t, id=tid))
+            if themes:
+                groups.append({"code": code, "themes": themes})
+        return groups
+
+    def theme_family(self, code):
+        """Il gruppo di temi di una pagina: quello del setting, se il setting ha un THEME, se no la base."""
+        return code if any(g["code"] == code for g in self.theme_groups) else "rnp"
+
+    def themes_css(self):
+        """Tutte le palette del menu, per id. html:root pesa più dei selettori della palette di base e di quella
+        della pagina, così il tema scelto vince su entrambi."""
+        def decl(d):
+            return ";".join(f"{k}:{v}" for k, v in d.items())
+        return "\n".join(f'html:root[data-palette="{t["id"]}"]{{{decl(t["vars"])}}}'
+                         for g in self.theme_groups for t in g["themes"])
+
+    def theme_group_name(self, L, code):
+        if code == "rnp":
+            return L["ui"]["brand"]
+        s = next((x for x in self.settings if x["code"] == code), None)
+        if s and self.card_by_code.get(code, {}).get("setting"):
+            return self.setting_info(L, s)[1]
+        return L.get("settings", {}).get(code, {}).get("name", code.capitalize())
+
+    def theme_head(self, family):
+        """Script in testa alla pagina, prima del CSS: applica il tema salvato senza lampi (RNP-SITE, Temi).
+        T: id -> [gruppo, chiaro/scuro, trama]; F: il gruppo della pagina, usato da Automatico."""
+        T = {t["id"]: [g["code"], t["mode"], t["texture"] or ""] for g in self.theme_groups for t in g["themes"]}
+        return ("<script>(function(){var T=" + json.dumps(T, separators=(",", ":")) + ",F=" + json.dumps(family)
+                + ",r=document.documentElement,s;"
+                "function apply(c){var id=T[c]?c:null,m,k;"
+                "if(!id){m=(c==\"light\"||c==\"dark\")?c:(matchMedia(\"(prefers-color-scheme: dark)\").matches?\"dark\":\"light\");"
+                "for(k in T)if(T[k][0]==F&&T[k][1]==m){id=k;break}"
+                "if(!id)for(k in T)if(T[k][0]==F){id=k;break}}"
+                "if(!id)return;r.dataset.palette=id;r.dataset.theme=T[id][1];"
+                "if(T[id][2])r.dataset.texture=T[id][2];else delete r.dataset.texture;"
+                "r.dataset.choice=T[c]?c:\"\"}"
+                "try{s=localStorage.getItem(\"rnp-theme\")}catch(e){}"
+                "window.RNPTheme={apply:apply};apply(s)})();</script>")
+
+    def theme_menu(self, L):
+        """Il pulsante del tema e la sua tendina: Automatico, poi i temi a gruppi, ognuno con un campione dei colori."""
+        ui = L["ui"]
+        mode_word = {"light": ui["theme_light"], "dark": ui["theme_dark"]}
+        items = [f"<button type='button' role='menuitemradio' aria-checked='false' data-theme-id=''>"
+                 f"<span class='theme-swatch is-auto' aria-hidden='true'></span><span class='theme-label'>{esc(ui['theme_auto'])}"
+                 f"<small>{esc(ui['theme_auto_hint'])}</small></span></button>"]
+        for g in self.theme_groups:
+            name = self.theme_group_name(L, g["code"])
+            btns = []
+            for t in g["themes"]:
+                v = t["vars"]
+                sw = ";".join(f"--sw-{k}:{v[f'--{n}']}" for k, n in (("bg", "paper"), ("ac", "accent"), ("go", "gold"))
+                              if f"--{n}" in v)
+                label = mode_word[t["mode"]] + (f" ({t['variant']})" if t["variant"] else "")
+                btns.append(f"<button type='button' role='menuitemradio' aria-checked='false' data-theme-id='{t['id']}'>"
+                            f"<span class='theme-swatch' style='{sw}' aria-hidden='true'></span>"
+                            f"<span class='theme-label'>{esc(label)}</span></button>")
+            items.append(f"<div class='theme-group' role='group' aria-label='{esc(name)}'>"
+                         f"<span class='theme-group-name'>{esc(name)}</span>{''.join(btns)}</div>")
+        icon = ('<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" '
+                'stroke="currentColor" stroke-width="1.6"/><path d="M10 2a8 8 0 0 1 0 16z" fill="currentColor"/></svg>')
+        return (f"<div class='theme-pick'><button type='button' class='theme-toggle' aria-haspopup='true' aria-expanded='false'"
+                f" aria-label=\"{esc(ui['theme_toggle'])}\" title=\"{esc(ui['theme_toggle'])}\">{icon}</button>"
+                f"<div class='theme-menu' role='menu' aria-label=\"{esc(ui['theme_toggle'])}\" hidden>{''.join(items)}</div></div>")
 
     def lang(self, code):
         """Testi di una lingua, divisi per area: il sito, il motore dei tavoli (L["table"]), i singoli tavoli (L["tables"])."""
@@ -738,7 +843,7 @@ class Site:
         riscarica un file solo quando cambia davvero, non a ogni build."""
         return f"{root}assets/{name}?v={self.hashes.get(f'assets/{name}', self.version)}"
 
-    def shell(self, L, root, title, topbar, header, main, extra_css="", data=None, scripts=()):
+    def shell(self, L, root, title, topbar, header, main, extra_css="", data=None, scripts=(), family="rnp"):
         ui = L["ui"]
         styles = ["site.css"]
         if TABLES.used:
@@ -754,14 +859,14 @@ class Site:
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)}</title>
-<script>try{{var t=localStorage.getItem("rnp-theme");if(t)document.documentElement.dataset.theme=t}}catch(e){{}}</script>
+{self.theme_head(family)}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,600;1,700&display=swap" rel="stylesheet">
 {links}{f'<style>{extra_css}</style>' if extra_css else ''}
 </head>
 <body>
-<nav class="topbar"><a class="brand-m" href="{root}" title="{esc(ui['back_home'])}">{esc(ui['brand'])}</a>{topbar}<button type="button" class="nav-toggle" aria-expanded="false" aria-label="{esc(ui['nav_menu'])}" title="{esc(ui['nav_menu'])}"><span></span></button><button type="button" class="theme-toggle" aria-label="{esc(ui['theme_toggle'])}" title="{esc(ui['theme_toggle'])}"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 2a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button></nav>
+<nav class="topbar"><a class="brand-m" href="{root}" title="{esc(ui['back_home'])}">{esc(ui['brand'])}</a>{topbar}<button type="button" class="nav-toggle" aria-expanded="false" aria-label="{esc(ui['nav_menu'])}" title="{esc(ui['nav_menu'])}"><span></span></button>{self.theme_menu(L)}</nav>
 <div class="wrap">
 {header}
 <main>
@@ -1117,7 +1222,8 @@ class Site:
                     "creations": [c.data(f"rnp-sheet-{s['code']}" + ("" if c.kind == "hero" else f"-{c.kind}"))
                                   for c in creations]}
         extra_css = palette_css(read_palette(s["theme"]))
-        return self.shell(L, root, f"{name} · {ui['brand']}", topbar, header, main, extra_css, data)
+        return self.shell(L, root, f"{name} · {ui['brand']}", topbar, header, main, extra_css, data,
+                          family=self.theme_family(s["code"]))
 
     # ---------- scrittura
 
@@ -1165,7 +1271,7 @@ class Site:
     def build(self):
         """Prepara tutto il sito in memoria e scrive solo alla fine: se qualcosa si ferma a metà,
         docs/ resta com'era, senza pagine nuove accanto a CSS o motore vecchi."""
-        files = {"assets/site.css": palette_css(self.palette) + "\n" + rnp_tables.strip_css(self.css),
+        files = {"assets/site.css": palette_css(self.palette) + "\n" + self.themes_css() + "\n" + rnp_tables.strip_css(self.css),
                  "assets/site.js": self.js,
                  **TABLES.files(),
                  ".nojekyll": ""}
