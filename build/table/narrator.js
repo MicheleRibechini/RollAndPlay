@@ -2,7 +2,7 @@
    (i18n/<lingua>/tables.json, chiave trial), le formule del sì e del no nei testi del motore. */
 const Narrator = (() => {
 // la frase dello stato comincia con la risposta: il grado della Prova e la sua formula ("3: No, ma...").
-// Prima di lei, il riquadro dice l'esito del tiro e la sua spinta sulla Prova (step); per ultima l'Eventualità (RNP-DESIGN, Forme).
+// Prima di lei, il riquadro dice l'esito del tiro e la sua spinta sulla Prova (step); per ultima l'Eventualità (RNP-DESIGN-FORME).
 // Dopo "No." e "Sì." la frase ricomincia con la maiuscola, dopo "No, ma..." continua
 function line(T, g, text){
   const f = T.formula[g];

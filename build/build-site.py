@@ -118,6 +118,10 @@ def wikilink(m):
     target, _, alias = raw.partition("|")
     file_, _, heading = target.partition("#")
     file_ = Path(file_.strip()).stem if file_.strip() else CTX["page"]
+    # in un MANUAL tradotto vale anche il nome con il suffisso della lingua: [[RNP-MANUAL-EN#...]] = [[RNP-MANUAL#...]]
+    base = re.sub(r"-[A-Z]{2}$", "", file_)
+    if file_ not in CTX["index"] and base in CTX["index"]:
+        file_ = base
     heading = heading.split("#")[-1].strip()          # [[F#A#B]]: conta l'ultimo titolo
     if heading.startswith("^"):                       # rimando a un blocco: si va alla pagina
         heading = ""
@@ -602,6 +606,8 @@ class Creation:
         return f"{self.cid}-{cat}"
 
     def code(self, word):
+        """Codice di un termine, uguale in ogni lingua: dalla tabella terms del file di lingua, se no lo slug.
+        Una lingua nuova mappa le sue parole sui codici di oggi ("Ballad": "ballata"), così le schede salvate restano valide."""
         return self.terms.get(word, slug(word))
 
     @staticmethod
@@ -650,7 +656,7 @@ class Creation:
                     if bm:
                         names = [b.strip() for b in bm.group(1).split(",") if b.strip()]
                         beast = (f"<label class='sub-label'>{esc(ui['beast'])} "
-                                 + self.select(cat, "beast", [(slug(re.sub(r"\s*\(.*\)$", "", b)), b) for b in names],
+                                 + self.select(cat, "beast", [(self.code(re.sub(r"\s*\(.*\)$", "", b)), b) for b in names],
                                              False, "beast")
                                  + "</label>")
                     else:
@@ -668,7 +674,7 @@ class Creation:
             m = self.P["examples"].search(desc)
             if m:
                 parts = [p.strip() for p in self.P["list_split"].split(m.group(1)) if p.strip()]
-                options, open_ended, ns = [(slug(p), p) for p in parts], self.open_word in m.group(0), key
+                options, open_ended, ns = [(self.code(p), p) for p in parts], self.open_word in m.group(0), key
             elif param in self.lists:
                 options, open_ended, ns = self.lists[param], False, self.code(param)
             else:
@@ -817,7 +823,8 @@ class Site:
         loc = path.with_name(f"{path.stem}-{L['lang'].upper()}{path.suffix}")
         if loc.is_file():
             return loc
-        warn(f"manca {loc.name} ({L['lang']}): la pagina usa {path.name}, nella lingua di default.")
+        if path.is_file():
+            warn(f"manca {loc.name} ({L['lang']}): uso {path.name}, nella lingua di default.")
         return path
 
     def lang_href(self, root, code):
@@ -999,6 +1006,29 @@ class Site:
         L["table"] = json.loads(read_text(d / "table.json"))
         L["tables"] = json.loads(read_text(d / "tables.json"))
         return L
+
+    def check_languages(self, langs):
+        """Ogni lingua attiva deve avere gli stessi testi della lingua di default: avvisa per ogni chiave che
+        manca o che è in più, nei tre file di i18n. Non conta terms, che per natura ha parole diverse."""
+        default = next(L for L in langs if L["lang"] == self.config["default_language"])
+
+        def keys(d, pre=""):
+            out = set()
+            for k, v in d.items():
+                if pre == "" and k in ("lang", "terms", "table", "tables"):
+                    continue
+                out |= keys(v, f"{pre}{k}.") if isinstance(v, dict) else {f"{pre}{k}"}
+            return out
+        for L in langs:
+            if L is default:
+                continue
+            for area, a, b in (("site.json", default, L), ("table.json", default["table"], L["table"]),
+                               ("tables.json", default["tables"], L["tables"])):
+                ka, kb = keys(a), keys(b)
+                for k in sorted(ka - kb):
+                    warn(f"i18n/{L['lang']}/{area}: manca {k}")
+                for k in sorted(kb - ka):
+                    warn(f"i18n/{L['lang']}/{area}: {k} non c'è in i18n/{default['lang']}/, non si usa")
 
     # ---------- pezzi comuni
 
@@ -1218,10 +1248,15 @@ class Site:
                 f" aria-label='{esc(ui['nav_submenu'].format(label=html.unescape(label)))}'></button>"
                 f"<div class='nav-menu' hidden>{items}</div></div>")
 
-    def contact_html(self, c, ui):
-        """Un contatto della home. Un indirizzo mailto non compare intero nell'HTML: lo compone
-        site.js al caricamento, così i bot più semplici non lo raccolgono (RNP-SITE, Home)."""
-        label = f"<span class='contact-label'>{esc(c['label'])}</span>"
+    def contact_html(self, c, L):
+        """Un contatto della home. site.json dà i dati (id, url, testo dell'indirizzo, stato); i testi che si
+        leggono stanno nel file di lingua: contacts.<id>.label e ui.status_<stato>. Un indirizzo mailto non
+        compare intero nell'HTML: lo compone site.js al caricamento, così i bot più semplici non lo raccolgono
+        (RNP-SITE, Home)."""
+        ui = L["ui"]
+        t = L.get("contacts", {}).get(c.get("id", ""), {})
+        name = t.get("label") or c.get("label") or c.get("id", "")
+        label = f"<span class='contact-label'>{esc(name)}</span>"
         url = c.get("url", "")
         if url.startswith("mailto:"):
             addr = url[len("mailto:"):]
@@ -1229,10 +1264,11 @@ class Site:
             value = (f"<a class='js-mail' data-m='{code}' href='#contacts'>"
                      f"{esc(ui['email_hidden'])}</a>")
         elif url:
-            value = f"<a href='{esc(url)}'>{esc(c.get('text', c['label']))}</a>"
+            value = f"<a href='{esc(url)}'>{esc(t.get('text') or c.get('text') or name)}</a>"
         else:
-            value = esc(c.get("text", ""))
-        status = f" <span class='tag'>{esc(c['status'])}</span>" if c.get("status") else ""
+            value = esc(t.get("text") or c.get("text", ""))
+        st = c.get("status")
+        status = f" <span class='tag'>{esc(ui.get(f'status_{st}', st))}</span>" if st else ""
         return f"<li>{label}{' ' + value if value else ''}{status}</li>"
 
     def home(self, L):
@@ -1259,8 +1295,9 @@ class Site:
 
         # invito a Prova un Turno: un pulsante grande, centrato, in fondo a Come si gioca (Michele, 2 dicembre 2026);
         # alla sua sinistra, se il PDF c'è, Scarica PDF Vademecum (Michele, 4 dicembre 2026; RNP-SITE, Home)
-        pdf_btn = (f"<a class='try-btn pdf-btn' href='{root}{VADEMECUM_OUT}' download='{VADEMECUM_NAME}'>"
-                   f"{esc(ui['vademecum_download'])}</a>") if self.vademecum else ""
+        pdf = self.vademecum.get(L["lang"])
+        pdf_btn = (f"<a class='try-btn pdf-btn' href='{root}{pdf}' download='{VADEMECUM_NAME}'>"
+                   f"{esc(ui['vademecum_download'])}</a>") if pdf else ""
         try_big = (f"<div class='try-big'><div class='try-btns'>{pdf_btn}"
                    f"<a class='try-btn' href='{root}prova/' target='_blank' rel='noopener'>{esc(ui['try_title'])}</a></div>"
                    f"<p>{esc(ui['try_cta_sub'])}</p></div>")
@@ -1274,7 +1311,7 @@ class Site:
                     f"<button type='button' class='carousel-btn next' aria-label='{esc(ui['carousel_next'])}'>&#8250;</button>"
                     f"</div></div>")
 
-        contacts = [self.contact_html(c, ui) for c in self.config["contacts"]]
+        contacts = [self.contact_html(c, L) for c in self.config["contacts"]]
         contacts_html = self.placeholder(ui, ph["contacts"]) if any(c.get("placeholder") for c in self.config["contacts"]) else ""
         contacts_html = prose(contacts_html + f"<ul class='contacts'>{''.join(contacts)}</ul>")
 
@@ -1367,7 +1404,7 @@ class Site:
             if not body:
                 body = prose(self.placeholder(ui, ph["setting_section"]))
             attr = f" data-creation='{creation.cid}'" if creation else ""
-            out.append(f"<details class='top' name='sezioni' id='{sec_id}'{attr}>"
+            out.append(f"<details class='top' name='chapters' id='{sec_id}'{attr}>"
                        f"<summary><span class='num'>{roman(i)}</span><span class='top-h'>{inline(sec['title'])}</span>"
                        f"</summary><div class='top-body'>{body}</div></details>")
             nav.append((sec_id, inline(sec["title"]), menu))
@@ -1458,12 +1495,18 @@ class Site:
             if e["flag"]:
                 files[f"assets/flags/{e['flag']}.svg"] = (HERE / "assets" / "flags" / f"{e['flag']}.svg").read_bytes()
                 self.hashes[f"assets/flags/{e['flag']}.svg"] = digest(files[f"assets/flags/{e['flag']}.svg"])
-        # il PDF del Vademecum: la fonte sta nel vault, la build lo copia in docs/ (RNP-SITE, Home)
-        pdf = self.vault / VADEMECUM_SRC
-        self.vademecum = pdf.is_file()
-        if self.vademecum:
-            files[VADEMECUM_OUT] = pdf.read_bytes()
-        else:
+        self.check_languages(langs)
+        # il PDF del Vademecum, uno per lingua: la fonte sta nel vault, la build lo copia in docs/ (RNP-SITE, Home).
+        # Una lingua senza il suo PDF usa quello della lingua di default; senza nessun PDF il pulsante non c'è.
+        self.vademecum = {}
+        for L in langs:
+            src = self.localized(self.vault / VADEMECUM_SRC, L)
+            if not src.is_file():
+                continue
+            out = VADEMECUM_OUT if src == self.vault / VADEMECUM_SRC else VADEMECUM_OUT.replace(".pdf", f"-{L['lang']}.pdf")
+            files[out] = src.read_bytes()
+            self.vademecum[L["lang"]] = out
+        if not self.vademecum:
             warn(f"manca {VADEMECUM_SRC} nel vault: niente pulsante Scarica PDF Vademecum.")
         for card in self.cards:
             # si copia solo un'immagine pubblicabile: un file in docs/ è già online

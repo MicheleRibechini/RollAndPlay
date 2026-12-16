@@ -1,5 +1,5 @@
 {
-  "version": "0.64",
+  "version": "0.65",
   "languages": [
     {
       "code": "it",
@@ -17,13 +17,13 @@
   "base_url": "https://micheleribechini.github.io/RollAndPlay/",
   "contacts": [
     {
-      "label": "Email",
+      "id": "email",
       "text": "micheleribechini@hotmail.com",
       "url": "mailto:micheleribechini@hotmail.com"
     },
     {
-      "label": "Buy Me a Coffee",
-      "status": "WIP"
+      "id": "coffee",
+      "status": "wip"
     }
   ],
   "creation_disabled": [

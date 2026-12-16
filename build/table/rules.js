@@ -1,6 +1,6 @@
-/* Le regole come dati (RNP-DESIGN: Sorte, Kharma, Tarocchi, Prova). Solo funzioni pure, nessun disegno.
-   Quando una regola cambia in RNP-DESIGN si cambia qui, e la verifica dei tavoli (build/tests) dice
-   quali esempi del manuale non tornano più. Nomi dei termini: colonna Inglese del glossario. */
+/* Le regole come dati (sezioni di RNP-DESIGN in system/design/: RNP-DESIGN-TIRO, -KHARMA, -TAROCCHI, -TURNO). Solo funzioni pure, nessun disegno.
+   Quando una regola cambia in quelle sezioni si cambia qui, e la verifica dei tavoli (build/tests) dice
+   quali esempi del manuale non tornano più. Nomi dei termini: colonna Inglese del glossario (RNP-DESIGN-GLOSSARIO). */
 const Rules = (() => {
 const MIN = 1, MAX = 6;
 const PHASES = ["roll", "fate", "kharma", "outcome"];

@@ -9,7 +9,10 @@ sul lato CORTO del foglio, dopo il taglio verticale al centro ogni metà ha
 il suo retro dietro (Attori con Attori, Narratore con Narratore).
 
 Uso:
-  python3 build_vademecum.py RNP-VADEMECUM.md vademecum.pdf [--fonts DIR] [--chrome PATH] [--html out.html]
+  python3 build-vademecum.py RNP-VADEMECUM.md vademecum.pdf [--lang it] [--fonts DIR] [--chrome PATH] [--html out.html]
+Con --lang le parole che lo script riconosce nel testo vengono da build/i18n/<lingua>/site.json, chiave
+vademecum (default: la lingua di default di build/site.json). Per un Vademecum tradotto:
+RNP-VADEMECUM-EN.md -> RNP-VADEMECUM-EN.pdf, con --lang en (vedi build/README.md, Lingue).
 
 Requisiti: python-markdown, playwright (con Chrome/Chromium).
 Con --fonts usa i .ttf locali (CinzelDecorative-Bold, CormorantGaramond[wght],
@@ -18,6 +21,11 @@ Esce con codice 1 se una facciata sborda dall'A5.
 """
 import argparse, asyncio, os, re, sys
 import markdown
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+# parole del testo che lo script riconosce, per lingua (i18n/<lingua>/site.json, vademecum); si caricano in main()
+WORDS = {"front": "fronte", "kairos_header": "Grado", "nested_list_start": "cambi"}
+LANG = "it"
 
 W, H = 559, 794  # un A5 in px CSS (148 x 210 mm a 96 dpi)
 
@@ -97,7 +105,8 @@ def render_md(md):
     md = re.sub(r"^(> [^\n]*[^\n>])\n> (\d+\.)", r"\1\n>\n> \2", md, flags=re.M)  # lista dopo riga nel box
     html = markdown.markdown(md, extensions=["tables", "sane_lists", "nl2br"])
     html = re.sub(r"<p><em>(.*?)</em></p>", r'<p class="fin"><em>\1</em></p>', html, flags=re.S)
-    html = html.replace("<table>\n<thead>\n<tr>\n<th>Grado</th>", '<table class="kairos">\n<thead>\n<tr>\n<th>Grado</th>')
+    head = "<table>\n<thead>\n<tr>\n<th>%s</th>" % WORDS["kairos_header"]
+    html = html.replace(head, head.replace("<table>", '<table class="kairos">'))
     return merge_cells(html)
 
 
@@ -135,7 +144,8 @@ def face_html(sheet, title, body):
     html = "".join(parts)
     # le liste numerate di soli passi (tiro, scena, preparazione) diventano a riquadri
     html = re.sub(r"<ol>", '<ol class="steps">', html)
-    html = html.replace('<ol class="steps">\n<li>cambi', "<ol>\n<li>cambi")  # lista dentro il box Sprigionare
+    w = WORDS["nested_list_start"]  # lista dentro il box Sprigionare: resta una lista normale
+    html = html.replace('<ol class="steps">\n<li>' + w, "<ol>\n<li>" + w)
     label, _, sub = title.partition("·")
     return (
         '<div class="face"><div class="hd"><div><div class="a">Roll &amp; Play</div><div class="t">Vademecum</div></div>'
@@ -148,7 +158,7 @@ def build_html(sheets, fonts):
     by = {}
     for name, faces in sheets:
         for t, b in faces:
-            kind = "fronte" if t.lower().startswith("fronte") else "retro"
+            kind = "fronte" if t.lower().startswith(WORDS["front"].lower()) else "retro"
             by[(name, kind)] = face_html(name, t, b)
     names = [n for n, _ in sheets]
     if len(names) != 2:
@@ -158,9 +168,9 @@ def build_html(sheets, fonts):
     p2 = by[(n, "retro")] + by[(a, "retro")]  # specchiato
     cut = '<div class="cut"></div>'
     return (
-        '<!doctype html><html lang="it"><head><meta charset="utf-8"><style>%s%s</style></head><body>'
+        '<!doctype html><html lang="%s"><head><meta charset="utf-8"><style>%s%s</style></head><body>'
         '<div class="page">%s%s</div><div class="page">%s%s</div></body></html>'
-        % (fonts_css(fonts), CSS, p1, cut, p2, cut)
+        % (LANG, fonts_css(fonts), CSS, p1, cut, p2, cut)
     )
 
 
@@ -191,8 +201,12 @@ async def render(html_path, pdf_path, chrome):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("md"); ap.add_argument("pdf")
-    ap.add_argument("--fonts"); ap.add_argument("--chrome"); ap.add_argument("--html")
+    ap.add_argument("--fonts"); ap.add_argument("--chrome"); ap.add_argument("--html"); ap.add_argument("--lang")
     a = ap.parse_args()
+    global LANG
+    import json
+    LANG = a.lang or json.load(open(os.path.join(HERE, "site.json"), encoding="utf-8"))["default_language"]
+    WORDS.update(json.load(open(os.path.join(HERE, "i18n", LANG, "site.json"), encoding="utf-8")).get("vademecum", {}))
     html = build_html(parse(a.md), a.fonts)
     hp = a.html or os.path.splitext(a.pdf)[0] + ".html"
     open(hp, "w", encoding="utf-8").write(html)

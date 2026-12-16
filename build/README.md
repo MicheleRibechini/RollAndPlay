@@ -19,7 +19,7 @@ Dopo ogni modifica a `table/`, `tables/` o alle regole, Claude lancia anche la v
 python build/tests/check_tables.py
 ```
 
-Lo script prepara tutto il sito in memoria e scrive solo alla fine, così una build che si ferma lascia `docs/` com'era. Scrive `docs/index.html`, `docs/<setting>/index.html` e `docs/assets/`, immagini dei setting comprese, ma solo i file il cui contenuto cambia: gli altri li segnala come `invariato`. Le pagine HTML cambiano sempre, perché portano il momento della build. I link a CSS, JavaScript, illustrazioni e suoni portano `?v=` con l'impronta del contenuto: il browser riscarica un file solo quando cambia davvero. CSS e motore dei tavoli escono senza i commenti, che restano nei sorgenti: circa un quarto in meno da scaricare (`strip_css` e `strip_js` in `tables.py`). Nei dati della pagina le configurazioni dei tavoli arrivano senza `about` ed `expect`, che servono solo a chi legge il file e alla verifica.
+Lo script prepara tutto il sito in memoria e scrive solo alla fine, così una build che si ferma lascia `docs/` com'era. Scrive `docs/index.html`, `docs/<setting>/index.html`, le stesse pagine sotto `docs/<lingua>/` per ogni altra lingua attiva, e `docs/assets/`, immagini dei setting comprese, ma solo i file il cui contenuto cambia: gli altri li segnala come `invariato`. Le pagine HTML cambiano sempre, perché portano il momento della build. I link a CSS, JavaScript, illustrazioni e suoni portano `?v=` con l'impronta del contenuto: il browser riscarica un file solo quando cambia davvero. CSS e motore dei tavoli escono senza i commenti, che restano nei sorgenti: circa un quarto in meno da scaricare (`strip_css` e `strip_js` in `tables.py`). Nei dati della pagina le configurazioni dei tavoli arrivano senza `about` ed `expect`, che servono solo a chi legge il file e alla verifica.
 
 Non cancella niente, ma avvisa: un file di `docs/` che la build non genera più (un setting tolto, un'immagine cambiata) è ancora online e va eliminato a mano; una configurazione di `tables/` che nessuna pagina richiama è un tavolo dimenticato o un richiamo sbagliato.
 
@@ -33,7 +33,7 @@ Non cancella niente, ma avvisa: un file di `docs/` che la build non genera più 
   - `> [!table] <id>` diventa il tavolo interattivo `<id>`. Se `build/tables/<id>.json` non esiste, la build si ferma con un errore. Sotto il richiamo vale solo la tabella delle frasi di un righello, una riga per grado: la build la passa al righello (`data-readings`), con la stessa resa del testo del MANUAL (corsivo, grassetto, caratteri speciali); altro testo non si usa.
 - **Wikilink:** `[[MANUAL#Titolo|testo]]` diventa un link alla pagina e all'ancora del titolo (`##`, `###` o `####`); `[[#Titolo]]` resta nella pagina; con più titoli (`[[F#A#B]]`) conta l'ultimo. Senza alias il testo è il titolo, o il nome della pagina. Un link a un documento che non è un MANUAL resta testo, un titolo non trovato porta alla pagina: in entrambi i casi la build avvisa. Gli embed `![[...]]` si tolgono. In una tabella la barra dell'alias si scrive `\|`.
 - `settings/<nome>/<NOME>-MANUAL.md`: ogni cartella con un MANUAL è un setting e ha una pagina in `docs/<nome>/`.
-- `system/RNP-THEME.md` e i THEME dei setting (`settings/<nome>/<NOME>-THEME.md`, anche dei setting senza MANUAL): solo le tabelle di palette. Ogni titolo `###` con "chiaro" o "scuro" è un tema del menu; il resto del titolo è la variante (`### Tema scuro (neon)`). Una riga `` `--texture` `` con un nome (`esoterico`, `neon`, `celtico`, `solare`, `acciaio`) dà al tema una trama di fondo di `site.css`. Le righe `` `--font-display` ``, `` `--font-head` `` e `` `--font-body` `` danno i font: valore CSS nel primo codice, famiglia di Google Fonts nell'ultimo (`Inter:ital,wght@0,400;1,400`); la build mette tutte le famiglie in un solo link nella testa delle pagine. Una riga `` `--ornament` `` con un segno tra virgolette sostituisce ✠ sotto il titolo; un segno disegnato in `site.css` si richiama con `var(--orn-<nome>)` (oggi `triskele`). `` `--ornament-color` `` gli dà il colore, se no è color accento. Le variabili finiscono in testa a `docs/assets/site.css`.
+- `system/RNP-THEME.md` e i THEME dei setting (`settings/<nome>/<NOME>-THEME.md`, anche dei setting senza MANUAL): solo le tabelle di palette. Ogni titolo `###` con "chiaro" o "scuro" è un tema del menu; il resto del titolo è la variante (`### Tema scuro (neon)`). Una riga `` `--texture` `` con un nome (`esoterico`, `neon`, `celtico`, `solare`, `acciaio`) dà al tema una trama di fondo di `site.css`. Le righe `` `--font-display` ``, `` `--font-head` `` e `` `--font-body` `` danno i font: valore CSS nel primo codice, famiglia di Google Fonts nell'ultimo (`Inter:ital,wght@0,400;1,400`); la build scarica i font una volta e li ospita sul sito (vedi `fonts/` in File). Una riga `` `--ornament` `` con un segno tra virgolette sostituisce ✠ sotto il titolo; un segno disegnato in `site.css` si richiama con `var(--orn-<nome>)` (oggi `triskele`). `` `--ornament-color` `` gli dà il colore, se no è color accento. Le variabili finiscono in testa a `docs/assets/site.css`.
 
 ## Temi
 
@@ -51,9 +51,9 @@ La scelta vale su tutto il sito e si salva nel browser con la chiave `rnp-theme`
 
 - `build-site.py`: lo script.
 - `fonts/`: i font dei temi, ospitati sul sito (RNP-SITE, Privacy). La build legge le famiglie dalle righe `--font-*` dei THEME; se l'elenco è cambiato rispetto a `families.txt`, scarica da Google Fonts i file woff2 (solo `latin` e `latin-ext`) e riscrive `fonts.css` con indirizzi locali; se no usa la copia, senza rete. La build copia in `docs/assets/fonts/` solo i file che `fonts.css` usa. Nessuna pagina deve chiamare server esterni: dopo la build, `grep -r googleapis docs` non deve trovare niente.
-- `site.json`: solo dati che non dipendono dalla lingua. Lingue del selettore (`languages`, vedi Lingue), indirizzo pubblico del sito (`base_url`), contatti della home (con un'etichetta di stato facoltativa, `status`), codici delle opzioni non selezionabili in creazione, elenco dei setting (`settings`, vedi sotto).
+- `site.json`: solo dati che non dipendono dalla lingua. Lingue del selettore (`languages`, vedi Lingue), indirizzo pubblico del sito (`base_url`), contatti della home (vedi Contatti), codici delle opzioni non selezionabili in creazione, elenco dei setting (`settings`, vedi sotto).
 - `assets/site.css`, `assets/site.js`: CSS e JavaScript comuni a tutte le pagine. In home, in fondo a Come si gioca (o prima di una sottosezione a compendio, se ce n'è una), la build mette l'invito grande a Prova un Turno e, alla sua sinistra, Scarica PDF Vademecum (`manual_block`, `before_nucleus`).
-- **PDF del Vademecum:** la build copia `system/RNP-VADEMECUM.pdf` dal vault in `docs/assets/vademecum.pdf`, che si scarica come `RollAndPlay-Vademecum.pdf` (costanti `VADEMECUM_*` in `build-site.py`). Se il file manca, la build avvisa e il pulsante non c'è. Il PDF si costruisce da `system/RNP-VADEMECUM.md` con `python build/build-vademecum.py "<vault>/system/RNP-VADEMECUM.md" "<vault>/system/RNP-VADEMECUM.pdf"` (A4 orizzontale, due pagine, due A5 affiancati: Attori e Narratore, retro specchiato per il fronte-retro sul lato corto; usa Google Fonts come il sito, oppure `--fonts <cartella>` con i .ttf; su Windows `--chrome` come per `check_tables.py`; esce con errore se una facciata sborda dall'A5). Va rifatto a ogni modifica del testo, prima della build del sito. Il CSS usa solo le variabili dei THEME.
+- **PDF del Vademecum:** la build copia `system/RNP-VADEMECUM.pdf` dal vault in `docs/assets/vademecum.pdf`, che si scarica come `RollAndPlay-Vademecum.pdf` (costanti `VADEMECUM_*` in `build-site.py`). Se il file manca, la build avvisa e il pulsante non c'è. Il PDF si costruisce da `system/RNP-VADEMECUM.md` con `python build/build-vademecum.py "<vault>/system/RNP-VADEMECUM.md" "<vault>/system/RNP-VADEMECUM.pdf"` (A4 orizzontale, due pagine, due A5 affiancati: Attori e Narratore, retro specchiato per il fronte-retro sul lato corto; usa Google Fonts come il sito, oppure `--fonts <cartella>` con i .ttf; su Windows `--chrome` come per `check_tables.py`; esce con errore se una facciata sborda dall'A5). Va rifatto a ogni modifica del testo, prima della build del sito. Una versione per lingua: vedi Lingue. Il CSS usa solo le variabili dei THEME.
 - `assets/img/`: i file delle immagini dei setting.
 - `tables.py`: la parte della build che riguarda i tavoli interattivi (vedi Tavoli interattivi).
 - `table/`: il motore dei tavoli, a moduli, e il suo CSS `table.css`, che la build copia in `docs/assets/table.css`: un file solo, in cache tra le pagine con tavoli, non ripetuto in ognuna.
@@ -61,14 +61,14 @@ La scelta vale su tutto il sito e si salva nel browser con la chiave `rnp-theme`
 - `tests/`: la verifica dei tavoli, `check_tables.py`, e i tavoli che servono solo a lei, in `tests/tables/`.
 - `assets/tarot/`: le illustrazioni dei Tarocchi, quando ci sono (vedi Tavoli interattivi).
 - `assets/sfx/`: gli effetti sonori dei tavoli (vedi Tavoli interattivi).
-- `i18n/<lingua>/`: i testi di una lingua, divisi per area. `site.json`: l'interfaccia del sito, i testi segnaposto, i testi delle schede dei setting (`settings`, vedi sotto), le frasi che lo script riconosce nei MANUAL e la tabella che dà a ogni termine un codice indipendente dalla lingua. `table.json`: i testi del motore dei tavoli, comuni a tutti. `tables.json`: i testi dei singoli tavoli, sotto il loro id; per la sandbox anche la situazione della Prova (il barcaiolo) e le frasi del Narratore.
+- `i18n/<lingua>/`: i testi di una lingua, divisi per area. `site.json`: l'interfaccia del sito (`ui`), i testi segnaposto, i testi delle schede dei setting (`settings`, vedi sotto) e dei contatti (`contacts`), le frasi che lo script riconosce nei MANUAL (`parse`, `manual_sections`) e nel Vademecum (`vademecum`), e la tabella che dà a ogni termine un codice indipendente dalla lingua (`terms`). `table.json`: i testi del motore dei tavoli, comuni a tutti. `tables.json`: i testi dei singoli tavoli, sotto il loro id; per la sandbox anche la situazione della Prova (il barcaiolo) e le frasi del Narratore.
 
 ## Convenzioni dei nomi
 
 Decise da Michele il 2 dicembre 2026 (RNP-SITE, Indirizzi).
 
 - **In inglese** tutto ciò che è codice: file, cartelle, identificatori, chiavi dei file di configurazione e di lingua, classi CSS, nomi dei tavoli, il richiamo nel MANUAL (`> [!table]`).
-- **Termini di gioco:** si usa la colonna Inglese del glossario di RNP-DESIGN (Fate, Trial, Swap, Unleash, Auspicious, Ominous...), così la fonte resta una. Se il glossario non ha ancora il termine, il codice usa un nome provvisorio e la mancanza va nel TODO.
+- **Termini di gioco:** si usa la colonna Inglese del glossario (RNP-DESIGN-GLOSSARIO, in `system/design/`) (Fate, Trial, Swap, Unleash, Auspicious, Ominous...), così la fonte resta una. Se il glossario non ha ancora il termine, il codice usa un nome provvisorio e la mancanza va nel TODO.
 - **In italiano** restano i testi, che stanno nei file di lingua, e gli indirizzi pubblici (`prova/`).
 - Rinomina fatta con la fase 1 dei tavoli interattivi: `sandbox/` è diventata `table/`, le chiavi `prova`, `say`, `evt` sono diventate `trial`, `lines`, `events`, `.sandbox` è `.rnp-table`, `.prova-card` è `.trial-card`, fausta e infausta sono `auspicious` e `ominous`, le fasi sono `roll`, `fate`, `kharma`, `outcome`. Nome provvisorio, perché il glossario non ha ancora l'inglese: `tie` per i dadi uguali.
 
@@ -126,12 +126,20 @@ L'italiano (`default_language`) va nella radice di `docs/`, ogni altra lingua in
 
 **Testi dai MANUAL** (`localized`): per una lingua diversa dal default la build legge il file con il suffisso della lingua accanto all'originale: `system/RNP-MANUAL-EN.md`, `settings/drustvar/DRUSTVAR-MANUAL-EN.md`. Se manca, usa l'originale e avvisa una volta per file: il sito resta completo, ma quella pagina esce in italiano. I THEME non si traducono: le palette valgono per tutte le lingue.
 
+**Controllo dei testi:** con più lingue attive la build confronta i tre file di ogni lingua con quelli della lingua di default e avvisa per ogni chiave che manca o che è in più (`check_languages`; `terms` escluso). `check_tables.py` fa lo stesso per i messaggi del motore dei tavoli.
+
+**Vademecum:** un PDF per lingua, `system/RNP-VADEMECUM-EN.pdf` accanto all'italiano, pubblicato come `assets/vademecum-en.pdf`. Senza traduzione la pagina inglese scarica il PDF italiano. Si costruisce con `build-vademecum.py ... --lang en`, che prende da `i18n/en/site.json` → `vademecum` le parole che riconosce nel testo (il titolo delle facciate davanti, l'intestazione della tabella del Kairos).
+
+**Codici indipendenti dalla lingua:** le scelte della creazione, le loro voci di esempio e le bestie si salvano con un codice. Il codice viene da `terms` e, se la parola non c'è, dallo slug della parola italiana: la lingua nuova mette in `terms` le sue parole con il codice italiano (`"Ballad": "ballata"`), così una scheda salvata in italiano si apre anche in inglese.
+
+**Cosa non si traduce:** la sintassi dei MANUAL (`[!lead]`, `[!example]`, `[!table]`, `%%rnp: compendio%%`), i nomi dei file del vault nei wikilink (in un MANUAL tradotto vale anche `[[RNP-MANUAL-EN#...]]`), i THEME (le parole "chiaro" e "scuro" nei titoli restano italiane), gli indirizzi pubblici (`prova/`), le chiavi del browser (`rnp-sheet-<setting>`, `rnp-theme`). I font si scaricano solo per l'alfabeto latino (`FONT_SUBSETS`): una lingua con un altro alfabeto dovrà aggiungere il suo sottoinsieme.
+
 **Aggiungere una lingua** (esempio: l'inglese, già in elenco come in arrivo):
 
-1. Copiare `i18n/it/` in `i18n/en/` e tradurre i tre file. In `site.json` vanno tradotte anche le frasi che lo script riconosce nei MANUAL (`parse`, `manual_sections`) e la tabella dei termini (`terms`): i codici a destra non cambiano.
-2. Scrivere nel vault i MANUAL tradotti con il suffisso `-EN`.
+1. Copiare `i18n/it/` in `i18n/en/`, mettere `"lang": "en"` e tradurre i tre file. In `site.json` vanno tradotte anche le frasi che lo script riconosce nei MANUAL (`parse`, `manual_sections`) e nel Vademecum (`vademecum`), le parole iniziali da saltare nell'iniziale degli Attanti (`table.json` → `actant.monogram_skip`) e la tabella dei termini (`terms`): i codici a destra non cambiano.
+2. Scrivere nel vault i MANUAL tradotti con il suffisso `-EN` (ed eventualmente il Vademecum, `RNP-VADEMECUM-EN.md` e il suo PDF).
 3. Togliere `"upcoming": true` dalla voce in `site.json`.
-4. Build e verifica dei tavoli (`check_tables.py` controlla che ogni messaggio del motore abbia il testo in ogni lingua).
+4. Build: nessun avviso `i18n/en/...` deve restare. Poi la verifica dei tavoli (`check_tables.py`).
 
 Una lingua nuova in arrivo si aggiunge con una voce `upcoming` e la sua bandiera in `assets/flags/`, senza altro.
 
@@ -157,7 +165,23 @@ Nella barra in alto, un capitolo con sottosezioni ha accanto una freccia che apr
 
 ## Contatti
 
+In `site.json` → `contacts` i dati, nell'ordine della home: `id`, `url` (facoltativo), `text` (il testo del link, per esempio l'indirizzo) e `status` (facoltativo, un codice come `wip`). I testi stanno nel file di lingua: `contacts.<id>.label` è il nome del contatto, `ui.status_<codice>` l'etichetta dello stato (`status_wip`: "WIP"). Un `label` scritto direttamente in `site.json` vale ancora, come ripiego.
+
 Un contatto con `url` che comincia con `mailto:` non compare intero nell'HTML: la build lo scrive codificato e `site.js` lo compone al caricamento. Senza JavaScript si vede il testo `ui.email_hidden`.
+
+## Dove si cambia cosa
+
+| Cambio | File |
+|---|---|
+| Un testo dell'interfaccia | `i18n/<lingua>/site.json` (sito), `table.json` (motore dei tavoli), `tables.json` (un tavolo) |
+| Una lingua, un setting, un contatto | `site.json` |
+| Colori, font, segno di un tema | il THEME nel vault |
+| Aspetto comune | `assets/site.css`; tavoli in `table/table.css` |
+| Una regola di gioco nei tavoli | `table/rules.js`, poi `check_tables.py` |
+| Un tavolo del manuale | `tables/<id>.json` e il richiamo nel MANUAL |
+| Come si legge un MANUAL | `build-site.py`, parte Markdown, e RNP-SITE nel vault |
+
+Le funzioni di `build-site.py` più toccate: `home`, `setting_page`, `try_page` (le tre pagine), `shell` (la cornice comune: barra, testata, piede), `theme_menu` e `lang_menu` (le tendine), `Creation` (la creazione dell'Eroe e della Squadra).
 
 ## Controllo in locale
 

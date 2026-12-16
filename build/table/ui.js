@@ -151,7 +151,7 @@ function create(root, T, S, e, art, modes){
   }
   // Narratore della Prova: la frase, l'Eventualità, e tra un tiro e l'altro la frase che sfuma
   let thinkTimer = 0;
-  // step: l'esito del tiro e la spinta sulla Prova; line: il nuovo stato; evt: l'Eventualità, per ultima (RNP-DESIGN, Forme)
+  // step: l'esito del tiro e la spinta sulla Prova; line: il nuovo stato; evt: l'Eventualità, per ultima (RNP-DESIGN-FORME)
   function narrate(line, evt, step){
     el.step.textContent = step || "";
     el.line.textContent = line;

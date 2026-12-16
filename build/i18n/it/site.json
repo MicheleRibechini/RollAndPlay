@@ -81,7 +81,8 @@
     "try_cta_sub": "Tira i dadi, ritira con i Tarocchi, sposta i Kairos con il Kharma.",
     "vademecum_download": "Scarica PDF Vademecum",
     "try_noscript": "La prova del Turno ha bisogno di JavaScript.",
-    "nav_menu": "Menu"
+    "nav_menu": "Menu",
+    "status_wip": "WIP"
   },
   "placeholders": {
     "intro": "Qui andranno l'introduzione al sistema e la sua filosofia, uguali per tutti i setting. Fonte: RNP-MANUAL, ancora vuoto.",
@@ -110,6 +111,14 @@
       "name": "Elysion",
       "description": "Fantascienza solarpunk postapocalittica. Vivi in una società utopica ispirata all'antica Grecia, che deve tenersi in equilibrio tra lusso e hybris per non fare la fine dei suoi predecessori.",
       "image_alt": "Città bianca sul mare tra cipressi, pannelli solari e pale eoliche; due figure in chitone la guardano da un prato."
+    }
+  },
+  "contacts": {
+    "email": {
+      "label": "Email"
+    },
+    "coffee": {
+      "label": "Buy Me a Coffee"
     }
   },
   "placeholder_sections": [
@@ -151,5 +160,10 @@
     "Covo": "hideout",
     "Risorsa": "asset",
     "Macchia": "stain"
+  },
+  "vademecum": {
+    "front": "fronte",
+    "kairos_header": "Grado",
+    "nested_list_start": "cambi"
   }
 }

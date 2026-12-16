@@ -231,7 +231,17 @@
     "aria": "{name}, {side}: tocca per girarla",
     "front": "davanti",
     "back": "dietro",
-    "die_aria": "Dado di {name}: {g}"
+    "die_aria": "Dado di {name}: {g}",
+    "monogram_skip": [
+      "il",
+      "lo",
+      "la",
+      "i",
+      "gli",
+      "le",
+      "l'",
+      "lord"
+    ]
   },
   "undo": "Annulla",
   "undo_title": "Annulla l'ultimo gesto di questa fase",

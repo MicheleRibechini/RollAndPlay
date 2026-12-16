@@ -1210,15 +1210,20 @@ const ART = {
 <path d="M3 67 V49 L13 41 L23 49 V45 H33 V40 L45 31 L57 40 V67 Z" fill="currentColor"/>
 <path d="M27.5 45 C26 38 28 33.5 31.5 32.5 L30.5 27.5 L33.2 30.6 L36.3 30.6 L38.8 27.4 L38.3 32.6 C41.3 34.4 41.7 39.6 40 45 Z" fill="currentColor"/>
 <path d="M39.5 44 C46 43.5 48 39 45 35.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`};
-const front = a => a.art && ART[a.art] ? `<span class="ac-art ${a.art}">${ART[a.art]}</span>`
-  : `<span class="ac-mono" aria-hidden="true">${esc(a.name.replace(/^(lord|la|il|i|gli|le) /i, "")[0])}</span>`;
+const initial = (name, skip) => {
+  const words = name.split(/\s+/), low = (skip || []).map(w => w.toLowerCase());
+  while (words.length > 1 && low.includes(words[0].toLowerCase())) words.shift();
+  return words[0][0] || "";
+};
+const front = (a, L) => a.art && ART[a.art] ? `<span class="ac-art ${a.art}">${ART[a.art]}</span>`
+  : `<span class="ac-mono" aria-hidden="true">${esc(initial(a.name, L.monogram_skip))}</span>`;
 
 function cardHtml(id, a, T, extra){
   const L = T.actant;
   const traits = a.traits.map((t, i) => `<li data-i="${i}"${(a.special || []).includes(i) ? ` class="special" title="${esc(L.special)}"` : ""}><span class="old">${esc(t)}</span></li>`).join("");
   return `<div class="ac-card" data-id="${id}" tabindex="0" role="button">
 <div class="ac-flip">
-<div class="ac-side ac-front">${front(a)}<span class="ac-name">${esc(a.name)}</span></div>
+<div class="ac-side ac-front">${front(a, L)}<span class="ac-name">${esc(a.name)}</span></div>
 <div class="ac-side ac-back"><span class="ac-name sm">${esc(a.name)}</span>
 <span class="ac-h">${esc(L.traits)}</span><ul class="ac-traits">${traits}</ul>
 ${a.goal ? `<span class="ac-h">${esc(L.goal)}</span><p class="ac-goal">${esc(a.goal)}</p>` : ""}
