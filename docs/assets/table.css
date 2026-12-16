@@ -40,7 +40,7 @@
 .rnp-table .hero{width:150px;height:210px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;border-radius:12px;background:var(--cream);color:var(--cream-ink);box-shadow:0 2px 3px rgba(0,0,0,.18),0 8px 18px rgba(0,0,0,.12);
   padding:10px 10px 12px;text-align:center;position:relative}
 .rnp-table .hero::before{content:"";position:absolute;inset:4px;border:1.5px solid #6b1d27;border-radius:9px;pointer-events:none;opacity:.7}
-.rnp-table .hero-name{color:#6b1d27 !important;font-family:"Cormorant Garamond",Georgia,serif;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);font-size:1rem}
+.rnp-table .hero-name{color:#6b1d27 !important;font-family:var(--font-head);text-transform:uppercase;letter-spacing:.06em;color:var(--accent);font-size:1rem}
 .rnp-table .hero-sub{font-size:.72rem;color:#5d554d}
 .rnp-table .hero .die{margin:10px auto 14px}
 .rnp-table .hero>div:nth-child(3){flex:1;display:flex;align-items:center}
@@ -87,13 +87,13 @@
 .rnp-table .content{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;text-align:center;
   padding:calc(var(--cw) * .1) calc(var(--cw) * .11) calc(var(--cw) * .11)}
 .rnp-table .frame{position:absolute;inset:calc(var(--cw) * .035);border-radius:calc(var(--cw) * .05);pointer-events:none}
-.rnp-table .name{font-family:"Cormorant Garamond",Georgia,serif;font-size:calc(var(--cw) * .118);letter-spacing:.05em;text-transform:uppercase;
+.rnp-table .name{font-family:var(--font-head);font-size:calc(var(--cw) * .118);letter-spacing:.05em;text-transform:uppercase;
   white-space:nowrap;line-height:1.1;margin-top:calc(var(--cw) * .02)}
 .rnp-table .name.long{font-size:calc(var(--cw) * .104);letter-spacing:.03em}
 .rnp-table .traits{font-size:calc(var(--cw) * .066);letter-spacing:.02em;white-space:nowrap;margin-top:calc(var(--cw) * .03);opacity:.9}
 .rnp-table .center{flex:1;width:100%;display:flex;align-items:center;justify-content:center}
 .rnp-table .sigil{font-size:calc(var(--cw) * .34);line-height:1;opacity:.55}
-.rnp-table .omen{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:calc(var(--cw) * .078);line-height:1.25;margin-bottom:calc(var(--cw) * .04)}
+.rnp-table .omen{font-family:var(--font-head);font-style:italic;font-size:calc(var(--cw) * .078);line-height:1.25;margin-bottom:calc(var(--cw) * .04)}
 .rnp-table .omen::before{content:"«"}
 .rnp-table .omen::after{content:"»"}
 :root[lang="en"] .rnp-table .omen::before{content:"\201C"}
@@ -147,7 +147,7 @@
 .rnp-table .trial-track[hidden],.rnp-table .trial-card[hidden]{display:none}
 .rnp-table .narrator{margin:12px 0 0;padding:10px 14px;border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 6%,transparent);border-radius:0 8px 8px 0}
 .rnp-table .narrator .who{display:block;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:2px}
-.rnp-table .narrator .line{font-family:"Cormorant Garamond",Georgia,serif;font-size:1.15rem;line-height:1.35}
+.rnp-table .narrator .line{font-family:var(--font-head);font-size:1.15rem;line-height:1.35}
 .rnp-table .narrator .evt{font-style:italic;margin-top:4px}
 .rnp-table .narrator .evt:empty,.rnp-table .narrator .evt-note:empty{display:none}
 .rnp-table .narrator .evt-note{font-size:.78rem;color:var(--ink-soft);margin-top:3px}
@@ -269,7 +269,7 @@
 .rnp-zoom .zoom-x{position:absolute;top:-6px;right:-46px;width:36px;height:36px;border-radius:50%;padding:0;font-size:1.5rem;line-height:1;
   background:var(--card);color:var(--ink)}
 @media (max-width:620px){.rnp-zoom .zoom-x{right:-6px;top:-44px}}
-.rnp-table .ruler-q{max-width:520px;margin:0 auto 8px;font-family:"Cormorant Garamond",Georgia,serif;font-size:1.15rem;color:var(--accent);text-align:center}
+.rnp-table .ruler-q{max-width:520px;margin:0 auto 8px;font-family:var(--font-head);font-size:1.15rem;color:var(--accent);text-align:center}
 .rnp-table.v-actants{margin:14px 0 22px;--aw:min(150px,40vw);--ah:calc(var(--aw) * 1.4)}
 .rnp-table .ac-board{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 10px}
 .rnp-table .ac-slot{display:flex;flex-direction:column;align-items:center;gap:10px}
@@ -288,19 +288,19 @@
 .rnp-table .ac-role{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
 .rnp-table .ac-legend{text-align:center;margin:8px 0 0;font-size:.82rem;color:var(--ink-soft)}
 .rnp-table .ac-mono{width:calc(var(--aw) * .42);height:calc(var(--aw) * .42);border-radius:50%;border:2px solid var(--accent);color:var(--accent);
-  display:flex;align-items:center;justify-content:center;font-family:"Cormorant Garamond",Georgia,serif;font-size:calc(var(--aw) * .26);font-weight:700}
+  display:flex;align-items:center;justify-content:center;font-family:var(--font-head);font-size:calc(var(--aw) * .26);font-weight:700}
 .rnp-table .ac-art{display:block;width:calc(var(--aw) * .5);height:calc(var(--aw) * .5)}
 .rnp-table .ac-art svg{width:100%;height:100%}
 .rnp-table .ac-art.hammer{color:var(--ink-soft);transform:rotate(-6deg)}
 .rnp-table .ac-art.cat{width:calc(var(--aw) * .46);height:calc(var(--aw) * .54);color:var(--ink)}
-.rnp-table .ac-name{font-family:"Cormorant Garamond",Georgia,serif;font-size:1.15rem;font-weight:700;color:var(--ink);text-align:center;line-height:1.1}
+.rnp-table .ac-name{font-family:var(--font-head);font-size:1.15rem;font-weight:700;color:var(--ink);text-align:center;line-height:1.1}
 .rnp-table .ac-name.sm{font-size:.98rem;text-align:left;margin-bottom:4px}
 .rnp-table .ac-h{font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);margin-top:6px}
 .rnp-table .ac-traits{list-style:none;margin:0;padding:0;font-size:.8rem;line-height:1.25;color:var(--ink)}
 .rnp-table .ac-traits li{margin:2px 0;position:relative;width:fit-content}
 .rnp-table .ac-traits li.special .old::after{content:" ✦";color:var(--accent)}
 .rnp-table .ac-goal{margin:0;font-size:.76rem;line-height:1.25;color:var(--ink)}
-.rnp-table .hand{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:.98rem;color:var(--accent)}
+.rnp-table .hand{font-family:var(--font-head);font-style:italic;font-size:.98rem;color:var(--accent)}
 .rnp-table .hand.pencil{color:var(--ink-soft);border-bottom:1px dashed var(--ink-soft)}
 .rnp-table .ac-traits li .hand{display:block}
 .rnp-table .hand.write{animation:rnp-write .9s ease-out both}
@@ -326,7 +326,7 @@
   background:color-mix(in srgb,var(--paper) 45%,#fffaf0);box-shadow:0 2px 10px rgba(0,0,0,.14);rotate:-.6deg;display:flex;flex-direction:column}
 :root[data-theme="dark"] .rnp-table .paper{background:color-mix(in srgb,var(--paper) 78%,#fff)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .rnp-table .paper{background:color-mix(in srgb,var(--paper) 78%,#fff)}}
-.rnp-table .paper-t{margin:0 0 10px;font-family:"Cormorant Garamond",Georgia,serif;font-size:1.2rem;font-weight:700;color:var(--ink);text-align:center;
+.rnp-table .paper-t{margin:0 0 10px;font-family:var(--font-head);font-size:1.2rem;font-weight:700;color:var(--ink);text-align:center;
   border-bottom:1.5px solid var(--ink-soft);padding-bottom:6px}
 .rnp-table .paper-rows{list-style:none;margin:0;padding:0;flex:1;
   background:repeating-linear-gradient(to bottom,transparent 0 33px,color-mix(in srgb,var(--line) 80%,transparent) 33px 34px)}

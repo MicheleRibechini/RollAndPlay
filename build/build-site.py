@@ -462,7 +462,10 @@ def read_themes(path):
     """Temi di un THEME, in ordine: uno per ogni titolo ### con "chiaro" o "scuro" e una tabella di palette.
     Il resto del titolo dopo la parola è la variante ("### Tema scuro (acciaio)" -> "acciaio"), così un setting
     può avere quanti temi vuole. Una riga `--texture` con un nome (es. `acciaio`) dà al tema la trama di fondo
-    omonima di site.css. Ogni tema: {mode, variant, vars, texture}."""
+    omonima di site.css. Una riga `--ornament` con un segno tra virgolette lo mette sotto il titolo della testata
+    al posto di ✠. Una riga `--font-display`, `--font-head` o `--font-body` dà il font (valore CSS nel primo
+    codice, famiglia di Google Fonts nel secondo, es. `Inter:ital,wght@0,400;1,400`). Ogni tema: {mode, variant, vars,
+    texture, fonts}."""
     themes, cur = [], None
     if not path or not Path(path).exists():
         return themes
@@ -474,7 +477,7 @@ def read_themes(path):
                 for word, mode in THEME_MODES.items():
                     if word in low:
                         variant = low.split(word, 1)[1].strip(" ()-:")
-                        cur = {"mode": mode, "variant": variant, "vars": {}, "texture": None}
+                        cur = {"mode": mode, "variant": variant, "vars": {}, "texture": None, "fonts": set()}
                         themes.append(cur)
                         break
         elif cur is not None and ln.startswith("|"):
@@ -484,6 +487,12 @@ def read_themes(path):
             t = re.search(r"`--texture`.*?`([a-z][\w-]*)`", ln)
             if t:
                 cur["texture"] = t.group(1)
+            f = re.search(r"`(--font-[\w-]+|--ornament)`.*?`([^`]+)`", ln)
+            if f:
+                cur["vars"][f.group(1)] = f.group(2)
+                g = re.findall(r"`([A-Z][A-Za-z0-9 ]+(?::[a-z,]+@[\d.,;]+)?)`", ln)
+                if g and f.group(1).startswith("--font-"):
+                    cur["fonts"].add(g[-1])
     return [t for t in themes if t["vars"]]
 
 
@@ -712,6 +721,7 @@ class Site:
             warn("RNP-THEME: palette scura non definita, il tema scuro usa la chiara.")
         self.settings = self.find_settings()
         self.theme_groups = self.find_themes()
+        self.fonts_link = self.google_fonts()
         unknown = set(self.overrides) - {s["code"] for s in self.settings}
         if unknown:
             warn(f"--manual: {', '.join(sorted(unknown))} non è un setting del vault, ignorato.")
@@ -737,7 +747,7 @@ class Site:
     def find_themes(self):
         """Temi del menu, a gruppi: prima quelli di RNP-THEME (gruppo "rnp", la base neutra della home), poi quelli
         dei THEME dei setting, anche dei setting senza pagina (RNP-SITE, Temi). Ogni gruppo: {code, themes},
-        ogni tema con il suo id per data-palette e localStorage ("drustvar-dark", "sovietpunk-dark-acciaio")."""
+        ogni tema con il suo id per data-palette e localStorage ("drustvar-dark", "sovietpunk-dark-neon")."""
         sources = [("rnp", self.vault / "system" / "RNP-THEME.md")]
         root = self.vault / "settings"
         for d in sorted(root.iterdir()) if root.is_dir() else []:
@@ -756,6 +766,16 @@ class Site:
             if themes:
                 groups.append({"code": code, "themes": themes})
         return groups
+
+    def google_fonts(self):
+        """Un solo link a Google Fonts con le famiglie di tutti i temi (righe --font-* dei THEME). Il browser
+        scarica i file di un font solo quando un tema lo usa davvero."""
+        fams = sorted({f for g in self.theme_groups for t in g["themes"] for f in t["fonts"]})
+        if not fams:
+            warn("THEME: nessun font di Google Fonts dichiarato, il sito usa i font di sistema.")
+            return ""
+        q = "&".join("family=" + f.replace(" ", "+") for f in fams)
+        return f'<link href="https://fonts.googleapis.com/css2?{q}&display=swap" rel="stylesheet">'
 
     def theme_family(self, code):
         """Il gruppo di temi di una pagina: quello del setting, se il setting ha un THEME, se no la base."""
@@ -862,7 +882,7 @@ class Site:
 {self.theme_head(family)}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,600;1,700&display=swap" rel="stylesheet">
+{self.fonts_link}
 {links}{f'<style>{extra_css}</style>' if extra_css else ''}
 </head>
 <body>
@@ -885,7 +905,7 @@ class Site:
         bg = f" has-image' style=\"--hero:url('{image}')\"" if image else "'"
         return (f"<header class='masthead{bg}>{k}"
                 f"<h1>{esc(title)}</h1><div class='sub'>{esc(subtitle)}</div>"
-                f"<div class='ornament' aria-hidden='true'>✠</div></header>")
+                f"<div class='ornament' aria-hidden='true'><span class='orn'></span></div></header>")
 
     @staticmethod
     def image_placeholder(ui):
