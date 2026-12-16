@@ -1,0 +1,12 @@
+Alegreya Sans:ital,wght@0,400;0,500;0,700;1,400;1,500;1,700
+Alegreya:ital,wght@0,400;0,500;0,700;1,400;1,500
+Almendra:ital,wght@0,400;0,700;1,400
+Cinzel Decorative:wght@700
+Cormorant Garamond:ital,wght@0,400;0,500;0,700;1,500
+Exo 2:ital,wght@0,400;0,600;0,700;1,400;1,600;1,700
+Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400;1,9..144,500
+Inter:ital,wght@0,400;0,600;0,700;1,400;1,600;1,700
+Josefin Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500
+Marcellus
+Oswald:wght@400;500;600;700
+Russo One

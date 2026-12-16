@@ -35,6 +35,8 @@
     "image_placeholder": "Immagine segnaposto",
     "footer": "Che il Mondo vi resista.",
     "version": "Versione",
+    "privacy_title": "Privacy",
+    "privacy_text": "Questo sito non usa cookie, statistiche né strumenti di tracciamento, e non manda dati a terzi: font, immagini e codice stanno tutti sul sito. Il tema che scegli e gli Eroi che crei restano nella memoria del tuo browser, sul tuo dispositivo, e non arrivano a nessuno; li cancelli cancellando i dati del sito dal browser. Il sito è ospitato da GitHub Pages, che come ogni server registra l'indirizzo IP di chi visita per sicurezza e funzionamento: <a href='https://docs.github.com/it/site-policy/privacy-policies/github-general-privacy-statement' rel='noopener'>informativa di GitHub</a>. Per domande scrivi all'indirizzo nei Contatti.",
     "copy_sheet": "Copia scheda",
     "reset_sheet": "Azzera",
     "sheet_copied": "Scheda copiata.",

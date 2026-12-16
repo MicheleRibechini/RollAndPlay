@@ -519,6 +519,52 @@ def palette_css(pal, selector_light=":root", selector_dark=':root[data-theme="da
 
 
 # =====================================================================
+# Font ospitati sul sito
+# =====================================================================
+
+FONT_CACHE = HERE / "fonts"            # copia dei font nel repo: la build va in rete solo se cambiano le famiglie
+FONT_SUBSETS = ("latin", "latin-ext")  # i testi sono in alfabeto latino: niente cirillico, greco, vietnamita
+FONT_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+
+
+def local_fonts(fams):
+    """Scarica una volta da Google Fonts i file woff2 delle famiglie (solo FONT_SUBSETS) e scrive fonts.css con
+    indirizzi locali, tutto in build/fonts/. Le build seguenti riusano la copia finché l'elenco non cambia.
+    Ritorna {nome file: byte} dei soli file usati, fonts.css compreso."""
+    import urllib.request
+    spec = "\n".join(fams) + "\n"
+    css_path, spec_path = FONT_CACHE / "fonts.css", FONT_CACHE / "families.txt"
+    if not (spec_path.exists() and spec_path.read_text("utf8") == spec and css_path.exists()):
+        def get(url):
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": FONT_UA}), timeout=60) as r:
+                return r.read()
+        q = "&".join("family=" + f.replace(" ", "+") for f in fams)
+        try:
+            src = get(f"https://fonts.googleapis.com/css2?{q}&display=swap").decode("utf8")
+        except Exception as e:
+            sys.exit(f"font: non riesco a scaricare i font da Google Fonts ({e}). Servono la rete o build/fonts/ aggiornata.")
+        FONT_CACHE.mkdir(exist_ok=True)
+        out = ["/* Font dei temi, ospitati sul sito (RNP-SITE, Privacy). Generato da build-site.py: non si modifica a mano. */"]
+        for subset, face in re.findall(r"/\*\s*([\w-]+)\s*\*/\s*(@font-face\s*\{[^}]*\})", src):
+            if subset not in FONT_SUBSETS:
+                continue
+            def local(m):
+                name = hashlib.sha1(m.group(1).encode()).hexdigest()[:16] + ".woff2"
+                if not (FONT_CACHE / name).exists():
+                    (FONT_CACHE / name).write_bytes(get(m.group(1)))
+                return f"url({name})"
+            out.append(f"/* {subset} */\n" + re.sub(r"url\((https://[^)]+)\)", local, face))
+        css_path.write_text("\n".join(out) + "\n", encoding="utf8", newline="\n")
+        spec_path.write_text(spec, encoding="utf8", newline="\n")
+        print("font scaricati in build/fonts/")
+    css = css_path.read_text("utf8")
+    files = {"fonts.css": css}
+    for name in sorted(set(re.findall(r"url\(([0-9a-f]{16}\.woff2)\)", css))):
+        files[name] = (FONT_CACHE / name).read_bytes()
+    return files
+
+
+# =====================================================================
 # Creazione interattiva
 # =====================================================================
 
@@ -721,7 +767,7 @@ class Site:
             warn("RNP-THEME: palette scura non definita, il tema scuro usa la chiara.")
         self.settings = self.find_settings()
         self.theme_groups = self.find_themes()
-        self.fonts_link = self.google_fonts()
+        self.font_files = self.google_fonts()
         unknown = set(self.overrides) - {s["code"] for s in self.settings}
         if unknown:
             warn(f"--manual: {', '.join(sorted(unknown))} non è un setting del vault, ignorato.")
@@ -768,14 +814,14 @@ class Site:
         return groups
 
     def google_fonts(self):
-        """Un solo link a Google Fonts con le famiglie di tutti i temi (righe --font-* dei THEME). Il browser
-        scarica i file di un font solo quando un tema lo usa davvero."""
+        """I font di tutti i temi (righe --font-* dei THEME), ospitati sul sito: {nome file in assets/fonts/: byte},
+        con fonts.css. Il visitatore non contatta mai Google, che altrimenti riceverebbe il suo indirizzo IP
+        (RNP-SITE, Privacy; LG München I, 20 gennaio 2022). Il browser scarica un font solo quando un tema lo usa."""
         fams = sorted({f for g in self.theme_groups for t in g["themes"] for f in t["fonts"]})
         if not fams:
             warn("THEME: nessun font di Google Fonts dichiarato, il sito usa i font di sistema.")
-            return ""
-        q = "&".join("family=" + f.replace(" ", "+") for f in fams)
-        return f'<link href="https://fonts.googleapis.com/css2?{q}&display=swap" rel="stylesheet">'
+            return {}
+        return local_fonts(fams)
 
     def theme_family(self, code):
         """Il gruppo di temi di una pagina: quello del setting, se il setting ha un THEME, se no la base."""
@@ -880,9 +926,7 @@ class Site:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)}</title>
 {self.theme_head(family)}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-{self.fonts_link}
+{f'<link rel="stylesheet" href="{self.asset(root, "fonts/fonts.css")}">' if self.font_files else ""}
 {links}{f'<style>{extra_css}</style>' if extra_css else ''}
 </head>
 <body>
@@ -892,7 +936,8 @@ class Site:
 <main>
 {main}
 </main>
-<footer>{esc(ui['footer'])}<br><small class='version'>{esc(ui['version'])} {esc(self.release)}<br>{self.version}</small></footer>
+<footer>{esc(ui['footer'])}<br><small class='version'>{esc(ui['version'])} {esc(self.release)}<br>{self.version}</small>
+<details class='privacy'><summary>{esc(ui['privacy_title'])}</summary><p>{ui['privacy_text']}</p></details></footer>
 </div>
 {data_js}{''.join(f'<script src="{self.asset(root, x)}"></script>' for x in ("site.js",) + tuple(scripts))}
 </body>
@@ -1294,7 +1339,8 @@ class Site:
         files = {"assets/site.css": palette_css(self.palette) + "\n" + self.themes_css() + "\n" + rnp_tables.strip_css(self.css),
                  "assets/site.js": self.js,
                  **TABLES.files(),
-                 ".nojekyll": ""}
+                 ".nojekyll": "",
+                 **{f"assets/fonts/{n}": b for n, b in self.font_files.items()}}
         self.hashes = {rel: digest(data) for rel, data in files.items()}
         langs = [self.lang(lc) for lc in self.config["languages"]]
         # il PDF del Vademecum: la fonte sta nel vault, la build lo copia in docs/ (RNP-SITE, Home)
