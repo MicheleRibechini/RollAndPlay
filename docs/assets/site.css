@@ -112,9 +112,13 @@ li::marker{color:var(--accent)}
 .theme-chip:hover,.theme-chip:focus-visible{border-color:var(--accent)}
 .theme-chip[aria-checked="true"]{border-color:var(--accent);color:var(--accent);font-weight:600;
   background:color-mix(in srgb,var(--accent) 10%,var(--card))}
-.theme-swatch{flex:none;width:18px;height:18px;border-radius:50%;border:1px solid var(--line);
-  background:linear-gradient(135deg,var(--sw-bg) 0 50%,var(--sw-ac) 50% 75%,var(--sw-go) 75%)}
-.theme-swatch.is-page{background:linear-gradient(135deg,var(--paper) 0 50%,var(--accent) 50% 75%,var(--gold) 75%);border-style:dashed}
+.theme-swatch{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;overflow:hidden;
+  background:var(--sw-bg);color:var(--sw-oc);font:400 12px/1 var(--font-body);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sw-oc) 40%,transparent)}
+.theme-swatch.is-mask::before{content:"";width:16px;height:16px;background:var(--sw-oc);
+  -webkit-mask:var(--sw-mask) center/contain no-repeat;mask:var(--sw-mask) center/contain no-repeat}
+.theme-swatch.is-page{--sw-bg:var(--paper);--sw-oc:var(--ornament-color,var(--accent))}
+.theme-swatch.is-page::before{content:var(--ornament,"✠");display:block;max-width:16px;max-height:16px}
 .lang-toggle{grid-auto-flow:column;gap:5px;padding:0 9px 0 7px;border-radius:18px;font:600 .72rem/1 var(--font-body);letter-spacing:.08em}
 .lang-flag{display:block;flex:none;width:20px;height:14px;border-radius:2px;object-fit:cover;
   box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 18%,transparent)}

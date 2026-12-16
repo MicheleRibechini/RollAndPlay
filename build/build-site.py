@@ -949,6 +949,19 @@ class Site:
                 "try{s=localStorage.getItem(\"rnp-theme\")}catch(e){}"
                 "window.RNPTheme={apply:apply};apply(s)})();</script>")
 
+    def theme_swatch(self, t):
+        """Il campione di un tema: il suo segno (riga --ornament, quello sotto il titolo della testata) nel colore
+        dell'ornamento, su un tondo del colore della carta. Unisce stile e colori del tema. Un segno disegnato
+        (var(--orn-<nome>)) si usa come maschera, così prende il colore del tema e non quello della pagina."""
+        v, base = t["vars"], self.palette[t["mode"]] or self.palette["light"]
+        bg = v.get("--paper", base.get("--paper", "#fff"))
+        color = v.get("--ornament-color") or v.get("--accent") or base.get("--ornament-color") or base.get("--accent", "#000")
+        orn = (v.get("--ornament") or base.get("--ornament") or '"✠"').strip()
+        style = f"--sw-bg:{bg};--sw-oc:{color}"
+        if orn.startswith("var("):
+            return f"<span class='theme-swatch is-mask' style='{style};--sw-mask:{esc(orn)}' aria-hidden='true'></span>"
+        return f"<span class='theme-swatch' style='{style}' aria-hidden='true'>{esc(orn.strip(chr(34) + chr(39)))}</span>"
+
     def theme_menu(self, L):
         """Il pulsante del tema e la sua tendina (RNP-SITE, Temi): in alto tre modi, Automatico, Chiaro, Scuro.
         Automatico applica subito il tema della pagina, chiaro o scuro come il sistema. Chiaro e Scuro non
@@ -969,13 +982,9 @@ class Site:
                 for t in g["themes"]:
                     if t["mode"] != mode:
                         continue
-                    v = t["vars"]
-                    sw = ";".join(f"--sw-{k}:{v[f'--{n}']}" for k, n in (("bg", "paper"), ("ac", "accent"), ("go", "gold"))
-                                  if f"--{n}" in v)
                     label = name + (f" {t['variant'].capitalize()}" if t["variant"] else "")
                     chips.append(f"<button type='button' class='theme-chip' role='menuitemradio' aria-checked='false'"
-                                 f" data-theme-id='{t['id']}'><span class='theme-swatch' style='{sw}' aria-hidden='true'></span>"
-                                 f"<span>{esc(label)}</span></button>")
+                                 f" data-theme-id='{t['id']}'>{self.theme_swatch(t)}<span>{esc(label)}</span></button>")
             panels.append(f"<div class='theme-panel theme-chips' data-mode='{mode}' role='group'"
                           f" aria-label=\"{esc(dict(modes)[mode])}\" hidden>{''.join(chips)}</div>")
         icon = ('<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" '
