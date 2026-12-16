@@ -5,18 +5,55 @@
   const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
   const RNP = window.RNP || {};
 
-  // ---------- tema chiaro e scuro
+  // ---------- tema: tendina con Automatico e i temi di tutti i setting (RNP-SITE, Temi)
+  // Il tema si applica già in testa alla pagina (window.RNPTheme, scritto dalla build); qui il menu.
+  // La scelta vale su tutto il sito: in localStorage c'è l'id del tema, niente per Automatico.
   const THEME_KEY = "rnp-theme";
   const root = document.documentElement;
-  function currentTheme(){
-    if (root.dataset.theme) return root.dataset.theme;
-    return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  const pick = $(".theme-pick");
+  if (pick && window.RNPTheme) {
+    const btn = $(".theme-toggle", pick), menu = $(".theme-menu", pick);
+    const items = $$("[data-theme-id]", menu);
+    let closeT = null;
+    const mark = () => items.forEach(i => i.setAttribute("aria-checked", String(i.dataset.themeId === (root.dataset.choice || ""))));
+    const open = () => { clearTimeout(closeT); menu.hidden = false; btn.setAttribute("aria-expanded", "true"); pick.classList.add("is-open"); mark(); };
+    const close = () => { byHover = false; menu.hidden = true; btn.setAttribute("aria-expanded", "false"); pick.classList.remove("is-open"); };
+    // il clic dopo un'apertura al passaggio del mouse la lascia aperta invece di richiuderla
+    let byHover = false;
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      if (menu.hidden) open(); else if (byHover) byHover = false; else close();
+    });
+    items.forEach(i => i.addEventListener("click", () => {
+      const id = i.dataset.themeId;
+      try { id ? localStorage.setItem(THEME_KEY, id) : localStorage.removeItem(THEME_KEY); } catch(e){}
+      window.RNPTheme.apply(id);
+      mark(); close(); btn.focus();
+    }));
+    // con il mouse si apre anche al passaggio, come i menu della barra
+    const hover = () => matchMedia("(hover: hover) and (pointer: fine)").matches;
+    pick.addEventListener("pointerenter", e => {
+      if (e.pointerType === "mouse" && hover()) { if (menu.hidden) byHover = true; open(); }
+    });
+    pick.addEventListener("pointerleave", e => {
+      if (e.pointerType !== "mouse" || !hover()) return;
+      clearTimeout(closeT); closeT = setTimeout(close, 220);
+    });
+    document.addEventListener("click", e => { if (!pick.contains(e.target)) close(); });
+    document.addEventListener("keydown", e => {
+      if (menu.hidden) return;
+      if (e.key === "Escape") { close(); btn.focus(); return; }
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const k = items.indexOf(document.activeElement), n = items.length;
+        items[(k < 0 ? 0 : k + (e.key === "ArrowDown" ? 1 : n - 1)) % n].focus();
+      }
+    });
+    // Automatico segue il sistema anche a pagina aperta
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+      if (!root.dataset.choice) window.RNPTheme.apply(null);
+    });
   }
-  $$(".theme-toggle").forEach(b => b.addEventListener("click", () => {
-    const next = currentTheme() === "dark" ? "light" : "dark";
-    root.dataset.theme = next;
-    try { localStorage.setItem(THEME_KEY, next); } catch(e){}
-  }));
 
   // ---------- sezioni a fisarmonica: aprendone una si chiudono le altre
   $$("details.top").forEach(d => d.addEventListener("toggle", () => {
