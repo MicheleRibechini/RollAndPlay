@@ -42,11 +42,10 @@ Il pulsante del tema apre una tendina compatta (`theme_menu`). In alto tre modi:
 - **Automatico** si applica al clic: il tema della pagina, chiaro o scuro come il sistema. Sotto c'è solo la sua spiegazione.
 - **Chiaro** e **Scuro** non applicano niente: mostrano sotto, in pillole, i temi di quel modo di tutti i setting, base compresa (RNP-THEME, pillola "Roll & Play"). La pillola applica il tema e chiude la tendina.
 - Ogni pillola ha come campione il segno del tema (riga `--ornament`, lo stesso sotto il titolo della testata) nel colore dell'ornamento, su un tondo del colore della carta (`theme_swatch`). Un segno disegnato (`var(--orn-<nome>)`) si usa come maschera, così prende il colore del suo tema e non quello della pagina.
-- La prima pillola di ogni modo, **Della pagina**, tiene il tema del setting di ogni pagina ma fissa il modo.
 - Un setting con più temi dello stesso modo li distingue per variante: il titolo `### Tema scuro (neon)` diventa la pillola "Sovietpunk Neon". Il nome del setting viene dal suo MANUAL o, per un setting in arrivo, da `i18n/<lingua>/site.json`.
 - All'apertura il modo mostrato è quello della scelta salvata.
 
-La scelta vale su tutto il sito e si salva nel browser con la chiave `rnp-theme`: l'id del tema (`sovietpunk-dark-neon`), `light` o `dark` per Della pagina, niente per Automatico. Lo script in testa alla pagina (`theme_head`) la applica prima del CSS, senza lampi.
+La scelta vale su tutto il sito e si salva nel browser con la chiave `rnp-theme`: l'id del tema (`sovietpunk-dark-neon`), niente per Automatico. Un vecchio valore `light` o `dark` vale come il tema della pagina in quel modo. Lo script in testa alla pagina (`theme_head`) la applica prima del CSS, senza lampi.
 
 ## File
 

@@ -41,7 +41,7 @@
 
   // ---------- tema: Automatico, Chiaro, Scuro; sotto Chiaro e Scuro i temi di quel modo (RNP-SITE, Temi)
   // Il tema si applica già in testa alla pagina (window.RNPTheme, scritto dalla build); qui il menu.
-  // La scelta vale su tutto il sito: in localStorage l'id del tema, "light"/"dark" per Della pagina, niente per Automatico.
+  // La scelta vale su tutto il sito: in localStorage l'id del tema, niente per Automatico.
   const THEME_KEY = "rnp-theme";
   const root = document.documentElement;
   const pick = $(".theme-pick");

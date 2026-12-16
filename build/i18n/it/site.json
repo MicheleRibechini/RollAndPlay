@@ -28,8 +28,6 @@
     "theme_auto_hint": "Il tema della pagina, chiaro o scuro come il sistema",
     "theme_mode_light": "Chiaro",
     "theme_mode_dark": "Scuro",
-    "theme_page": "Della pagina",
-    "theme_page_hint": "Il tema del setting di ogni pagina, sempre in questo modo",
     "language": "Lingua",
     "placeholder_label": "Testo segnaposto",
     "test_label": "Materiale di prova",

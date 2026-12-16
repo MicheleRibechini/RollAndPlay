@@ -934,8 +934,9 @@ class Site:
 
     def theme_head(self, family):
         """Script in testa alla pagina, prima del CSS: applica il tema salvato senza lampi (RNP-SITE, Temi).
-        T: id -> [gruppo, chiaro/scuro, trama]; F: il gruppo della pagina, usato da Automatico e da Della pagina.
-        La scelta salvata è l'id di un tema, "light" o "dark" (Della pagina, modo fisso) o niente (Automatico)."""
+        T: id -> [gruppo, chiaro/scuro, trama]; F: il gruppo della pagina, usato da Automatico.
+        La scelta salvata è l'id di un tema o niente (Automatico). Un vecchio "light" o "dark" vale come il tema
+        della pagina in quel modo."""
         T = {t["id"]: [g["code"], t["mode"], t["texture"] or ""] for g in self.theme_groups for t in g["themes"]}
         return ("<script>(function(){var T=" + json.dumps(T, separators=(",", ":")) + ",F=" + json.dumps(family)
                 + ",r=document.documentElement,s;"
@@ -966,7 +967,6 @@ class Site:
         """Il pulsante del tema e la sua tendina (RNP-SITE, Temi): in alto tre modi, Automatico, Chiaro, Scuro.
         Automatico applica subito il tema della pagina, chiaro o scuro come il sistema. Chiaro e Scuro non
         applicano niente: mostrano sotto i temi di quel modo, uno per pillola, e la pillola applica il tema.
-        La prima pillola, Della pagina, tiene il tema del setting di ogni pagina ma fissa il modo.
         Un setting con più temi dello stesso modo li distingue per variante ("Sovietpunk Neon")."""
         ui = L["ui"]
         modes = [("", ui["theme_auto"]), ("light", ui["theme_mode_light"]), ("dark", ui["theme_mode_dark"])]
@@ -974,9 +974,7 @@ class Site:
                       for m, t in modes)
         panels = [f"<p class='theme-panel theme-hint' data-mode=''>{esc(ui['theme_auto_hint'])}</p>"]
         for mode in ("light", "dark"):
-            chips = [f"<button type='button' class='theme-chip' role='menuitemradio' aria-checked='false' data-theme-id='{mode}'"
-                     f" title=\"{esc(ui['theme_page_hint'])}\"><span class='theme-swatch is-page' aria-hidden='true'></span>"
-                     f"<span>{esc(ui['theme_page'])}</span></button>"]
+            chips = []
             for g in self.theme_groups:
                 name = self.theme_group_name(L, g["code"])
                 for t in g["themes"]:
