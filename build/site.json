@@ -1,9 +1,20 @@
 {
-  "version": "0.61",
+  "version": "0.62",
   "languages": [
-    "it"
+    {
+      "code": "it",
+      "name": "Italiano",
+      "flag": "it"
+    },
+    {
+      "code": "en",
+      "name": "English",
+      "flag": "gb",
+      "upcoming": true
+    }
   ],
   "default_language": "it",
+  "base_url": "https://micheleribechini.github.io/RollAndPlay/",
   "contacts": [
     {
       "label": "Email",

@@ -5,32 +5,16 @@
   const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
   const RNP = window.RNP || {};
 
-  // ---------- tema: tendina con Automatico e i temi di tutti i setting (RNP-SITE, Temi)
-  // Il tema si applica già in testa alla pagina (window.RNPTheme, scritto dalla build); qui il menu.
-  // La scelta vale su tutto il sito: in localStorage c'è l'id del tema, niente per Automatico.
-  const THEME_KEY = "rnp-theme";
-  const root = document.documentElement;
-  const pick = $(".theme-pick");
-  if (pick && window.RNPTheme) {
-    const btn = $(".theme-toggle", pick), menu = $(".theme-menu", pick);
-    const items = $$("[data-theme-id]", menu);
-    let closeT = null;
-    const mark = () => items.forEach(i => i.setAttribute("aria-checked", String(i.dataset.themeId === (root.dataset.choice || ""))));
-    const open = () => { clearTimeout(closeT); menu.hidden = false; btn.setAttribute("aria-expanded", "true"); pick.classList.add("is-open"); mark(); };
+  // ---------- tendine della barra (tema e lingua): si aprono al clic e, con il mouse, al passaggio
+  function dropdown(pick, btn, menu, onOpen) {
+    let closeT = null, byHover = false;
+    const open = () => { clearTimeout(closeT); menu.hidden = false; btn.setAttribute("aria-expanded", "true"); pick.classList.add("is-open"); if (onOpen) onOpen(); };
     const close = () => { byHover = false; menu.hidden = true; btn.setAttribute("aria-expanded", "false"); pick.classList.remove("is-open"); };
     // il clic dopo un'apertura al passaggio del mouse la lascia aperta invece di richiuderla
-    let byHover = false;
     btn.addEventListener("click", e => {
       e.stopPropagation();
       if (menu.hidden) open(); else if (byHover) byHover = false; else close();
     });
-    items.forEach(i => i.addEventListener("click", () => {
-      const id = i.dataset.themeId;
-      try { id ? localStorage.setItem(THEME_KEY, id) : localStorage.removeItem(THEME_KEY); } catch(e){}
-      window.RNPTheme.apply(id);
-      mark(); close(); btn.focus();
-    }));
-    // con il mouse si apre anche al passaggio, come i menu della barra
     const hover = () => matchMedia("(hover: hover) and (pointer: fine)").matches;
     pick.addEventListener("pointerenter", e => {
       if (e.pointerType === "mouse" && hover()) { if (menu.hidden) byHover = true; open(); }
@@ -44,16 +28,54 @@
       if (menu.hidden) return;
       if (e.key === "Escape") { close(); btn.focus(); return; }
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        // si scorre tra le voci visibili e attive della tendina
+        const items = $$("button,a", menu).filter(i => i.offsetParent !== null && !i.disabled);
+        if (!items.length) return;
         e.preventDefault();
         const k = items.indexOf(document.activeElement), n = items.length;
         items[(k < 0 ? 0 : k + (e.key === "ArrowDown" ? 1 : n - 1)) % n].focus();
       }
     });
+    return { open, close };
+  }
+
+  // ---------- tema: Automatico, Chiaro, Scuro; sotto Chiaro e Scuro i temi di quel modo (RNP-SITE, Temi)
+  // Il tema si applica già in testa alla pagina (window.RNPTheme, scritto dalla build); qui il menu.
+  // La scelta vale su tutto il sito: in localStorage l'id del tema, "light"/"dark" per Della pagina, niente per Automatico.
+  const THEME_KEY = "rnp-theme";
+  const root = document.documentElement;
+  const pick = $(".theme-pick");
+  if (pick && window.RNPTheme) {
+    const btn = $(".theme-toggle", pick), menu = $(".theme-menu", pick);
+    const modes = $$(".theme-mode", menu), panels = $$(".theme-panel", menu), chips = $$("[data-theme-id]", menu);
+    // il modo mostrato: quello della scelta salvata; Chiaro e Scuro cambiano solo la vista, non il tema
+    const chosenMode = () => { const c = root.dataset.choice || ""; return c ? (c === "light" || c === "dark" ? c : root.dataset.theme) : ""; };
+    const show = mode => {
+      modes.forEach(m => m.setAttribute("aria-pressed", String(m.dataset.mode === mode)));
+      panels.forEach(p => { p.hidden = p.dataset.mode !== mode; });
+    };
+    const mark = () => chips.forEach(i => i.setAttribute("aria-checked", String(i.dataset.themeId === (root.dataset.choice || ""))));
+    const save = id => { try { id ? localStorage.setItem(THEME_KEY, id) : localStorage.removeItem(THEME_KEY); } catch(e){} };
+    const dd = dropdown(pick, btn, menu, () => { show(chosenMode()); mark(); });
+    modes.forEach(m => m.addEventListener("click", e => {
+      e.stopPropagation();
+      show(m.dataset.mode);
+      if (!m.dataset.mode) { save(null); window.RNPTheme.apply(null); mark(); }   // Automatico si applica subito
+    }));
+    chips.forEach(i => i.addEventListener("click", () => {
+      save(i.dataset.themeId);
+      window.RNPTheme.apply(i.dataset.themeId);
+      mark(); dd.close(); btn.focus();
+    }));
     // Automatico segue il sistema anche a pagina aperta
     matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
       if (!root.dataset.choice) window.RNPTheme.apply(null);
     });
   }
+
+  // ---------- lingua: le lingue attive portano alla stessa pagina nell'altra lingua, quelle in arrivo sono spente (RNP-SITE, Lingue)
+  const lpick = $(".lang-pick");
+  if (lpick) dropdown(lpick, $(".lang-toggle", lpick), $(".lang-menu", lpick));
 
   // ---------- sezioni a fisarmonica: aprendone una si chiudono le altre
   $$("details.top").forEach(d => d.addEventListener("toggle", () => {

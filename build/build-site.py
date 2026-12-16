@@ -765,6 +765,7 @@ class Site:
             sys.exit("RNP-THEME: palette chiara non trovata.")
         if not self.palette["dark"]:
             warn("RNP-THEME: palette scura non definita, il tema scuro usa la chiara.")
+        self.languages = self.load_languages()
         self.settings = self.find_settings()
         self.theme_groups = self.find_themes()
         self.font_files = self.google_fonts()
@@ -774,6 +775,94 @@ class Site:
         self.hashes = {}      # percorso in docs/ -> impronta, per il ?v= dei link (build())
         self.cards = self.load_cards()
         self.card_by_code = {c["code"]: c for c in self.cards}
+        self.page_rel = ""    # cartella della pagina in corso, uguale in ogni lingua ("", "prova/", "drustvar/")
+
+    # ---------- lingue (RNP-SITE, Lingue)
+
+    def load_languages(self):
+        """Le lingue del selettore, in ordine, da site.json: [{code, name, flag, upcoming}].
+        Attiva = senza "upcoming" e con i suoi testi in i18n/<codice>/: la build ne genera le pagine.
+        In arrivo = "upcoming": si vede nel selettore, spenta, con l'etichetta In arrivo, e non genera niente.
+        name è il nome della lingua in quella lingua (English, non Inglese); flag è il file assets/flags/<flag>.svg."""
+        res = []
+        for e in self.config.get("languages", []):
+            e = {"code": e} if isinstance(e, str) else dict(e)   # formato vecchio: solo il codice
+            code = e["code"]
+            e.setdefault("name", code.upper())
+            e.setdefault("flag", code)
+            e["upcoming"] = bool(e.get("upcoming"))
+            if not e["upcoming"] and not (HERE / "i18n" / code / "site.json").is_file():
+                warn(f"site.json: la lingua '{code}' non ha i testi in build/i18n/{code}/, la mostro come in arrivo.")
+                e["upcoming"] = True
+            if e["flag"] and not (HERE / "assets" / "flags" / f"{e['flag']}.svg").is_file():
+                warn(f"site.json: manca build/assets/flags/{e['flag']}.svg, la lingua '{code}' resta senza bandiera.")
+                e["flag"] = None
+            res.append(e)
+        default = self.config["default_language"]
+        if not any(e["code"] == default and not e["upcoming"] for e in res):
+            sys.exit(f"site.json: la lingua di default '{default}' deve essere tra le lingue attive.")
+        return res
+
+    def active_languages(self):
+        return [e for e in self.languages if not e["upcoming"]]
+
+    def localized(self, path, L):
+        """La fonte nel vault per la lingua della pagina. Per la lingua di default il file stesso; per le altre
+        il file con il suffisso della lingua accanto all'originale (RNP-MANUAL.md -> RNP-MANUAL-EN.md).
+        Se la traduzione manca si usa l'originale, con un avviso: il sito resta completo, ma in quella lingua
+        la pagina esce in italiano."""
+        path = Path(path)
+        if L["lang"] == self.config["default_language"]:
+            return path
+        loc = path.with_name(f"{path.stem}-{L['lang'].upper()}{path.suffix}")
+        if loc.is_file():
+            return loc
+        warn(f"manca {loc.name} ({L['lang']}): la pagina usa {path.name}, nella lingua di default.")
+        return path
+
+    def lang_href(self, root, code):
+        """Indirizzo della pagina in corso in un'altra lingua: dalla radice di docs/ alla cartella della lingua."""
+        base = "" if code == self.config["default_language"] else f"{code}/"
+        return f"{root}{base}{self.page_rel}"
+
+    def lang_menu(self, L, root):
+        """Il selettore della lingua, accanto al tema: bandiera e codice della lingua in corso; nella tendina
+        le lingue attive (stessa pagina nell'altra lingua) e quelle in arrivo, visibili ma spente."""
+        ui = L["ui"]
+
+        def flag(e):
+            return (f"<img class='lang-flag' src='{self.asset(root, 'flags/' + e['flag'] + '.svg')}' alt='' width='20' height='14'>"
+                    if e["flag"] else "<span class='lang-flag is-none' aria-hidden='true'></span>")
+        cur = next(e for e in self.languages if e["code"] == L["lang"])
+        items = []
+        for e in self.languages:
+            label = f"{flag(e)}<span class='lang-name'>{esc(e['name'])}</span>"
+            if e["upcoming"]:
+                items.append(f"<span class='lang-item is-soon' role='menuitem' aria-disabled='true' lang='{e['code']}'>{label}"
+                             f"<span class='tag'>{esc(ui['coming_soon'])}</span></span>")
+            elif e["code"] == L["lang"]:
+                items.append(f"<span class='lang-item is-current' role='menuitemradio' aria-checked='true' lang='{e['code']}'>{label}</span>")
+            else:
+                items.append(f"<a class='lang-item' role='menuitemradio' aria-checked='false' lang='{e['code']}' hreflang='{e['code']}'"
+                             f" href='{self.lang_href(root, e['code'])}'>{label}</a>")
+        return (f"<div class='lang-pick'><button type='button' class='lang-toggle' aria-haspopup='true' aria-expanded='false'"
+                f" aria-label=\"{esc(ui['language'])}: {esc(cur['name'])}\" title=\"{esc(ui['language'])}\">{flag(cur)}"
+                f"<span class='lang-code'>{esc(cur['code'].upper())}</span></button>"
+                f"<div class='lang-menu' role='menu' aria-label=\"{esc(ui['language'])}\" hidden>{''.join(items)}</div></div>")
+
+    def lang_links(self, root):
+        """<link rel=alternate hreflang> verso la stessa pagina nelle altre lingue attive, per i motori di ricerca.
+        Vogliono indirizzi completi: servono base_url in site.json e almeno due lingue attive, se no niente."""
+        base_url = self.config.get("base_url", "").rstrip("/")
+        active = self.active_languages()
+        if not base_url or len(active) < 2:
+            return ""
+        def url(code):
+            pre = "" if code == self.config["default_language"] else f"{code}/"
+            return f"{base_url}/{pre}{self.page_rel}"
+        links = [f'<link rel="alternate" hreflang="{e["code"]}" href="{url(e["code"])}">' for e in active]
+        links.append(f'<link rel="alternate" hreflang="x-default" href="{url(self.config["default_language"])}">')
+        return "".join(links)
 
     # ---------- sorgenti
 
@@ -845,7 +934,8 @@ class Site:
 
     def theme_head(self, family):
         """Script in testa alla pagina, prima del CSS: applica il tema salvato senza lampi (RNP-SITE, Temi).
-        T: id -> [gruppo, chiaro/scuro, trama]; F: il gruppo della pagina, usato da Automatico."""
+        T: id -> [gruppo, chiaro/scuro, trama]; F: il gruppo della pagina, usato da Automatico e da Della pagina.
+        La scelta salvata è l'id di un tema, "light" o "dark" (Della pagina, modo fisso) o niente (Automatico)."""
         T = {t["id"]: [g["code"], t["mode"], t["texture"] or ""] for g in self.theme_groups for t in g["themes"]}
         return ("<script>(function(){var T=" + json.dumps(T, separators=(",", ":")) + ",F=" + json.dumps(family)
                 + ",r=document.documentElement,s;"
@@ -855,35 +945,45 @@ class Site:
                 "if(!id)for(k in T)if(T[k][0]==F){id=k;break}}"
                 "if(!id)return;r.dataset.palette=id;r.dataset.theme=T[id][1];"
                 "if(T[id][2])r.dataset.texture=T[id][2];else delete r.dataset.texture;"
-                "r.dataset.choice=T[c]?c:\"\"}"
+                "r.dataset.choice=(T[c]||c==\"light\"||c==\"dark\")?c:\"\"}"
                 "try{s=localStorage.getItem(\"rnp-theme\")}catch(e){}"
                 "window.RNPTheme={apply:apply};apply(s)})();</script>")
 
     def theme_menu(self, L):
-        """Il pulsante del tema e la sua tendina: Automatico, poi i temi a gruppi, ognuno con un campione dei colori."""
+        """Il pulsante del tema e la sua tendina (RNP-SITE, Temi): in alto tre modi, Automatico, Chiaro, Scuro.
+        Automatico applica subito il tema della pagina, chiaro o scuro come il sistema. Chiaro e Scuro non
+        applicano niente: mostrano sotto i temi di quel modo, uno per pillola, e la pillola applica il tema.
+        La prima pillola, Della pagina, tiene il tema del setting di ogni pagina ma fissa il modo.
+        Un setting con più temi dello stesso modo li distingue per variante ("Sovietpunk Neon")."""
         ui = L["ui"]
-        mode_word = {"light": ui["theme_light"], "dark": ui["theme_dark"]}
-        items = [f"<button type='button' role='menuitemradio' aria-checked='false' data-theme-id=''>"
-                 f"<span class='theme-swatch is-auto' aria-hidden='true'></span><span class='theme-label'>{esc(ui['theme_auto'])}"
-                 f"<small>{esc(ui['theme_auto_hint'])}</small></span></button>"]
-        for g in self.theme_groups:
-            name = self.theme_group_name(L, g["code"])
-            btns = []
-            for t in g["themes"]:
-                v = t["vars"]
-                sw = ";".join(f"--sw-{k}:{v[f'--{n}']}" for k, n in (("bg", "paper"), ("ac", "accent"), ("go", "gold"))
-                              if f"--{n}" in v)
-                label = mode_word[t["mode"]] + (f" ({t['variant']})" if t["variant"] else "")
-                btns.append(f"<button type='button' role='menuitemradio' aria-checked='false' data-theme-id='{t['id']}'>"
-                            f"<span class='theme-swatch' style='{sw}' aria-hidden='true'></span>"
-                            f"<span class='theme-label'>{esc(label)}</span></button>")
-            items.append(f"<div class='theme-group' role='group' aria-label='{esc(name)}'>"
-                         f"<span class='theme-group-name'>{esc(name)}</span>{''.join(btns)}</div>")
+        modes = [("", ui["theme_auto"]), ("light", ui["theme_mode_light"]), ("dark", ui["theme_mode_dark"])]
+        seg = "".join(f"<button type='button' class='theme-mode' data-mode='{m}' aria-pressed='false'>{esc(t)}</button>"
+                      for m, t in modes)
+        panels = [f"<p class='theme-panel theme-hint' data-mode=''>{esc(ui['theme_auto_hint'])}</p>"]
+        for mode in ("light", "dark"):
+            chips = [f"<button type='button' class='theme-chip' role='menuitemradio' aria-checked='false' data-theme-id='{mode}'"
+                     f" title=\"{esc(ui['theme_page_hint'])}\"><span class='theme-swatch is-page' aria-hidden='true'></span>"
+                     f"<span>{esc(ui['theme_page'])}</span></button>"]
+            for g in self.theme_groups:
+                name = self.theme_group_name(L, g["code"])
+                for t in g["themes"]:
+                    if t["mode"] != mode:
+                        continue
+                    v = t["vars"]
+                    sw = ";".join(f"--sw-{k}:{v[f'--{n}']}" for k, n in (("bg", "paper"), ("ac", "accent"), ("go", "gold"))
+                                  if f"--{n}" in v)
+                    label = name + (f" {t['variant'].capitalize()}" if t["variant"] else "")
+                    chips.append(f"<button type='button' class='theme-chip' role='menuitemradio' aria-checked='false'"
+                                 f" data-theme-id='{t['id']}'><span class='theme-swatch' style='{sw}' aria-hidden='true'></span>"
+                                 f"<span>{esc(label)}</span></button>")
+            panels.append(f"<div class='theme-panel theme-chips' data-mode='{mode}' role='group'"
+                          f" aria-label=\"{esc(dict(modes)[mode])}\" hidden>{''.join(chips)}</div>")
         icon = ('<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" '
                 'stroke="currentColor" stroke-width="1.6"/><path d="M10 2a8 8 0 0 1 0 16z" fill="currentColor"/></svg>')
         return (f"<div class='theme-pick'><button type='button' class='theme-toggle' aria-haspopup='true' aria-expanded='false'"
                 f" aria-label=\"{esc(ui['theme_toggle'])}\" title=\"{esc(ui['theme_toggle'])}\">{icon}</button>"
-                f"<div class='theme-menu' role='menu' aria-label=\"{esc(ui['theme_toggle'])}\" hidden>{''.join(items)}</div></div>")
+                f"<div class='theme-menu' role='menu' aria-label=\"{esc(ui['theme_toggle'])}\" hidden>"
+                f"<div class='theme-modes'>{seg}</div>{''.join(panels)}</div></div>")
 
     def lang(self, code):
         """Testi di una lingua, divisi per area: il sito, il motore dei tavoli (L["table"]), i singoli tavoli (L["tables"])."""
@@ -925,12 +1025,12 @@ class Site:
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)}</title>
-{self.theme_head(family)}
+{self.lang_links(root)}{self.theme_head(family)}
 {f'<link rel="stylesheet" href="{self.asset(root, "fonts/fonts.css")}">' if self.font_files else ""}
 {links}{f'<style>{extra_css}</style>' if extra_css else ''}
 </head>
 <body>
-<nav class="topbar"><a class="brand-m" href="{root}" title="{esc(ui['back_home'])}">{esc(ui['brand'])}</a>{topbar}<button type="button" class="nav-toggle" aria-expanded="false" aria-label="{esc(ui['nav_menu'])}" title="{esc(ui['nav_menu'])}"><span></span></button>{self.theme_menu(L)}</nav>
+<nav class="topbar"><a class="brand-m" href="{root}" title="{esc(ui['back_home'])}">{esc(ui['brand'])}</a>{topbar}<button type="button" class="nav-toggle" aria-expanded="false" aria-label="{esc(ui['nav_menu'])}" title="{esc(ui['nav_menu'])}"><span></span></button><div class="prefs">{self.lang_menu(L, root)}{self.theme_menu(L)}</div></nav>
 <div class="wrap">
 {header}
 <main>
@@ -1048,7 +1148,7 @@ class Site:
 
     def setting_info(self, L, s):
         """Nome dal # del MANUAL, descrizione dal paragrafo di apertura prima del primo ##."""
-        page = parse_page(read_text(s["manual"]))
+        page = parse_page(read_text(self.localized(s["manual"], L)))
         name = page["title"] or s["code"].capitalize()
         para = next((b for k, b in blocks(page["intro"]) if k == "p"), None)
         desc = inline(" ".join(x.strip() for x in para)) if para else None
@@ -1132,7 +1232,7 @@ class Site:
         """Home a scorrimento: introduzione, setting, come si gioca, Narratore, contatti."""
         ui, ph = L["ui"], L["placeholders"]
         root = self.prefix(L["lang"], 0)
-        manual = parse_page(read_text(self.vault / "system" / "RNP-MANUAL.md"))
+        manual = parse_page(read_text(self.localized(self.vault / "system" / "RNP-MANUAL.md", L)))
         found = {k: None for k in L["manual_sections"]}
         for sec in manual["sections"]:
             # il titolo può chiudersi con un punto interrogativo ("Come si gioca?")
@@ -1318,9 +1418,11 @@ class Site:
         pages, root = {}, self.prefix(L["lang"], 0)
         self.used_tables = set()      # tavoli richiamati nelle pagine della lingua
         self.start_page("RNP-MANUAL", root)
+        self.page_rel = ""
         pages[f"{base}index.html"] = self.home(L)
         self.used_tables.update(TABLES.used)
         self.end_page("RNP-MANUAL", "", L["ui"]["home_title"])
+        self.page_rel = "prova/"
         pages[f"{base}prova/index.html"] = self.try_page(L)
         self.used_tables.update(TABLES.used)
         for s in self.settings:
@@ -1328,9 +1430,10 @@ class Site:
                 continue  # in arrivo (site.json, upcoming): scheda senza pagina
             name = f"{s['dir'].name.upper()}-MANUAL"
             self.start_page(name, self.prefix(L["lang"], 1))
+            self.page_rel = f"{s['code']}/"
             pages[f"{base}{s['code']}/index.html"] = self.setting_page(L, s)
             self.used_tables.update(TABLES.used)
-            self.end_page(name, f"{s['code']}/", parse_page(read_text(s["manual"]))["title"] or s["code"])
+            self.end_page(name, f"{s['code']}/", parse_page(read_text(self.localized(s["manual"], L)))["title"] or s["code"])
         return pages
 
     def build(self):
@@ -1342,7 +1445,12 @@ class Site:
                  ".nojekyll": "",
                  **{f"assets/fonts/{n}": b for n, b in self.font_files.items()}}
         self.hashes = {rel: digest(data) for rel, data in files.items()}
-        langs = [self.lang(lc) for lc in self.config["languages"]]
+        langs = [self.lang(e["code"]) for e in self.active_languages()]
+        # bandiere del selettore della lingua, anche delle lingue in arrivo
+        for e in self.languages:
+            if e["flag"]:
+                files[f"assets/flags/{e['flag']}.svg"] = (HERE / "assets" / "flags" / f"{e['flag']}.svg").read_bytes()
+                self.hashes[f"assets/flags/{e['flag']}.svg"] = digest(files[f"assets/flags/{e['flag']}.svg"])
         # il PDF del Vademecum: la fonte sta nel vault, la build lo copia in docs/ (RNP-SITE, Home)
         pdf = self.vault / VADEMECUM_SRC
         self.vademecum = pdf.is_file()

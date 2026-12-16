@@ -37,13 +37,21 @@ Non cancella niente, ma avvisa: un file di `docs/` che la build non genera più 
 
 ## Temi
 
-Il pulsante del tema apre una tendina: Automatico (il tema della pagina, chiaro o scuro come il sistema), poi tutti i temi raggruppati per setting, base compresa (RNP-THEME, gruppo "Roll & Play"). La scelta vale su tutto il sito e si salva nel browser con la chiave `rnp-theme` (l'id del tema, come `sovietpunk-dark-neon`; niente per Automatico). Un vecchio valore `light` o `dark` vale come Automatico con quel modo.
+Il pulsante del tema apre una tendina compatta (`theme_menu`). In alto tre modi: **Automatico**, **Chiaro**, **Scuro**.
+
+- **Automatico** si applica al clic: il tema della pagina, chiaro o scuro come il sistema. Sotto c'è solo la sua spiegazione.
+- **Chiaro** e **Scuro** non applicano niente: mostrano sotto, in pillole, i temi di quel modo di tutti i setting, base compresa (RNP-THEME, pillola "Roll & Play"). La pillola applica il tema e chiude la tendina.
+- La prima pillola di ogni modo, **Della pagina**, tiene il tema del setting di ogni pagina ma fissa il modo.
+- Un setting con più temi dello stesso modo li distingue per variante: il titolo `### Tema scuro (neon)` diventa la pillola "Sovietpunk Neon". Il nome del setting viene dal suo MANUAL o, per un setting in arrivo, da `i18n/<lingua>/site.json`.
+- All'apertura il modo mostrato è quello della scelta salvata.
+
+La scelta vale su tutto il sito e si salva nel browser con la chiave `rnp-theme`: l'id del tema (`sovietpunk-dark-neon`), `light` o `dark` per Della pagina, niente per Automatico. Lo script in testa alla pagina (`theme_head`) la applica prima del CSS, senza lampi.
 
 ## File
 
 - `build-site.py`: lo script.
 - `fonts/`: i font dei temi, ospitati sul sito (RNP-SITE, Privacy). La build legge le famiglie dalle righe `--font-*` dei THEME; se l'elenco è cambiato rispetto a `families.txt`, scarica da Google Fonts i file woff2 (solo `latin` e `latin-ext`) e riscrive `fonts.css` con indirizzi locali; se no usa la copia, senza rete. La build copia in `docs/assets/fonts/` solo i file che `fonts.css` usa. Nessuna pagina deve chiamare server esterni: dopo la build, `grep -r googleapis docs` non deve trovare niente.
-- `site.json`: solo dati che non dipendono dalla lingua. Lingue attive, contatti della home (con un'etichetta di stato facoltativa, `status`), codici delle opzioni non selezionabili in creazione, elenco dei setting (`settings`, vedi sotto).
+- `site.json`: solo dati che non dipendono dalla lingua. Lingue del selettore (`languages`, vedi Lingue), indirizzo pubblico del sito (`base_url`), contatti della home (con un'etichetta di stato facoltativa, `status`), codici delle opzioni non selezionabili in creazione, elenco dei setting (`settings`, vedi sotto).
 - `assets/site.css`, `assets/site.js`: CSS e JavaScript comuni a tutte le pagine. In home, in fondo a Come si gioca (o prima di una sottosezione a compendio, se ce n'è una), la build mette l'invito grande a Prova un Turno e, alla sua sinistra, Scarica PDF Vademecum (`manual_block`, `before_nucleus`).
 - **PDF del Vademecum:** la build copia `system/RNP-VADEMECUM.pdf` dal vault in `docs/assets/vademecum.pdf`, che si scarica come `RollAndPlay-Vademecum.pdf` (costanti `VADEMECUM_*` in `build-site.py`). Se il file manca, la build avvisa e il pulsante non c'è. Il PDF si costruisce da `system/RNP-VADEMECUM.md` con `python build/build-vademecum.py "<vault>/system/RNP-VADEMECUM.md" "<vault>/system/RNP-VADEMECUM.pdf"` (A4 orizzontale, due pagine, due A5 affiancati: Attori e Narratore, retro specchiato per il fronte-retro sul lato corto; usa Google Fonts come il sito, oppure `--fonts <cartella>` con i .ttf; su Windows `--chrome` come per `check_tables.py`; esce con errore se una facciata sborda dall'A5). Va rifatto a ogni modifica del testo, prima della build del sito. Il CSS usa solo le variabili dei THEME.
 - `assets/img/`: i file delle immagini dei setting.
@@ -94,7 +102,38 @@ Un'immagine senza file, o non AI e senza credito e licenza, non si pubblica: la 
 
 ## Lingue
 
-L'italiano va nella radice di `docs/`, ogni altra lingua in `docs/<lingua>/`. Per aggiungerne una servono la sua cartella `i18n/<lingua>/` con i tre file, la voce in `site.json` e i MANUAL tradotti (formato dei nomi ancora da decidere).
+L'italiano (`default_language`) va nella radice di `docs/`, ogni altra lingua in `docs/<lingua>/` con gli stessi percorsi (`/drustvar/` e `/en/drustvar/`).
+
+**Elenco.** `languages` in `site.json`, nell'ordine del selettore:
+
+```json
+"languages": [
+  {"code": "it", "name": "Italiano", "flag": "it"},
+  {"code": "en", "name": "English", "flag": "gb", "upcoming": true}
+]
+```
+
+- `code`: codice ISO 639-1, che è anche la cartella in `i18n/` e in `docs/`.
+- `name`: il nome della lingua nella lingua stessa (English, non Inglese), uguale in tutte le pagine.
+- `flag`: il file `assets/flags/<flag>.svg`. È un paese, non una lingua: per l'inglese `gb`. Senza file la build avvisa e la voce resta senza bandiera.
+- `upcoming`: la lingua si vede nel selettore, spenta, con l'etichetta In arrivo (`coming_soon`), e la build non genera le sue pagine.
+
+**Attiva** è una lingua senza `upcoming` e con i testi in `i18n/<lingua>/`; se i testi mancano la build avvisa e la tratta come in arrivo. La lingua di default deve essere attiva, se no la build si ferma.
+
+**Selettore** (`lang_menu`): nella barra, accanto al tema (contenitore `.prefs`), bandiera e codice della lingua in corso. Nella tendina le lingue attive portano alla stessa pagina nell'altra lingua (`lang_href`, dalla cartella della pagina in `page_rel`); la lingua in corso ha la spunta.
+
+**Motori di ricerca** (`lang_links`): con almeno due lingue attive e `base_url` in `site.json`, ogni pagina dichiara le sue versioni con `<link rel="alternate" hreflang>`, più `x-default` verso l'italiano. Con una lingua sola non scrive niente.
+
+**Testi dai MANUAL** (`localized`): per una lingua diversa dal default la build legge il file con il suffisso della lingua accanto all'originale: `system/RNP-MANUAL-EN.md`, `settings/drustvar/DRUSTVAR-MANUAL-EN.md`. Se manca, usa l'originale e avvisa una volta per file: il sito resta completo, ma quella pagina esce in italiano. I THEME non si traducono: le palette valgono per tutte le lingue.
+
+**Aggiungere una lingua** (esempio: l'inglese, già in elenco come in arrivo):
+
+1. Copiare `i18n/it/` in `i18n/en/` e tradurre i tre file. In `site.json` vanno tradotte anche le frasi che lo script riconosce nei MANUAL (`parse`, `manual_sections`) e la tabella dei termini (`terms`): i codici a destra non cambiano.
+2. Scrivere nel vault i MANUAL tradotti con il suffisso `-EN`.
+3. Togliere `"upcoming": true` dalla voce in `site.json`.
+4. Build e verifica dei tavoli (`check_tables.py` controlla che ogni messaggio del motore abbia il testo in ogni lingua).
+
+Una lingua nuova in arrivo si aggiunge con una voce `upcoming` e la sua bandiera in `assets/flags/`, senza altro.
 
 ## Scheda salvata
 

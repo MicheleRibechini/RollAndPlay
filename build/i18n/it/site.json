@@ -26,8 +26,10 @@
     "theme_toggle": "Scegli il tema",
     "theme_auto": "Automatico",
     "theme_auto_hint": "Il tema della pagina, chiaro o scuro come il sistema",
-    "theme_light": "chiaro",
-    "theme_dark": "scuro",
+    "theme_mode_light": "Chiaro",
+    "theme_mode_dark": "Scuro",
+    "theme_page": "Della pagina",
+    "theme_page_hint": "Il tema del setting di ogni pagina, sempre in questo modo",
     "language": "Lingua",
     "placeholder_label": "Testo segnaposto",
     "test_label": "Materiale di prova",
@@ -80,7 +82,7 @@
     "try_subtitle": "Prova a giocare",
     "try_cta_sub": "Tira i dadi, ritira con i Tarocchi, sposta i Kairos con il Kharma.",
     "vademecum_download": "Scarica PDF Vademecum",
-    "try_noscript":"La prova del Turno ha bisogno di JavaScript.",
+    "try_noscript": "La prova del Turno ha bisogno di JavaScript.",
     "nav_menu": "Menu"
   },
   "placeholders": {
