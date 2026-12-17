@@ -1,0 +1,961 @@
+{
+ "version": 5,
+ "grid": {
+  "bpm": 120
+ },
+ "roles": {
+  "ritmo": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "basso": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "ombra": [
+   1,
+   2,
+   3
+  ],
+  "luce": [
+   4,
+   5,
+   6
+  ],
+  "pieno": [
+   1,
+   2,
+   5,
+   6
+  ],
+  "estremo": [
+   1
+  ],
+  "apice": [
+   6
+  ]
+ },
+ "fx": {
+  "crash": {
+   "file": "audio/fx/soffio.wav",
+   "peak": 1.5,
+   "gain": 0.8
+  }
+ },
+ "tunes": {
+  "exploration": {
+   "label": "Viaggio",
+   "registro": "Viaggio",
+   "tratti": [
+    "viaggio",
+    "esplorazione",
+    "scoperta",
+    "minaccia celata",
+    "avventura"
+   ],
+   "basso": [
+    "tensione"
+   ],
+   "alto": [
+    "scoperta"
+   ],
+   "meter": 7,
+   "key": "Fa",
+   "en": {
+    "label": "Journey",
+    "tratti": [
+     "journey",
+     "exploration",
+     "discovery",
+     "hidden threat",
+     "adventure"
+    ],
+    "basso": [
+     "tension"
+    ],
+    "alto": [
+     "discovery"
+    ],
+    "key": "F"
+   },
+   "range": [
+    1,
+    6
+   ],
+   "sig": "7/4",
+   "pulse": 1,
+   "pinned": true,
+   "stems": [
+    {
+     "role": "coro1",
+     "file": "audio/exploration/coro1.wav",
+     "bars": 4,
+     "gain": 1.0
+    },
+    {
+     "role": "coro2",
+     "file": "audio/exploration/coro2.wav",
+     "bars": 4,
+     "gain": 1.0
+    },
+    {
+     "role": "coro3",
+     "file": "audio/exploration/coro3.wav",
+     "bars": 4,
+     "gain": 1.0
+    },
+    {
+     "role": "coro4",
+     "file": "audio/exploration/coro4.wav",
+     "bars": 4,
+     "gain": 1.0
+    },
+    {
+     "role": "coro5",
+     "file": "audio/exploration/coro5.wav",
+     "bars": 4,
+     "gain": 1.0
+    },
+    {
+     "role": "coro6",
+     "file": "audio/exploration/coro6.wav",
+     "bars": 4,
+     "gain": 1.0
+    },
+    {
+     "role": "campane2",
+     "file": "audio/exploration/campane2_1.wav",
+     "bars": 4,
+     "gain": 1.0,
+     "files": [
+      "audio/exploration/campane2_1.wav",
+      "audio/exploration/campane2_2.wav",
+      "audio/exploration/campane2_3.wav",
+      null
+     ]
+    },
+    {
+     "role": "campane3",
+     "file": "audio/exploration/campane3_1.wav",
+     "bars": 4,
+     "gain": 1.0,
+     "files": [
+      "audio/exploration/campane3_1.wav",
+      "audio/exploration/campane3_2.wav",
+      "audio/exploration/campane3_3.wav",
+      null
+     ]
+    },
+    {
+     "role": "campane4",
+     "file": "audio/exploration/campane4_1.wav",
+     "bars": 4,
+     "gain": 1.0,
+     "files": [
+      "audio/exploration/campane4_1.wav",
+      "audio/exploration/campane4_2.wav",
+      "audio/exploration/campane4_3.wav",
+      null
+     ]
+    },
+    {
+     "role": "basso",
+     "file": "audio/exploration/basso.wav",
+     "bars": 1,
+     "gain": 1.0
+    },
+    {
+     "role": "fruscio",
+     "file": "audio/exploration/fruscio.wav",
+     "bars": 4,
+     "gain": 1.0
+    },
+    {
+     "role": "ritmo",
+     "file": "audio/exploration/ritmo.wav",
+     "bars": 1,
+     "gain": 1.0
+    },
+    {
+     "role": "luce",
+     "file": "audio/exploration/luce_1.wav",
+     "bars": 4,
+     "gain": 1.0,
+     "files": [
+      "audio/exploration/luce_1.wav",
+      "audio/exploration/luce_2.wav",
+      "audio/exploration/luce_3.wav",
+      "audio/exploration/luce_4.wav"
+     ]
+    },
+    {
+     "role": "apice",
+     "file": "audio/exploration/apice_1.wav",
+     "bars": 4,
+     "gain": 1.0,
+     "files": [
+      "audio/exploration/apice_1.wav",
+      "audio/exploration/apice_2.wav",
+      "audio/exploration/apice_3.wav",
+      null
+     ]
+    }
+   ],
+   "events": [],
+   "source": "segnaposto sintetizzato",
+   "license": "interno",
+   "kairos": {
+    "coro1": [
+     1
+    ],
+    "coro2": [
+     2
+    ],
+    "coro3": [
+     3
+    ],
+    "coro4": [
+     4
+    ],
+    "coro5": [
+     5
+    ],
+    "coro6": [
+     6
+    ],
+    "campane2": [
+     2
+    ],
+    "campane3": [
+     3
+    ],
+    "campane4": [
+     4
+    ],
+    "fruscio": [
+     1,
+     2
+    ],
+    "ritmo": [
+     4,
+     5,
+     6
+    ],
+    "luce": [
+     5,
+     6
+    ],
+    "apice": [
+     6
+    ]
+   }
+  },
+  "prova": {
+   "label": "Prova",
+   "registro": "Prova",
+   "tratti": [
+    "urgenza",
+    "emergenza",
+    "scontro",
+    "conflitto",
+    "elettronica"
+   ],
+   "basso": [
+    "disfatta"
+   ],
+   "alto": [
+    "trionfo"
+   ],
+   "meter": 2,
+   "sig": "6/8",
+   "pulse": 1,
+   "key": "Re minore",
+   "pinned": true,
+   "range": [
+    1,
+    6
+   ],
+   "en": {
+    "label": "Challenge",
+    "tratti": [
+     "urgency",
+     "emergency",
+     "clash",
+     "conflict",
+     "electronic"
+    ],
+    "basso": [
+     "defeat"
+    ],
+    "alto": [
+     "triumph"
+    ],
+    "key": "D minor"
+   },
+   "stems": [
+    {
+     "role": "ritmo",
+     "file": "audio/prova/ritmo.wav",
+     "bars": 1,
+     "gain": 1.0
+    },
+    {
+     "role": "basso",
+     "file": "audio/prova/basso.wav",
+     "bars": 4,
+     "gain": 1.0
+    },
+    {
+     "role": "ob1",
+     "file": "audio/prova/ob1.wav",
+     "bars": 4,
+     "gain": 1.0
+    },
+    {
+     "role": "ob2",
+     "file": "audio/prova/ob2.wav",
+     "bars": 4,
+     "gain": 1.0
+    },
+    {
+     "role": "ob3",
+     "file": "audio/prova/ob3.wav",
+     "bars": 4,
+     "gain": 1.0
+    },
+    {
+     "role": "ob4",
+     "file": "audio/prova/ob4.wav",
+     "bars": 4,
+     "gain": 1.0
+    },
+    {
+     "role": "ob5",
+     "file": "audio/prova/ob5.wav",
+     "bars": 4,
+     "gain": 1.0
+    },
+    {
+     "role": "ob6",
+     "file": "audio/prova/ob6.wav",
+     "bars": 4,
+     "gain": 1.0
+    },
+    {
+     "role": "pieno",
+     "file": "audio/prova/pieno.wav",
+     "bars": 1,
+     "gain": 1.0
+    },
+    {
+     "role": "estremo",
+     "file": "audio/prova/estremo.wav",
+     "bars": 4,
+     "gain": 1.0
+    },
+    {
+     "role": "apice",
+     "file": "audio/prova/apice.wav",
+     "bars": 4,
+     "gain": 1.0
+    }
+   ],
+   "events": [],
+   "source": "segnaposto sintetizzato HQ (44.1 kHz stereo)",
+   "license": "interno",
+   "stinger": {
+    "file": "audio/prova/stinger.wav",
+    "gain": 1.0
+   },
+   "kairos": {
+    "ob1": [
+     1
+    ],
+    "ob2": [
+     2
+    ],
+    "ob3": [
+     3
+    ],
+    "ob4": [
+     4
+    ],
+    "ob5": [
+     5
+    ],
+    "ob6": [
+     6
+    ],
+    "pieno": [
+     1,
+     2,
+     5,
+     6
+    ],
+    "estremo": [
+     1
+    ],
+    "apice": [
+     6
+    ]
+   }
+  },
+  "rest": {
+   "label": "Falò",
+   "registro": "Falò",
+   "tratti": [
+    "falò",
+    "riposo",
+    "ferite",
+    "festa",
+    "ballata"
+   ],
+   "basso": [
+    "lutto"
+   ],
+   "alto": [
+    "festa"
+   ],
+   "meter": 3,
+   "key": "Sol",
+   "en": {
+    "label": "Campfire",
+    "tratti": [
+     "campfire",
+     "rest",
+     "wounds",
+     "feast",
+     "ballad"
+    ],
+    "basso": [
+     "grief"
+    ],
+    "alto": [
+     "feast"
+    ],
+    "key": "G"
+   },
+   "range": [
+    1,
+    6
+   ],
+   "sig": "6/8",
+   "pulse": 1.5,
+   "pinned": true,
+   "stems": [
+    {
+     "role": "chit1",
+     "file": "audio/rest/chit1.wav",
+     "bars": 1,
+     "gain": 1.0
+    },
+    {
+     "role": "chit2",
+     "file": "audio/rest/chit2.wav",
+     "bars": 1,
+     "gain": 1.0
+    },
+    {
+     "role": "chit3",
+     "file": "audio/rest/chit3.wav",
+     "bars": 1,
+     "gain": 1.0
+    },
+    {
+     "role": "chit4",
+     "file": "audio/rest/chit4.wav",
+     "bars": 1,
+     "gain": 1.0
+    },
+    {
+     "role": "chit5",
+     "file": "audio/rest/chit5.wav",
+     "bars": 1,
+     "gain": 1.0
+    },
+    {
+     "role": "chit6",
+     "file": "audio/rest/chit6.wav",
+     "bars": 1,
+     "gain": 1.0
+    },
+    {
+     "role": "arpa1",
+     "file": "audio/rest/arpa1_1.wav",
+     "bars": 4,
+     "gain": 1.0,
+     "files": [
+      "audio/rest/arpa1_1.wav",
+      "audio/rest/arpa1_2.wav",
+      "audio/rest/arpa1_3.wav",
+      null
+     ]
+    },
+    {
+     "role": "arpa2",
+     "file": "audio/rest/arpa2_1.wav",
+     "bars": 4,
+     "gain": 1.0,
+     "files": [
+      "audio/rest/arpa2_1.wav",
+      "audio/rest/arpa2_2.wav",
+      "audio/rest/arpa2_3.wav",
+      null
+     ]
+    },
+    {
+     "role": "arpa3",
+     "file": "audio/rest/arpa3_1.wav",
+     "bars": 4,
+     "gain": 1.0,
+     "files": [
+      "audio/rest/arpa3_1.wav",
+      "audio/rest/arpa3_2.wav",
+      "audio/rest/arpa3_3.wav",
+      null
+     ]
+    },
+    {
+     "role": "tema4",
+     "file": "audio/rest/tema4_1.wav",
+     "bars": 4,
+     "gain": 1.0,
+     "files": [
+      "audio/rest/tema4_1.wav",
+      "audio/rest/tema4_2.wav",
+      "audio/rest/tema4_3.wav",
+      null
+     ]
+    },
+    {
+     "role": "luce",
+     "file": "audio/rest/luce_1.wav",
+     "bars": 4,
+     "gain": 1.0,
+     "files": [
+      "audio/rest/luce_1.wav",
+      "audio/rest/luce_2.wav",
+      "audio/rest/luce_3.wav",
+      null
+     ]
+    },
+    {
+     "role": "basso",
+     "file": "audio/rest/basso.wav",
+     "bars": 1,
+     "gain": 1.0
+    },
+    {
+     "role": "pieno",
+     "file": "audio/rest/pieno.wav",
+     "bars": 1,
+     "gain": 1.0
+    },
+    {
+     "role": "festa",
+     "file": "audio/rest/festa.wav",
+     "bars": 1,
+     "gain": 1.0
+    },
+    {
+     "role": "estremo",
+     "file": "audio/rest/estremo.wav",
+     "bars": 4,
+     "gain": 1.0
+    }
+   ],
+   "events": [],
+   "source": "segnaposto sintetizzato",
+   "license": "interno",
+   "kairos": {
+    "chit1": [
+     1
+    ],
+    "chit2": [
+     2
+    ],
+    "chit3": [
+     3
+    ],
+    "chit4": [
+     4
+    ],
+    "chit5": [
+     5
+    ],
+    "chit6": [
+     6
+    ],
+    "arpa1": [
+     1
+    ],
+    "arpa2": [
+     2
+    ],
+    "arpa3": [
+     3
+    ],
+    "tema4": [
+     4
+    ],
+    "luce": [
+     5,
+     6
+    ],
+    "pieno": [
+     5,
+     6
+    ],
+    "festa": [
+     6
+    ],
+    "estremo": [
+     1
+    ]
+   }
+  },
+  "brawl": {
+   "label": "Rissa",
+   "registro": "Rissa",
+   "tratti": [
+    "rissa",
+    "celtico",
+    "festa",
+    "rischio basso"
+   ],
+   "basso": [
+    "pestaggio"
+   ],
+   "alto": [
+    "baldoria"
+   ],
+   "meter": 3,
+   "key": "Re misolidio",
+   "en": {
+    "label": "Brawl",
+    "tratti": [
+     "brawl",
+     "celtic",
+     "party",
+     "low risk"
+    ],
+    "basso": [
+     "beatdown"
+    ],
+    "alto": [
+     "revelry"
+    ],
+    "key": "D mixolydian"
+   },
+   "range": [
+    1,
+    6
+   ],
+   "sig": "9/8",
+   "pulse": 1,
+   "pinned": false,
+   "stems": [
+    {
+     "role": "ritmo",
+     "file": "audio/brawl/ritmo.wav",
+     "bars": 1,
+     "gain": 1.0
+    },
+    {
+     "role": "basso",
+     "file": "audio/brawl/basso.wav",
+     "bars": 1,
+     "gain": 1.0
+    },
+    {
+     "role": "luce",
+     "file": "audio/brawl/luce_1.wav",
+     "bars": 8,
+     "gain": 1.0,
+     "files": [
+      "audio/brawl/luce_1.wav",
+      "audio/brawl/luce_2.wav",
+      "audio/brawl/luce_3.wav",
+      "audio/brawl/luce_4.wav"
+     ]
+    },
+    {
+     "role": "apice",
+     "file": "audio/brawl/apice_1.wav",
+     "bars": 8,
+     "gain": 1.0,
+     "files": [
+      "audio/brawl/apice_1.wav",
+      "audio/brawl/apice_2.wav",
+      "audio/brawl/apice_3.wav",
+      "audio/brawl/apice_4.wav"
+     ]
+    },
+    {
+     "role": "ombra",
+     "file": "audio/brawl/ombra_1.wav",
+     "bars": 8,
+     "gain": 1.0,
+     "files": [
+      "audio/brawl/ombra_1.wav",
+      "audio/brawl/ombra_2.wav",
+      "audio/brawl/ombra_3.wav",
+      "audio/brawl/ombra_4.wav"
+     ]
+    },
+    {
+     "role": "pieno",
+     "file": "audio/brawl/pieno.wav",
+     "bars": 1,
+     "gain": 1.0
+    },
+    {
+     "role": "estremo",
+     "file": "audio/brawl/estremo.wav",
+     "bars": 3,
+     "gain": 1.0
+    }
+   ],
+   "events": [],
+   "source": "segnaposto sintetizzato",
+   "license": "interno",
+   "kairos": {
+    "luce": [
+     3,
+     4,
+     5,
+     6
+    ],
+    "apice": [
+     4,
+     5,
+     6
+    ],
+    "ombra": [
+     1,
+     2
+    ]
+   },
+   "stinger": {
+    "file": "audio/brawl/stinger.wav",
+    "gain": 1.0
+   }
+  },
+  "mistero": {
+   "label": "Mistero",
+   "registro": "Mistero",
+   "tratti": [
+    "indagine",
+    "enigma",
+    "segreto",
+    "orrore"
+   ],
+   "basso": [
+    "orrore"
+   ],
+   "alto": [
+    "indagine"
+   ],
+   "meter": 4,
+   "key": "Si minore",
+   "en": {
+    "label": "Mystery",
+    "tratti": [
+     "investigation",
+     "riddle",
+     "secret",
+     "horror"
+    ],
+    "basso": [
+     "horror"
+    ],
+    "alto": [
+     "investigation"
+    ],
+    "key": "B minor"
+   },
+   "range": [
+    1,
+    6
+   ],
+   "sig": "4/4",
+   "pulse": 1,
+   "pinned": false,
+   "stems": [
+    {
+     "role": "ritmo",
+     "file": "audio/mistero/ritmo.wav",
+     "bars": 1,
+     "gain": 1.0
+    },
+    {
+     "role": "basso",
+     "file": "audio/mistero/basso.wav",
+     "bars": 8,
+     "gain": 1.0
+    },
+    {
+     "role": "ombra",
+     "file": "audio/mistero/ombra_1.wav",
+     "bars": 8,
+     "gain": 1.0,
+     "files": [
+      "audio/mistero/ombra_1.wav",
+      "audio/mistero/ombra_2.wav",
+      "audio/mistero/ombra_3.wav",
+      null
+     ]
+    },
+    {
+     "role": "luce",
+     "file": "audio/mistero/luce_1.wav",
+     "bars": 8,
+     "gain": 1.0,
+     "files": [
+      "audio/mistero/luce_1.wav",
+      "audio/mistero/luce_2.wav",
+      "audio/mistero/luce_3.wav",
+      null
+     ]
+    },
+    {
+     "role": "pieno",
+     "file": "audio/mistero/pieno.wav",
+     "bars": 1,
+     "gain": 1.0
+    },
+    {
+     "role": "estremo",
+     "file": "audio/mistero/estremo.wav",
+     "bars": 2,
+     "gain": 1.0
+    },
+    {
+     "role": "apice",
+     "file": "audio/mistero/apice_1.wav",
+     "bars": 8,
+     "gain": 1.0,
+     "files": [
+      "audio/mistero/apice_1.wav",
+      "audio/mistero/apice_2.wav",
+      "audio/mistero/apice_3.wav",
+      "audio/mistero/apice_4.wav"
+     ]
+    }
+   ],
+   "events": [],
+   "source": "segnaposto sintetizzato",
+   "license": "interno"
+  },
+  "goofy": {
+   "label": "Buffo",
+   "registro": "Buffo",
+   "tratti": [
+    "buffo",
+    "comico",
+    "scherzo"
+   ],
+   "basso": [
+    "pasticcio"
+   ],
+   "alto": [
+    "farsa"
+   ],
+   "meter": 4,
+   "key": "Si♭ maggiore",
+   "en": {
+    "label": "Goofy",
+    "tratti": [
+     "goofy",
+     "comic",
+     "prank"
+    ],
+    "basso": [
+     "mess"
+    ],
+    "alto": [
+     "farce"
+    ],
+    "key": "B♭ major"
+   },
+   "range": [
+    1,
+    6
+   ],
+   "sig": "4/4",
+   "pulse": 1,
+   "pinned": false,
+   "stems": [
+    {
+     "role": "ritmo",
+     "file": "audio/goofy/ritmo.wav",
+     "bars": 1,
+     "gain": 1.0
+    },
+    {
+     "role": "luce",
+     "file": "audio/goofy/luce_1.wav",
+     "bars": 8,
+     "gain": 1.0,
+     "files": [
+      "audio/goofy/luce_1.wav",
+      "audio/goofy/luce_2.wav",
+      "audio/goofy/luce_3.wav",
+      null
+     ]
+    },
+    {
+     "role": "ombra",
+     "file": "audio/goofy/ombra_1.wav",
+     "bars": 8,
+     "gain": 1.0,
+     "files": [
+      "audio/goofy/ombra_1.wav",
+      "audio/goofy/ombra_2.wav",
+      "audio/goofy/ombra_3.wav",
+      null
+     ]
+    },
+    {
+     "role": "pieno",
+     "file": "audio/goofy/pieno.wav",
+     "bars": 1,
+     "gain": 1.0
+    },
+    {
+     "role": "estremo",
+     "file": "audio/goofy/estremo.wav",
+     "bars": 2,
+     "gain": 1.0
+    },
+    {
+     "role": "apice",
+     "file": "audio/goofy/apice_1.wav",
+     "bars": 8,
+     "gain": 1.0,
+     "files": [
+      "audio/goofy/apice_1.wav",
+      "audio/goofy/apice_2.wav",
+      "audio/goofy/apice_3.wav",
+      "audio/goofy/apice_4.wav"
+     ]
+    }
+   ],
+   "events": [],
+   "source": "segnaposto sintetizzato",
+   "license": "interno",
+   "stinger": {
+    "file": "audio/goofy/stinger.wav",
+    "gain": 1.0
+   }
+  }
+ }
+}

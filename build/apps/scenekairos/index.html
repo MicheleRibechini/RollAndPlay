@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="it" data-skin="notte">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scene Kairos, prova</title>
+<meta name="claude:search" content="Prototipo di Scene Kairos: un timer di sessione ad archi con campane e un mixer musicale adattivo comandato da un dado, con effetti audio (velocità, riverbero, eco, equalizzatore), archivio di brani con i prioritari in prima riga, istruzioni e interfaccia in italiano e inglese. Interfaccia scura da tavolo di gioco di ruolo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}
+:root[data-skin=notte]{--bg:#141210;--panel:#1d1a17;--panel2:#26221e;--ink:#efe6d8;--mute:#a1978a;--line:#38322c;--pip:#fbf6ee;--warn:#e8b512;--over:#e8261c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1040px;margin:0 auto;padding:16px}
+h1,h2,h3,.big,.lab,.card b{font-family:"Barlow Condensed",sans-serif}
+header{display:flex;align-items:center;gap:10px;margin:4px 0 14px}
+h1{font-size:34px;line-height:1.05;margin:0;flex:1}
+h2{font-size:24px;margin:0 0 10px;font-weight:600}
+h3{font-size:19px;margin:16px 0 8px;font-weight:600;color:var(--mute)}
+section{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;transition:background .15s,border-color .15s}
+button:hover{border-color:var(--mute)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+button.pri{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}
+button:disabled{opacity:.35;cursor:default}
+input{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 12px}
+input[type=range]{padding:0;min-height:32px;accent-color:var(--kc);border:none;background:transparent;width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.icon{width:44px;padding:0;border-radius:50%;font:600 22px/1 "Barlow Condensed",serif}
+#infoClose{font-size:28px}
+/* timer */
+.tline{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.big{font-size:clamp(60px,14vw,112px);font-weight:600;line-height:1;transition:color .4s}
+#timer[data-s=preavviso] .big{color:var(--warn)}
+#timer[data-s=oltre] .big{color:var(--over)}
+#tstate{color:var(--mute);font-weight:500}
+#blocks .b{display:grid;grid-template-columns:minmax(0,1fr) 90px 44px;gap:8px;margin-bottom:6px}
+summary{cursor:pointer;color:var(--mute);min-height:32px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}td,th{text-align:left;padding:4px;border-bottom:1px solid var(--line)}
+/* palco dei dadi */
+#music{overflow:hidden}
+.stagewrap{position:relative;display:grid;place-items:center;padding:8px 0}
+.stagewrap::before{content:"";position:absolute;inset:-20%;background:radial-gradient(closest-side,var(--glow,transparent),transparent 70%);opacity:.35;transition:background .8s}
+#stage{position:relative;width:min(460px,92vw);aspect-ratio:1;touch-action:none}
+#hole{position:absolute;left:33%;top:33%;width:34%;height:34%;border-radius:22%;border:2px dashed var(--line);display:grid;place-items:center;text-align:center;color:var(--mute);font-size:13px;padding:10px;transition:border-color .2s,background .2s}
+#hole.over{border-color:var(--ink);background:rgba(255,255,255,.05)}
+#hole.full{border-color:transparent}
+#hole::after{content:"";position:absolute;inset:-6px;border-radius:26%;border:3px solid var(--glow2,transparent);opacity:0}
+#hole.thump::after{animation:thump .6s ease-out}
+@keyframes thump{0%{opacity:.9;transform:scale(.9)}100%{opacity:0;transform:scale(1.35)}}
+.die{position:absolute;padding:0;border:none;border-radius:22%;background:var(--c);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
+  box-shadow:inset 0 -6px 0 rgba(0,0,0,.28),inset 0 3px 0 rgba(255,255,255,.18),0 8px 18px rgba(0,0,0,.45)}
+.die svg{width:100%;height:100%;display:block;pointer-events:none}
+.die.slot:hover{animation:wob .55s ease-in-out infinite}
+@keyframes wob{0%,100%{rotate:0deg}25%{rotate:-10deg}75%{rotate:10deg}}
+.die.center{cursor:pointer}
+.die.off{opacity:.18;filter:grayscale(.8);pointer-events:none}
+.die.pend{animation:ring 1s ease-in-out infinite}
+@keyframes ring{0%,100%{box-shadow:inset 0 -6px 0 rgba(0,0,0,.28),0 0 0 0 var(--c)}50%{box-shadow:inset 0 -6px 0 rgba(0,0,0,.28),0 0 0 8px transparent,0 0 22px 6px var(--c)}}
+.die.drag{cursor:grabbing;z-index:5;animation:none}
+.lab{text-align:center;font-size:28px;font-weight:600;min-height:36px;margin-top:4px}
+.lab small{display:block;font:500 15px Barlow,sans-serif;color:var(--mute)}
+#dots{display:flex;justify-content:center;gap:14px;margin:14px 0 6px;min-height:22px}
+#dots i{width:18px;height:18px;border-radius:50%;background:var(--line);border:2px solid transparent;transition:background .25s,border-color .25s}
+#dots i.on{background:var(--kc)}
+#dots i.due{border-color:var(--pc)}
+#dots i.charged{background:var(--pc);border-color:var(--pc)}
+#msg{text-align:center;min-height:22px;font-size:14px;color:var(--mute)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:none;border-radius:0;background:transparent;min-width:44px;padding:0 10px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+/* suono */
+#sound{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.fx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 18px;margin-top:8px}
+.fx label{display:flex;flex-direction:column;font-size:14px;color:var(--mute)}
+.fx label span{display:flex;justify-content:space-between}
+.fx output{color:var(--ink);font-variant-numeric:tabular-nums}
+.fx .wide{grid-column:1/-1}
+@media(max-width:560px){.fx{grid-template-columns:repeat(2,minmax(0,1fr))}.fx .spacer{display:none}}
+/* archivio */
+#chips{margin:10px 0;flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px}.chip{flex:none}
+.chip{min-height:34px;padding:0 12px;border-radius:17px;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+#pin{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:620px){#pin{grid-template-columns:1fr}}
+.card{text-align:left;display:flex;flex-direction:column;justify-content:flex-start;gap:2px;padding:12px 14px;min-height:96px;border-radius:12px;background:var(--panel2);touch-action:manipulation}
+#pin .card{min-height:120px;border-width:2px}
+#pin .card b{font-size:32px}
+.card b{display:block;font-size:24px;line-height:1.1}
+.card .m{font-size:14px;color:var(--mute);display:flex;gap:10px;flex-wrap:wrap}
+.card .p{font-size:14px;color:var(--ink)}
+.card .t{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.card .t span{font-size:12px;padding:1px 8px;border-radius:9px;border:1px solid var(--line);color:var(--mute)}
+.card.cur{border-color:var(--kc);box-shadow:inset 0 0 0 1px var(--kc)}
+.card.cur b::after{content:" ♪";color:var(--kc)}
+.card.pend{animation:cpulse 1s ease-in-out infinite}
+@keyframes cpulse{50%{border-color:var(--ink)}}
+.note{font-size:14px;color:var(--mute);margin:10px 0 0}
+/* istruzioni */
+dialog{max-width:640px;width:calc(100% - 32px);max-height:calc(100% - 48px);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:0}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+dialog .head{position:sticky;top:0;display:flex;align-items:center;gap:10px;padding:14px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+dialog .head h2{margin:0;flex:1}
+dialog .body{padding:4px 20px 20px;max-width:68ch}
+dialog .body h3{color:var(--ink);margin-top:18px}
+dialog .body p,dialog .body li{color:#d9cfc1}
+dialog .body ul{padding-left:20px}
+.kl{display:grid;grid-template-columns:28px 1fr;gap:6px 10px;align-items:start}
+.kl i{width:22px;height:22px;border-radius:6px;margin-top:3px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Scene Kairos</h1>
+  <div class="seg" role="group" data-i18n-aria="lang"><button data-lang="it">IT</button><button data-lang="en">EN</button></div>
+  <button class="icon" id="infoBtn" data-i18n-aria="infoOpen">i</button>
+</header>
+
+<section id="timer" data-s="pronta" data-i18n-aria="timerAria">
+  <div class="tline"><h2 id="bname"></h2><span id="tstate"></span></div>
+  <div class="big" id="clock">45:00</div>
+  <div class="row" style="margin:12px 0">
+    <button class="pri" id="tStart"></button>
+    <button id="tPause" disabled></button>
+    <button id="tNext" disabled data-i18n="next"></button>
+    <button id="tPlus" disabled data-i18n="plus5"></button>
+    <button id="tEnd" disabled data-i18n="end"></button>
+  </div>
+  <details><summary data-i18n="blocksSum"></summary>
+    <div id="blocks" style="margin-top:10px"></div>
+    <div class="row"><button id="bAdd" data-i18n="addBlock"></button>
+      <label class="row"><span data-i18n="warn"></span> <input id="warn" type="number" min="0" max="30" value="5" style="width:80px"> min</label>
+      <label class="row"><input id="fast" type="checkbox"> <span data-i18n="fast"></span></label></div>
+  </details>
+  <div id="sum"></div>
+</section>
+
+<section id="music" data-i18n-aria="musicAria">
+  <div class="stagewrap">
+    <div id="stage"><div id="hole" data-i18n="hole"></div></div>
+  </div>
+  <div class="lab" id="klab"></div>
+  <div id="dots" aria-hidden="true"></div>
+  <div id="msg" role="status"></div>
+  <div id="sound">
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0" data-i18n="sound"></h2>
+      <button id="fxReset" data-i18n="reset"></button>
+    </div>
+    <div class="fx">
+      <label class="wide"><span><b data-i18n="volume"></b><output id="o-vol"></output></span><input id="vol" type="range" min="0" max="1" step="0.01" value="0.9"></label>
+      <label class="wide"><span><b data-i18n="speed"></b><output id="o-speed"></output></span><input id="fx-speed" type="range" min="-2" max="2" step="0.01" value="0"></label>
+      <label><span><span data-i18n="reverb"></span><output id="o-rev"></output></span><input id="fx-rev" type="range" min="0" max="1" step="0.01" value="0"></label>
+      <label><span><span data-i18n="echo"></span><output id="o-echo"></output></span><input id="fx-echo" type="range" min="0" max="1" step="0.01" value="0"></label>
+      <label class="spacer" aria-hidden="true"></label>
+      <label><span><span data-i18n="hi"></span><output id="o-hi"></output></span><input id="fx-hi" type="range" min="-18" max="18" step="0.5" value="0"></label>
+      <label><span><span data-i18n="mid"></span><output id="o-mid"></output></span><input id="fx-mid" type="range" min="-18" max="18" step="0.5" value="0"></label>
+      <label><span><span data-i18n="lo"></span><output id="o-lo"></output></span><input id="fx-lo" type="range" min="-18" max="18" step="0.5" value="0"></label>
+    </div>
+  </div>
+</section>
+
+<section data-i18n-aria="libAria">
+  <h2 data-i18n="lib"></h2>
+  <div class="lib" id="pin"></div>
+  <h3 data-i18n="others"></h3>
+  <input id="q" type="search" data-i18n-ph="search" data-i18n-aria="search" style="width:100%">
+  <div class="row" id="chips"></div>
+  <div class="lib" id="lib"></div>
+</section>
+</main>
+
+<dialog id="info" aria-labelledby="infoT">
+  <div class="head"><h2 id="infoT" data-i18n="infoTitle"></h2><button class="icon" id="infoClose" data-i18n-aria="close">×</button></div>
+  <div class="body" id="infoBody"></div>
+</dialog>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KCOL = {1:'#5b6873',2:'#6f7a7d',3:'#8c8a80',4:'#b0785a',5:'#cf4e34',6:'#e8261c'};
+const ANG = {1:120,2:180,3:240,4:300,5:0,6:60};   // negativi a sinistra, positivi a destra, irrisolti in alto
+const PIPS = {1:[[50,50]],2:[[28,28],[72,72]],3:[[27,27],[50,50],[73,73]],4:[[28,28],[72,28],[28,72],[72,72]],
+  5:[[27,27],[73,27],[50,50],[27,73],[73,73]],6:[[28,24],[72,24],[28,50],[72,50],[28,76],[72,76]]};
+const store = {get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+               set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- lingue ---------- */
+const L = {
+it:{lang:'Lingua',infoOpen:'Istruzioni',close:'Chiudi',timerAria:'Timer di sessione',musicAria:'Musica',libAria:'Archivio dei brani',
+  start:'Avvia',newSession:'Nuova sessione',pause:'Pausa',resume:'Riprendi',next:'Prossimo blocco',plus5:'+5 min',end:'Termina',
+  blocksSum:'Blocchi e impostazioni',addBlock:'Aggiungi blocco',warn:'Preavviso',fast:'Modalità prova (1 minuto passa in 1 secondo)',
+  blockName:'Nome blocco',minutes:'Minuti',remove:'Rimuovi',newBlock:'Blocco',
+  st:{pronta:'Pronta',corso:'In corso',preavviso:'Preavviso',oltre:'Oltre il tempo',pausa:'In pausa',conclusa:'Conclusa'},
+  session:'Sessione',ended:'Sessione conclusa',arc:(a,n,i,t)=>`Arco ${a}: ${n} (${i} di ${t})`,
+  th:['Arco','Blocco','Previsto','Reale'],
+  hole:'Tocca o trascina qui un dado',silence:'Silenzio',noTune:'Nessun brano in corso',ready:'Pronto:',
+  from:(a,b)=>`da ${a} a ${b}`,
+  sound:'Suono',reset:'Reset',volume:'Volume',speed:'Velocità',reverb:'Riverbero',echo:'Eco',hi:'Alti',mid:'Medi',lo:'Bassi',
+  lib:'Archivio',others:'Altri brani',search:'Cerca per nome o Tratto',onlyK:(a,b)=>`solo Kairos ${a}-${b}`,none:'Nessun brano con questi criteri.',
+  loading:n=>`Carico ${n}...`,loadingN:(n,i,t)=>`Carico ${n}: ${i} di ${t}`,missing:f=>`File mancante: ${f}`,
+  noManifest:'Manifest non caricato: apri la pagina da un server, non da file locale.',
+  K:{1:'No, e…',2:'No',3:'No, ma…',4:'Sì, ma…',5:'Sì',6:'Sì, e…'},
+  infoTitle:'Come si usa',
+  info:`<h3>Cos'è</h3><p>Scene Kairos accompagna una sessione di Roll&amp;Play. Ha due funzioni separate: un timer che scandisce il ritmo del gioco (Viaggio, Prova, Falò) e una musica che segue il Kairos della scena. Il timer non tocca mai la musica.</p>
+<h3>Timer</h3><ul><li><b>Avvia</b> fa partire il primo blocco. Il conto alla rovescia mostra quanto manca.</li>
+<li>Una campana suona una volta al preavviso (5 minuti prima, modificabile) e due volte alla scadenza. Poi il tempo continua a contare oltre, senza altri suoni.</li>
+<li><b>Prossimo blocco</b> passa al blocco successivo. Dopo l'ultimo si riparte dal primo: è un nuovo arco.</li>
+<li><b>+5 min</b> allunga il blocco in corso. <b>Termina</b> chiude la sessione e mostra il tempo previsto e quello reale di ogni blocco.</li>
+<li>In <b>Blocchi e impostazioni</b> cambi nomi e durate prima di avviare. La modalità prova fa passare un minuto in un secondo.</li></ul>
+<h3>Kairos</h3><p>Il Kairos dice come va la scena per gli Eroi. I dadi a sinistra sono negativi, quelli a destra positivi; in alto quelli irrisolti, in basso gli estremi.</p>
+<div class="kl">%K%</div>
+<h3>Musica</h3><ul><li>Scegli un brano dall'<b>Archivio</b>. In prima riga ci sono i tre principali: Viaggio, Prova, Falò.</li>
+<li>Tocca un dado: la musica cambia a fine battuta, e i pallini si caricano del suo colore mentre aspetti.</li>
+<li>Due tocchi, o il dado trascinato al centro: cambia subito, sul tempo successivo.</li>
+<li>Tocca il dado al centro per fermare la musica. I dadi spenti sono fuori dall'intervallo del brano.</li>
+<li>Ogni brano ha due poli: ▼ il Kairos basso, ▲ quello alto. Nei cambi di brano un soffio grave copre la cucitura.</li>
+<li>Il tappeto resta fisso; il tema invece compare a tratti, a volte intero, a volte a frammenti, a volte tace.</li></ul>
+<h3>Suono</h3><p>Gli slider cambiano tutta la musica: velocità (da ×0,25 a ×4; cambia anche l'intonazione), riverbero, eco, alti, medi e bassi. Doppio clic su uno slider lo riporta al centro; <b>Reset</b> li riporta tutti. Le impostazioni restano salvate.</p>
+<h3>Note</h3><p>Le tracce sono segnaposto sintetici. Sul tablet al tavolo imposta il blocco automatico dello schermo su Mai.</p>`,
+  kRead:{1:'disastro: tutto è andato male',2:'il Mondo sta vincendo, sembra finita',3:'negativo, ma c\'è una finestra da cogliere',4:'successo, ma resta qualcosa da risolvere',5:'positivo pieno',6:'trionfo: dura poco, poi si ricrea tensione'},
+  defBlocks:['Viaggio','Prova','Falò']},
+en:{lang:'Language',infoOpen:'Instructions',close:'Close',timerAria:'Session timer',musicAria:'Music',libAria:'Track library',
+  start:'Start',newSession:'New session',pause:'Pause',resume:'Resume',next:'Next block',plus5:'+5 min',end:'End',
+  blocksSum:'Blocks and settings',addBlock:'Add block',warn:'Warning',fast:'Test mode (1 minute passes in 1 second)',
+  blockName:'Block name',minutes:'Minutes',remove:'Remove',newBlock:'Block',
+  st:{pronta:'Ready',corso:'Running',preavviso:'Warning',oltre:'Over time',pausa:'Paused',conclusa:'Ended'},
+  session:'Session',ended:'Session ended',arc:(a,n,i,t)=>`Arc ${a}: ${n} (${i} of ${t})`,
+  th:['Arc','Block','Planned','Actual'],
+  hole:'Tap or drag a die here',silence:'Silence',noTune:'No track playing',ready:'Ready:',
+  from:(a,b)=>`from ${a} to ${b}`,
+  sound:'Sound',reset:'Reset',volume:'Volume',speed:'Speed',reverb:'Reverb',echo:'Echo',hi:'Treble',mid:'Mids',lo:'Bass',
+  lib:'Library',others:'Other tracks',search:'Search by name or Trait',onlyK:(a,b)=>`Kairos ${a}-${b} only`,none:'No track matches.',
+  loading:n=>`Loading ${n}...`,loadingN:(n,i,t)=>`Loading ${n}: ${i} of ${t}`,missing:f=>`Missing file: ${f}`,
+  noManifest:'Manifest not loaded: open the page from a server, not a local file.',
+  K:{1:'No, and…',2:'No',3:'No, but…',4:'Yes, but…',5:'Yes',6:'Yes, and…'},
+  infoTitle:'How to use it',
+  info:`<h3>What it is</h3><p>Scene Kairos supports a Roll&amp;Play session. It does two separate things: a timer that paces the game (Journey, Challenge, Campfire) and music that follows the scene's Kairos. The timer never touches the music.</p>
+<h3>Timer</h3><ul><li><b>Start</b> begins the first block. The countdown shows the time left.</li>
+<li>A bell rings once at the warning (5 minutes before, adjustable) and twice when time is up. The clock then keeps counting over time, silently.</li>
+<li><b>Next block</b> moves on. After the last block it starts again from the first: a new arc.</li>
+<li><b>+5 min</b> extends the current block. <b>End</b> closes the session and shows planned and actual time for each block.</li>
+<li>In <b>Blocks and settings</b> you change names and lengths before starting. Test mode makes a minute pass in a second.</li></ul>
+<h3>Kairos</h3><p>Kairos says how the scene is going for the Heroes. Dice on the left are negative, on the right positive; unresolved at the top, extremes at the bottom.</p>
+<div class="kl">%K%</div>
+<h3>Music</h3><ul><li>Pick a track in the <b>Library</b>. The first row holds the three main ones: Journey, Challenge, Campfire.</li>
+<li>Tap a die: the music changes at the end of the bar, and the dots fill with its colour while you wait.</li>
+<li>Double tap, or drag the die to the centre: it changes right away, on the next beat.</li>
+<li>Tap the centre die to stop the music. Dimmed dice are outside the track's range.</li>
+<li>Each track has two poles: ▼ low Kairos, ▲ high Kairos. When the track changes, a low swell covers the seam.</li>
+<li>The groove stays fixed; the theme comes and goes, sometimes whole, sometimes in fragments, sometimes silent.</li></ul>
+<h3>Sound</h3><p>The sliders change all the music: speed (×0.25 to ×4; pitch changes too), reverb, echo, treble, mids and bass. Double click a slider to centre it; <b>Reset</b> centres them all. Settings are saved.</p>
+<h3>Notes</h3><p>Tracks are synthesized placeholders. On a tablet at the table, set auto-lock to Never.</p>`,
+  kRead:{1:'disaster: everything went wrong',2:'the World is winning, it looks over',3:'negative, but there is a window to seize',4:'success, but something is left to solve',5:'fully positive',6:'triumph: brief, then tension builds again'},
+  defBlocks:['Journey','Challenge','Campfire']}
+};
+let lang = store.get('sk.lang', (navigator.language||'').toLowerCase().startsWith('it') ? 'it' : 'en');
+const t_ = k => L[lang][k];
+const KLAB = () => L[lang].K;
+const tt = t => (lang==='en' && t.en) ? Object.assign({}, t, t.en) : t;
+const msg = t => { $('msg').textContent = t || ''; };
+const norm = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+
+let M = null, ctx = null, master = null, duck = null;
+const FX = {};
+const cache = new Map();
+const live = new Set();  // sorgenti in riproduzione, per la velocità
+let rate = 1;
+let cur = null;          // {id,tune,k,anc,bus,stems}
+let sel = null;          // brano scelto quando la musica è ferma
+let armed = null;        // {id,k,at,m,armBeat}
+let placed = null;       // Kairos del dado al centro
+let nextEvBar = 1;
+
+/* ---------- motore audio ---------- */
+function impulse(sec){
+  const n = Math.floor(ctx.sampleRate*sec), b = ctx.createBuffer(2,n,ctx.sampleRate);
+  for(let c=0;c<2;c++){ const d=b.getChannelData(c); for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3); }
+  return b;
+}
+function ensureCtx(){
+  if(!ctx){
+    ctx = new (window.AudioContext||window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = +$('vol').value;
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value=-10; comp.ratio.value=8; comp.attack.value=0.005; comp.release.value=0.2;
+    duck = ctx.createGain();
+    FX.lo = ctx.createBiquadFilter(); FX.lo.type='lowshelf'; FX.lo.frequency.value=250;
+    FX.mid = ctx.createBiquadFilter(); FX.mid.type='peaking'; FX.mid.frequency.value=1200; FX.mid.Q.value=0.8;
+    FX.hi = ctx.createBiquadFilter(); FX.hi.type='highshelf'; FX.hi.frequency.value=4000;
+    FX.revSend = ctx.createGain(); FX.rev = ctx.createConvolver(); FX.rev.buffer = impulse(2.8);
+    FX.dlySend = ctx.createGain(); FX.dly = ctx.createDelay(4); FX.fb = ctx.createGain(); FX.fb.gain.value=0.42;
+    FX.fbLp = ctx.createBiquadFilter(); FX.fbLp.type='lowpass'; FX.fbLp.frequency.value=3500;
+    duck.connect(FX.lo); FX.lo.connect(FX.mid); FX.mid.connect(FX.hi); FX.hi.connect(master);
+    FX.hi.connect(FX.revSend); FX.revSend.connect(FX.rev); FX.rev.connect(master);
+    FX.hi.connect(FX.dlySend); FX.dlySend.connect(FX.dly); FX.dly.connect(master); FX.dly.connect(FX.fbLp); FX.fbLp.connect(FX.fb); FX.fb.connect(FX.dly);
+    master.connect(comp); comp.connect(ctx.destination);
+    applyFx();
+  }
+  if(ctx.state==='suspended') ctx.resume();
+}
+async function buf(file){
+  if(cache.has(file)) return cache.get(file);
+  const r = await fetch(file); if(!r.ok) throw new Error(t_('missing')(file));
+  const ab = await r.arrayBuffer();
+  const b = await new Promise((ok,ko)=>ctx.decodeAudioData(ab,ok,ko));
+  cache.set(file,b); return b;
+}
+const filesOf = t => t.stems.flatMap(s=>s.files||[s.file]).filter(Boolean).concat(t.stinger?[t.stinger.file]:[], (t.events||[]).map(e=>e.file));
+async function loadTune(id){
+  const fs = filesOf(M.tunes[id]); let n = 0;
+  if(fs.every(f=>cache.has(f))) return;
+  const name = tt(M.tunes[id]).label;
+  msg(t_('loading')(name));
+  await Promise.all(fs.map(f=>buf(f).then(()=>msg(t_('loadingN')(name,++n,fs.length)))));
+  msg('');
+}
+function dropUnused(){
+  const keep = new Set();
+  for(const id of [cur&&cur.id, sel, armed&&armed.id]) if(id) filesOf(M.tunes[id]).forEach(f=>keep.add(f));
+  if(M.fx) Object.values(M.fx).forEach(f=>keep.add(f.file));
+  for(const f of [...cache.keys()]) if(!keep.has(f)) cache.delete(f);
+}
+const firstId = () => Object.keys(M.tunes)[0];
+const BEAT = () => 60/M.grid.bpm;
+const barDur = t => t.meter*BEAT();                     // in secondi di musica (a velocità ×1)
+const pulseDur = t => (t.pulse||1)*BEAT();
+const range = t => t.range || [1,6];
+const clampK = (k,t) => Math.min(range(t)[1], Math.max(range(t)[0], k));
+const viewTune = () => M.tunes[(armed&&armed.id) || (cur&&cur.id) || sel || firstId()];
+const active = (role,k,t) => ((t.kairos&&t.kairos[role])||M.roles[role]||[]).includes(k);
+/* orologio musicale: con la velocità variabile, il tempo della musica non coincide con quello del contesto audio */
+const musAt = tc => cur.anc.m + (tc-cur.anc.c)*rate;
+const ctxAt = m => cur.anc.c + (m-cur.anc.m)/rate;
+function boundary(now){   // now: true = tempo successivo, false = fine battuta
+  const t = ctx.currentTime + 0.06;
+  if(!cur) return {at:t,m:null};
+  const unit = now ? BEAT() : barDur(cur.tune);
+  const m = Math.ceil(musAt(t)/unit)*unit;
+  return {at:ctxAt(m),m};
+}
+function track(src){ src.playbackRate.value = rate; live.add(src); src.onended = ()=>live.delete(src); return src; }
+let crashSrc = null;
+async function crash(at){
+  const c = M.fx && M.fx.crash; if(!c) return;
+  try{ await buf(c.file); }catch(e){ return; }
+  if(crashSrc){ try{ crashSrc.stop(); }catch(e){} }
+  const s = ctx.createBufferSource(); s.buffer = cache.get(c.file);
+  const g = ctx.createGain(); g.gain.value = c.gain||0.7; s.connect(g); g.connect(duck);
+  const start = at - c.peak, now = ctx.currentTime;
+  if(start >= now) s.start(start); else s.start(now, Math.min(now-start, c.peak));
+  crashSrc = s;
+}
+function oneShot(file,gain,at){
+  const s = track(ctx.createBufferSource()); s.buffer = cache.get(file);
+  const g = ctx.createGain(); g.gain.value = gain; s.connect(g); g.connect(cur.bus); s.start(at);
+}
+function newSrc(s,at,offset){
+  const src = track(ctx.createBufferSource()); src.buffer = cache.get(s.file); src.loop = true;
+  src.loopStart = 0; src.loopEnd = src.buffer.duration;
+  src.connect(s.g); src.start(at, offset % src.buffer.duration); return src;
+}
+/* frasi alternative: a ogni giro una variante a caso, mai la stessa due volte di fila */
+function phrase(o,at,m){
+  let i = Math.floor(Math.random()*o.files.length);
+  if(i===o.last) i = (i+1+Math.floor(Math.random()*(o.files.length-1)))%o.files.length;
+  o.last = i; o.nextM = m + o.phrase;
+  if(!o.files[i]) return;            // giro di silenzio
+  const src = track(ctx.createBufferSource()); src.buffer = cache.get(o.files[i]);
+  src.connect(o.g); src.start(at);              // nessun loop: la coda della frase continua sotto la successiva
+  (o.srcs = o.srcs || new Set()).add(src); src.addEventListener('ended',()=>o.srcs.delete(src));
+}
+function stopStem(s,at){ if(s.src) s.src.stop(at); if(s.srcs) s.srcs.forEach(x=>{ try{ x.stop(at); }catch(e){} }); }
+function startTune(id,k,at,fade){
+  const t = M.tunes[id];
+  const bus = ctx.createGain(); bus.connect(duck);
+  bus.gain.setValueAtTime(fade?0:1,at); if(fade) bus.gain.linearRampToValueAtTime(1,at+fade);
+  const stems = t.stems.map(s=>{
+    const o = {role:s.role,file:s.file,files:s.files,gain:s.gain,g:ctx.createGain(),last:-1};
+    o.g.gain.value = active(s.role,k,t) ? s.gain : 0; o.g.connect(bus);
+    if(s.files && s.files.length>1){ o.phrase = s.bars*barDur(t); phrase(o,at,0); }
+    else o.src = newSrc(o,at,0);
+    return o;
+  });
+  const old = cur;
+  cur = {id,tune:t,k,anc:{c:at,m:0},bus,stems}; nextEvBar = 1;
+  if(k===6 && t.stinger) oneShot(t.stinger.file,t.stinger.gain,at);
+  if(old){
+    const d = barDur(old.tune)/rate;
+    old.bus.gain.cancelScheduledValues(at); old.bus.gain.setValueAtTime(1,at); old.bus.gain.linearRampToValueAtTime(0,at+d);
+    old.stems.forEach(s=>stopStem(s,at+d+0.1));
+  }
+}
+function setKairos(k,at){
+  const t = cur.tune, wasSix = cur.k===6, bd = barDur(t)/rate;
+  cur.stems.forEach(s=>{
+    const on = active(s.role,k,t);
+    s.g.gain.cancelScheduledValues(at);
+    s.g.gain.setTargetAtTime(on?s.gain:0, at, on?0.12:bd/4);
+  });
+  if(k===6 && !wasSix && t.stinger) oneShot(t.stinger.file,t.stinger.gain,at);
+  cur.k = k;
+}
+function execute(a){
+  armed = null;
+  if(!cur || a.id!==cur.id) startTune(a.id,a.k,a.at,cur?barDur(M.tunes[a.id])/rate:0.25);
+  else setKairos(a.k,a.at);
+  sel = null; dropUnused();
+  const moved = placed!==a.k; placed = a.k;
+  layout(moved); renderLib(); renderDots(); msg('');
+}
+function stopMusic(){
+  armed = null;
+  if(cur){ const at = ctx.currentTime;
+    cur.bus.gain.cancelScheduledValues(at); cur.bus.gain.setTargetAtTime(0,at,0.5);
+    cur.stems.forEach(s=>stopStem(s,at+3)); sel = cur.id; cur = null; }
+  placed = null; layout(true); renderLib(); renderDots(); msg('');
+}
+async function request({k,id,now}){
+  ensureCtx();
+  const tid = id || (armed&&armed.id) || (cur&&cur.id) || sel || firstId();
+  let kk = k || (armed&&armed.k) || (cur&&cur.k) || placed;
+  if(kk) kk = clampK(kk, M.tunes[tid]);
+  if(!kk){ sel = tid; renderLib(); try{ await loadTune(tid); }catch(e){ msg(e.message); } return; }
+  try{ await loadTune(tid); }catch(e){ msg(e.message); return; }
+  if(cur && tid===cur.id && kk===cur.k){ armed=null; layout(false); renderLib(); renderDots(); return; }
+  const b = boundary(now);
+  armed = {id:tid,k:kk,at:b.at,m:b.m,now,armBeat:cur?beatIdx():0};
+  if(cur && (tid!==cur.id || now)) crash(b.at);
+  layout(false); renderLib(); renderDots();
+}
+setInterval(()=>{
+  if(!ctx||!M) return;
+  const now = ctx.currentTime;
+  if(armed && armed.at-now < 0.12) execute(armed);
+  if(cur) for(const s of cur.stems) if(s.phrase){ let g = 0; while(ctxAt(s.nextM)-now < 0.15 && g++<4) phrase(s, ctxAt(s.nextM), s.nextM); }
+  if(cur && cur.tune.events && cur.tune.events.length){
+    const at = ctxAt(nextEvBar*barDur(cur.tune));
+    if(at-now < 0.12){
+      for(const e of cur.tune.events) if((e.kairos||[]).includes(cur.k) && Math.random()<e.prob && cache.has(e.file)) oneShot(e.file,e.gain||1,at);
+      nextEvBar++;
+    }
+  }
+},25);
+
+/* ---------- effetti ---------- */
+const FXDEF = {speed:0,rev:0,echo:0,hi:0,mid:0,lo:0};
+let fx = Object.assign({}, FXDEF, store.get('sk.fx', {}));
+const db = v => (v>0?'+':'') + (+v).toFixed(1).replace(/\.0$/,'') + ' dB';
+const pct = v => Math.round(v*100) + '%';
+const fmtRate = r => '×' + (r<1 ? r.toFixed(2) : r.toFixed(r<2?2:1)).replace('.', lang==='it'?',':'.');
+function setRate(r){
+  if(ctx){
+    const now = ctx.currentTime;
+    if(cur) cur.anc = {c:now, m:musAt(now)};
+    rate = r;
+    live.forEach(s=>s.playbackRate.setValueAtTime(r,now));
+    if(armed && armed.m!=null) armed.at = ctxAt(armed.m);
+  } else rate = r;
+}
+function applyFx(){
+  $('o-vol').textContent = pct(+$('vol').value);
+  $('o-speed').textContent = fmtRate(2**fx.speed);
+  $('o-rev').textContent = pct(fx.rev); $('o-echo').textContent = pct(fx.echo);
+  $('o-hi').textContent = db(fx.hi); $('o-mid').textContent = db(fx.mid); $('o-lo').textContent = db(fx.lo);
+  setRate(2**fx.speed);
+  if(!ctx) return;
+  const n = ctx.currentTime;
+  FX.hi.gain.setTargetAtTime(fx.hi,n,0.03); FX.mid.gain.setTargetAtTime(fx.mid,n,0.03); FX.lo.gain.setTargetAtTime(fx.lo,n,0.03);
+  FX.revSend.gain.setTargetAtTime(fx.rev*1.3,n,0.05);
+  FX.dlySend.gain.setTargetAtTime(fx.echo*0.8,n,0.05);
+  FX.dly.delayTime.setTargetAtTime(Math.min(3.9, BEAT()*0.75/rate),n,0.05);   // eco su croma puntata, segue la velocità
+}
+const SL = {speed:'fx-speed',rev:'fx-rev',echo:'fx-echo',hi:'fx-hi',mid:'fx-mid',lo:'fx-lo'};
+function syncSliders(){ for(const k in SL) $(SL[k]).value = fx[k]; }
+for(const k in SL){
+  const el = $(SL[k]);
+  el.addEventListener('input',()=>{ let v = +el.value; if(k==='speed' && Math.abs(v)<0.06) v = 0; fx[k]=v; store.set('sk.fx',fx); applyFx(); });
+  el.addEventListener('dblclick',()=>{ fx[k]=FXDEF[k]; el.value=FXDEF[k]; store.set('sk.fx',fx); applyFx(); });
+}
+$('fxReset').addEventListener('click',()=>{ fx = Object.assign({},FXDEF); syncSliders(); store.set('sk.fx',fx); applyFx(); });
+$('vol').addEventListener('input',e=>{ $('o-vol').textContent = pct(+e.target.value); if(master) master.gain.setTargetAtTime(+e.target.value,ctx.currentTime,0.05); });
+
+/* ---------- dadi ---------- */
+const stage = $('stage'), hole = $('hole');
+const dice = {}, hold = {};
+const pipSvg = k => `<svg viewBox="0 0 100 100">${PIPS[k].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="9" fill="var(--pip)"/>`).join('')}</svg>`;
+for(let k=1;k<=6;k++){
+  const d = document.createElement('button');
+  d.className='die slot'; d.dataset.k=k; d.style.setProperty('--c',KCOL[k]);
+  d.innerHTML = pipSvg(k);
+  stage.appendChild(d); dice[k]=d; bindDie(d,k);
+}
+function slotPos(k){ const a = ANG[k]*Math.PI/180; return [50+38*Math.cos(a), 50+38*Math.sin(a)]; }
+function place(el,x,y,s){ Object.assign(el.style,{left:(x-s/2)+'%',top:(y-s/2)+'%',width:s+'%',height:s+'%'}); }
+const poles = t => (t.basso&&t.basso.length) ? `, ${t_('from')(esc(t.basso.join(', ')), esc(t.alto.join(', ')))}` : '';
+function layout(animate){
+  if(!M) return;
+  const before = {}; if(animate) for(const k in dice) before[k] = dice[k].getBoundingClientRect();
+  for(const k in dice) if(animate || !hold[k]){ dice[k].style.transform=''; hold[k]=false; }
+  for(let k=1;k<=6;k++){
+    const d = dice[k], c = placed===k;
+    if(c) place(d,50,50,34); else { const [x,y]=slotPos(k); place(d,x,y,17); }
+    d.classList.toggle('center',c); d.classList.toggle('slot',!c);
+    d.classList.toggle('pend', !!armed && armed.k===k && placed!==k);
+    const [lo,hi] = range(viewTune()); d.classList.toggle('off', k<lo || k>hi);
+    d.setAttribute('aria-label',`Kairos ${k}, ${KLAB()[k]}`);
+  }
+  hole.classList.toggle('full',!!placed);
+  const kc = placed ? KCOL[placed] : 'transparent';
+  stage.parentElement.style.setProperty('--glow',kc); hole.style.setProperty('--glow2',kc);
+  document.documentElement.style.setProperty('--kc', placed?KCOL[placed]:'var(--ink)');
+  const ct = cur ? tt(cur.tune) : null;
+  $('klab').innerHTML = placed ? `${esc(KLAB()[placed])}<small>${ct?esc(ct.label)+poles(ct):''}</small>`
+    : `${esc(t_('silence'))}<small>${sel?esc(t_('ready'))+' '+esc(tt(M.tunes[sel]).label):esc(t_('noTune'))}</small>`;
+  if(!animate) return;
+  for(const k in dice){
+    const d = dice[k], a = before[k], b = d.getBoundingClientRect();
+    if(Math.abs(a.left-b.left)<1 && Math.abs(a.top-b.top)<1 && Math.abs(a.width-b.width)<1) continue;
+    const dx = a.left-b.left, dy = a.top-b.top, sc = a.width/b.width, toC = placed===+k;
+    d.animate([
+      {transform:`translate(${dx}px,${dy}px) scale(${sc}) rotate(${toC?-240:120}deg)`},
+      {transform:`translate(0,0) scale(${toC?1.08:0.94}) rotate(${toC?8:-6}deg)`,offset:.75},
+      {transform:'none'}],{duration:toC?620:480,easing:'cubic-bezier(.3,1.25,.6,1)'});
+    if(toC){ hole.classList.remove('thump'); void hole.offsetWidth; setTimeout(()=>hole.classList.add('thump'),430); }
+  }
+}
+let tapT = null, lastTap = {key:null,t:0};
+function tap(key,single,double){
+  const now = performance.now();
+  if(lastTap.key===key && now-lastTap.t<320){ clearTimeout(tapT); lastTap={key:null,t:0}; double(); return; }
+  lastTap = {key,t:now}; clearTimeout(tapT); tapT = setTimeout(single,260);
+}
+function overHole(x,y){ const r = hole.getBoundingClientRect(); return x>r.left-10&&x<r.right+10&&y>r.top-10&&y<r.bottom+10; }
+function bindDie(d,k){
+  let st = null;
+  d.addEventListener('pointerdown',e=>{ if(!M) return; st={x:e.clientX,y:e.clientY,drag:false}; d.setPointerCapture(e.pointerId); });
+  d.addEventListener('pointermove',e=>{
+    if(!st || placed===k) return;
+    const dx=e.clientX-st.x, dy=e.clientY-st.y;
+    if(!st.drag && Math.hypot(dx,dy)>8){ st.drag=true; d.classList.add('drag'); }
+    if(st.drag){ d.style.transform=`translate(${dx}px,${dy}px) scale(1.15)`; hole.classList.toggle('over',overHole(e.clientX,e.clientY)); }
+  });
+  const end = e=>{
+    if(!st) return; const s = st; st = null;
+    if(s.drag){
+      const drop = overHole(e.clientX,e.clientY);
+      d.classList.remove('drag'); hole.classList.remove('over');
+      if(drop){
+        hold[k]=true; ensureCtx();
+        request({k,now:true}).then(()=>{ if(!armed||armed.k!==k){ hold[k]=false; layout(false); } });
+        return;
+      }
+      const from = d.getBoundingClientRect(); d.style.transform='';
+      const to = d.getBoundingClientRect();
+      d.animate([{transform:`translate(${from.left-to.left}px,${from.top-to.top}px) scale(${from.width/to.width})`},{transform:'none'}],
+        {duration:380,easing:'cubic-bezier(.3,1.3,.6,1)'});
+      return;
+    }
+    if(e.type==='pointercancel') return;
+    if(placed===k){ stopMusic(); return; }
+    ensureCtx();
+    tap('k'+k,()=>request({k,now:false}),()=>request({k,now:true}));
+  };
+  d.addEventListener('pointerup',end); d.addEventListener('pointercancel',end);
+  d.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); placed===k?stopMusic():request({k,now:e.shiftKey}); } });
+}
+
+/* ---------- pallini dei tempi ---------- */
+let lastBeat = -1;
+const beatIdx = () => { if(!cur) return -1; const bd = barDur(cur.tune), m = musAt(ctx.currentTime); return Math.floor(((m%bd)+bd)%bd/pulseDur(cur.tune)); };
+function renderDots(){
+  const t = cur ? cur.tune : M.tunes[sel||firstId()];
+  const nd = Math.round(t.meter/(t.pulse||1));
+  if($('dots').children.length!==nd) $('dots').innerHTML = '<i></i>'.repeat(nd);
+  $('dots').style.setProperty('--pc', armed ? KCOL[armed.k] : 'transparent');
+  lastBeat = -1;
+}
+function bump(el){ el.animate([{transform:'scale(1)'},{transform:'scale(1.55)'},{transform:'scale(1)'}],{duration:240,easing:'cubic-bezier(.3,1.6,.6,1)'}); }
+function frame(){
+  if(ctx && cur){
+    const b = beatIdx();
+    if(b!==lastBeat){
+      lastBeat = b;
+      const ds = [...$('dots').children];
+      const bar = armed && !armed.now && armed.at-ctx.currentTime > BEAT()*0.5/rate;
+      ds.forEach((el,i)=>{
+        const due = bar && i>=armed.armBeat, ch = due && i<=b;
+        el.classList.toggle('on', i===b && !ch); el.classList.toggle('due', due && !ch); el.classList.toggle('charged', ch);
+      });
+      if(ds[b]) bump(ds[b]);
+    }
+  } else if(lastBeat!==-2){ lastBeat=-2; [...$('dots').children].forEach(el=>el.className=''); }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- archivio ---------- */
+let filt = new Set();
+function renderChips(){
+  const all = [...new Set(Object.values(M.tunes).filter(t=>!t.pinned).flatMap(t=>tt(t).tratti||[]))].sort((a,b)=>a.localeCompare(b,lang));
+  $('chips').innerHTML = all.map(x=>`<button class="chip" data-x="${esc(x)}" aria-pressed="${filt.has(x)}">${esc(x)}</button>`).join('');
+}
+function card(id,t0){
+  const t = tt(t0);
+  const cls = (cur&&cur.id===id?' cur':'') + ((armed&&armed.id===id&&(!cur||cur.id!==id))||sel===id?' pend':'');
+  const r = t.range&&(t.range[0]>1||t.range[1]<6) ? `<span>${esc(t_('onlyK')(t.range[0],t.range[1]))}</span>` : '';
+  return `<button class="card${cls}" data-t="${id}"><b>${esc(t.label)}</b>
+    <span class="m"><span>${esc(t.sig||t.meter+'/4')}</span><span>${esc(t.key||'')}</span>${r}</span>
+    ${t.basso&&t.basso.length?`<span class="p">▼ ${esc(t.basso.join(', '))}&ensp;▲ ${esc(t.alto.join(', '))}</span>`:''}
+    <span class="t">${(t.tratti||[]).map(x=>`<span>${esc(x)}</span>`).join('')}</span></button>`;
+}
+function renderLib(){
+  if(!M) return;
+  layout(false);
+  const E = Object.entries(M.tunes);
+  $('pin').innerHTML = E.filter(([,t])=>t.pinned).map(([id,t])=>card(id,t)).join('');
+  const q = norm($('q').value.trim());
+  const list = E.filter(([id,t0])=>{
+    if(t0.pinned) return false;
+    const t = tt(t0);
+    const hay = norm([t0.label,t0.registro,(t0.en||{}).label||'',...(t.tratti||[]),...(t.basso||[]),...(t.alto||[])].join(' '));
+    return (!q || hay.includes(q)) && [...filt].every(x=>(t.tratti||[]).includes(x));
+  });
+  $('lib').innerHTML = list.map(([id,t])=>card(id,t)).join('') || `<p class="note">${esc(t_('none'))}</p>`;
+}
+$('q').addEventListener('input',renderLib);
+$('chips').addEventListener('click',e=>{const b=e.target.closest('[data-x]'); if(!b) return; const x=b.dataset.x;
+  filt.has(x)?filt.delete(x):filt.add(x); renderChips(); renderLib();});
+for(const el of [$('lib'),$('pin')]) el.addEventListener('click',e=>{const b=e.target.closest('[data-t]'); if(!b) return; const id=b.dataset.t; ensureCtx();
+  tap('t'+id,()=>request({id,now:false}),()=>request({id,now:true}));});
+
+/* ---------- campana ---------- */
+function bell(strikes){
+  ensureCtx(); const now = ctx.currentTime;
+  for(let n=0;n<strikes;n++){
+    const t0 = now+n*1.1;
+    [[1,0.5,2.2],[2.76,0.25,1.4],[5.4,0.12,0.8]].forEach(([r,a,d])=>{
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = 660*r; g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(a,t0+0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001,t0+d); o.connect(g); g.connect(master); o.start(t0); o.stop(t0+d+0.1);
+    });
+  }
+  duck.gain.cancelScheduledValues(now); duck.gain.setTargetAtTime(0.5,now,0.05); duck.gain.setTargetAtTime(1,now+1.2*strikes+0.8,0.4);
+}
+
+/* ---------- timer ad archi ---------- */
+let T = store.get('sk.timer2', null) || {blocks:L[lang].defBlocks.map((n,i)=>({n,m:[45,15,5][i]})),warn:5,fast:false,
+  i:0,arc:1,status:'pronta',acc:0,since:0,warnDone:false,endDone:false,log:[]};
+const save = () => store.set('sk.timer2',T);
+const scale = () => T.fast ? 60 : 1;
+const elapsed = () => T.acc + (T.status==='corso' ? (Date.now()-T.since)/1000*scale() : 0);
+const fmt = s => { const neg = s<0; s = Math.abs(Math.round(s)); const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60;
+  return (neg?'+':'') + (h?h+':'+String(m).padStart(2,'0'):m) + ':' + String(x).padStart(2,'0'); };
+function renderBlocks(){
+  const lock = T.status!=='pronta';
+  $('blocks').innerHTML = T.blocks.map((b,i)=>`<div class="b">
+    <input aria-label="${esc(t_('blockName'))}" data-i="${i}" data-f="n" value="${esc(b.n)}" ${lock?'disabled':''}>
+    <input aria-label="${esc(t_('minutes'))}" type="number" min="1" data-i="${i}" data-f="m" value="${b.m}" ${lock?'disabled':''}>
+    <button data-del="${i}" aria-label="${esc(t_('remove'))}" ${lock||T.blocks.length<2?'disabled':''}>×</button></div>`).join('');
+  $('warn').value = T.warn; $('fast').checked = T.fast;
+}
+$('blocks').addEventListener('change',e=>{const el=e.target; if(!el.dataset.f) return;
+  T.blocks[+el.dataset.i][el.dataset.f] = el.dataset.f==='m' ? Math.max(1,+el.value||1) : el.value; save(); tick();});
+$('blocks').addEventListener('click',e=>{const b=e.target.closest('[data-del]'); if(!b||b.disabled) return; T.blocks.splice(+b.dataset.del,1); save(); renderBlocks(); tick();});
+$('bAdd').addEventListener('click',()=>{T.blocks.push({n:t_('newBlock'),m:10}); save(); renderBlocks();});
+$('warn').addEventListener('change',e=>{T.warn=Math.max(0,+e.target.value||0); save();});
+$('fast').addEventListener('change',e=>{ if(T.status==='corso'){T.acc=elapsed();T.since=Date.now();} T.fast=e.target.checked; save();});
+const logBlock = () => { const b=T.blocks[T.i]; T.log.push({n:b.n,arc:T.arc||1,plan:b.m*60,real:elapsed()}); };
+const goBlock = i => { T.i=i; T.acc=0; T.since=Date.now(); T.warnDone=false; T.endDone=false; };
+let wl = null;
+async function wake(){ try{ if(navigator.wakeLock && !wl){ wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release',()=>wl=null);} }catch(e){} }
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible' && T.status==='corso') wake(); });
+$('tStart').addEventListener('click',()=>{ ensureCtx(); wake();
+  if(T.status==='conclusa'){ T.status='pronta'; T.log=[]; T.i=0; T.acc=0; save(); renderBlocks(); tick(); return; }
+  T.log=[]; T.arc=1; goBlock(0); T.status='corso'; save(); renderBlocks(); tick(); });
+$('tPause').addEventListener('click',()=>{ ensureCtx();
+  if(T.status==='corso'){ T.acc=elapsed(); T.status='pausa'; } else if(T.status==='pausa'){ T.since=Date.now(); T.status='corso'; wake(); }
+  save(); tick(); });
+$('tNext').addEventListener('click',()=>{ logBlock(); const was=T.status;
+  if(T.i+1<T.blocks.length) goBlock(T.i+1); else { T.arc=(T.arc||1)+1; goBlock(0); }
+  T.status = was==='pausa'?'pausa':'corso'; save(); renderBlocks(); tick(); });
+$('tPlus').addEventListener('click',()=>{ T.blocks[T.i].m += 5; T.endDone=false; if((T.blocks[T.i].m*60-elapsed())>T.warn*60) T.warnDone=false; save(); renderBlocks(); tick(); });
+$('tEnd').addEventListener('click',()=>{ if(T.status!=='pronta'){ logBlock(); T.status='conclusa'; save(); renderBlocks(); tick(); } });
+function tick(){
+  const run = T.status==='corso'||T.status==='pausa';
+  const b = T.blocks[Math.min(T.i,T.blocks.length-1)];
+  const rem = b.m*60 - (run ? elapsed() : 0);
+  let s = T.status;
+  if(T.status==='corso'){
+    if(rem<=0) s='oltre'; else if(rem<=T.warn*60) s='preavviso';
+    if(!T.warnDone && b.m>T.warn && rem<=T.warn*60 && rem>0){ T.warnDone=true; save(); bell(1); }
+    if(!T.endDone && rem<=0){ T.endDone=true; T.warnDone=true; save(); bell(2); }
+  }
+  $('timer').dataset.s = s;
+  $('tstate').textContent = t_('st')[s];
+  $('bname').textContent = T.status==='conclusa' ? t_('ended') : t_('arc')(T.arc||1, b.n, T.i+1, T.blocks.length);
+  $('clock').textContent = T.status==='conclusa' ? fmt(T.log.reduce((a,l)=>a+l.real,0)) : fmt(rem);
+  $('tStart').textContent = T.status==='conclusa' ? t_('newSession') : t_('start');
+  $('tStart').disabled = run;
+  $('tPause').disabled = !run; $('tPause').textContent = T.status==='pausa' ? t_('resume') : t_('pause');
+  $('tNext').disabled = !run; $('tPlus').disabled = !run; $('tEnd').disabled = !run;
+  const th = t_('th');
+  $('sum').innerHTML = T.status==='conclusa' && T.log.length ? `<table><tr>${th.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${
+    T.log.map(l=>`<tr><td>${l.arc||1}</td><td>${esc(l.n)}</td><td>${fmt(l.plan)}</td><td>${fmt(l.real)}</td></tr>`).join('')}</table>` : '';
+}
+setInterval(tick,250);
+
+/* ---------- istruzioni ---------- */
+const dlg = $('info');
+$('infoBtn').addEventListener('click',()=>{ dlg.showModal(); });
+$('infoClose').addEventListener('click',()=>dlg.close());
+dlg.addEventListener('click',e=>{ if(e.target===dlg) dlg.close(); });
+function renderInfo(){
+  const kl = [1,2,3,4,5,6].map(k=>`<i style="background:${KCOL[k]}"></i><span><b>${k}. ${esc(KLAB()[k])}</b> ${esc(L[lang].kRead[k])}</span>`).join('');
+  $('infoBody').innerHTML = t_('info').replace('%K%', kl);
+}
+
+/* ---------- lingua ---------- */
+function setLang(l){
+  const old = lang; lang = l; store.set('sk.lang',l);
+  document.documentElement.lang = l;
+  // traduce i nomi dei blocchi rimasti ai valori di partenza
+  T.blocks.forEach(b=>{ const i = L[old].defBlocks.indexOf(b.n); if(i>=0) b.n = L[l].defBlocks[i]; }); save();
+  document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent = t_(el.dataset.i18n));
+  document.querySelectorAll('[data-i18n-ph]').forEach(el=>el.placeholder = t_(el.dataset.i18nPh));
+  document.querySelectorAll('[data-i18n-aria]').forEach(el=>el.setAttribute('aria-label', t_(el.dataset.i18nAria)));
+  document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.lang===l));
+  filt = new Set();
+  renderInfo(); renderBlocks(); tick(); applyFx();
+  if(M){ renderChips(); renderLib(); }
+}
+document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>setLang(b.dataset.lang)));
+
+/* ---------- avvio ---------- */
+syncSliders(); setLang(lang);
+fetch('manifest.json').then(r=>r.json()).then(m=>{ M=m; renderChips(); renderLib(); renderDots(); requestAnimationFrame(frame); })
+  .catch(()=>msg(t_('noManifest')));
+}
+</script>
+</body>
+</html>

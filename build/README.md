@@ -50,11 +50,12 @@ La scelta vale su tutto il sito e si salva nel browser con la chiave `rnp-theme`
 ## File
 
 - `build-site.py`: lo script.
-- `fonts/`: i font dei temi, ospitati sul sito (RNP-SITE, Privacy). La build legge le famiglie dalle righe `--font-*` dei THEME; se l'elenco è cambiato rispetto a `families.txt`, scarica da Google Fonts i file woff2 (solo `latin` e `latin-ext`) e riscrive `fonts.css` con indirizzi locali; se no usa la copia, senza rete. La build copia in `docs/assets/fonts/` solo i file che `fonts.css` usa. Nessuna pagina deve chiamare server esterni: dopo la build, `grep -r googleapis docs` non deve trovare niente.
-- `site.json`: solo dati che non dipendono dalla lingua. Lingue del selettore (`languages`, vedi Lingue), indirizzo pubblico del sito (`base_url`), contatti della home (vedi Contatti), codici delle opzioni non selezionabili in creazione, elenco dei setting (`settings`, vedi sotto).
+- `fonts/`: i font dei temi e delle app, ospitati sul sito (RNP-SITE, Privacy). La build legge le famiglie dalle righe `--font-*` dei THEME e dai `fonts` delle app in `site.json`; se l'elenco è cambiato rispetto a `families.txt`, scarica da Google Fonts solo le famiglie nuove o cambiate (file woff2, solo `latin` e `latin-ext`) e riscrive `fonts.css` con indirizzi locali; le altre tengono i loro file, anche se nel frattempo Google ha aggiornato i font. Se l'elenco non cambia usa la copia, senza rete. La build copia in `docs/assets/fonts/` solo i file che `fonts.css` usa. Nessuna pagina deve chiamare server esterni: dopo la build, `grep -r googleapis docs` non deve trovare niente.
+- `site.json`: solo dati che non dipendono dalla lingua. Lingue del selettore (`languages`, vedi Lingue), indirizzo pubblico del sito (`base_url`), contatti della home (vedi Contatti), app autonome (`apps`, vedi App), codici delle opzioni non selezionabili in creazione, elenco dei setting (`settings`, vedi sotto).
 - `assets/site.css`, `assets/site.js`: CSS e JavaScript comuni a tutte le pagine. In home, in fondo a Come si gioca (o prima di una sottosezione a compendio, se ce n'è una), la build mette l'invito grande a Prova un Turno e, alla sua sinistra, Scarica PDF Vademecum (`manual_block`, `before_nucleus`).
 - **PDF del Vademecum:** la build copia `system/RNP-VADEMECUM.pdf` dal vault in `docs/assets/vademecum.pdf`, che si scarica come `RollAndPlay-Vademecum.pdf` (costanti `VADEMECUM_*` in `build-site.py`). Se il file manca, la build avvisa e il pulsante non c'è. Il PDF si costruisce da `system/RNP-VADEMECUM.md` con `python build/build-vademecum.py "<vault>/system/RNP-VADEMECUM.md" "<vault>/system/RNP-VADEMECUM.pdf"` (A4 orizzontale, due pagine, due A5 affiancati: Attori e Narratore, retro specchiato per il fronte-retro sul lato corto; usa Google Fonts come il sito, oppure `--fonts <cartella>` con i .ttf; su Windows `--chrome` come per `check_tables.py`; esce con errore se una facciata sborda dall'A5). Va rifatto a ogni modifica del testo, prima della build del sito. Una versione per lingua: vedi Lingue. Il CSS usa solo le variabili dei THEME.
 - `assets/img/`: i file delle immagini dei setting.
+- `apps/<id>/`: le app autonome (vedi App).
 - `tables.py`: la parte della build che riguarda i tavoli interattivi (vedi Tavoli interattivi).
 - `table/`: il motore dei tavoli, a moduli, e il suo CSS `table.css`, che la build copia in `docs/assets/table.css`: un file solo, in cache tra le pagine con tavoli, non ripetuto in ognuna.
 - `tables/`: una configurazione per tavolo, `<id>.json`, e lo schema in `tables/README.md`. `sandbox.json` è la pagina Prova un Turno.
@@ -157,6 +158,17 @@ Le schede del vecchio sito (`drustvar-scheda-v1`) non si recuperano.
 
 Ogni sezione `##` del MANUAL che inizia con `parse.creation_prefix` ("Creazione") è una creazione. Se il titolo contiene `parse.squad_section` ("Squadra") è quella della Squadra, altrimenti quella dell'Eroe; una sola per tipo. Nell'HTML la sezione porta `data-creation="hero"` o `"squad"`, e i nomi dei gruppi di scelte hanno lo stesso prefisso (`hero-nature`, `squad-...`), così le due creazioni non si disturbano. Le liste delle categorie sono condivise: un Tratto della Squadra con un parametro `(Classe)` usa la lista delle Classi dell'Eroe. Se la sezione della Squadra c'è ma non ha passi, la build mette il segnaposto `placeholders.squad_section`.
 
+## App
+
+Un'app è una pagina autonoma, con HTML, CSS e JavaScript suoi, pubblicata senza la cornice del sito (niente barra, temi, selettore della lingua). Oggi una: **Scene Kairos** (`docs/scenekairos/`, indirizzo `/scenekairos/`), musica a strati comandata dal Kairos e timer della sessione. Nasce come artifact su claude.ai: la copia nel repo è la fonte per il sito.
+
+- In `site.json` → `apps`: `id` (cartella e indirizzo), `fonts` (famiglie Google Fonts che l'app usa, scritte come nei THEME), `static` (sottocartelle pesanti, facoltativo).
+- I file stanno in `build/apps/<id>/` e la build li copia in `docs/<id>/`. Negli HTML toglie i link a Google Fonts e mette al loro posto `assets/fonts/fonts.css` del sito; avvisa per ogni altro indirizzo esterno (`src` o `href` con `http`), che non deve esserci.
+- Le cartelle `static` (per Scene Kairos `audio/`, circa 53 MB di WAV) stanno **solo** in `docs/<id>/`: la build non le copia né le segnala come orfane, così il repo non le tiene due volte. Si aggiornano a mano, direttamente in `docs/`.
+- Se l'app ha `manifest.json`, la build controlla che ogni file audio o immagine che nomina esista, in `build/apps/<id>/` o in `docs/<id>/`, e avvisa per quelli mancanti.
+- Per aggiornare Scene Kairos dall'artifact: `index.html` e `manifest.json` in `build/apps/scenekairos/`, i WAV in `docs/scenekairos/audio/`, poi la build. L'audio resta in WAV: MP3 e AAC aggiungono silenzio in testa e in coda e rompono i loop.
+- La lingua dell'app (IT/EN) è dentro l'app, non segue il selettore del sito.
+
 ## Ancore e menu
 
 Ogni titolo ha un identificativo ricavato dal testo (`4. La Sorte` diventa `#4-la-sorte`). Capitoli e sottosezioni lo prendono per primi, così il loro indirizzo non cambia se un titolo interno ha lo stesso testo; un doppione prende un numero (`#mannari-2`). Le sezioni della home hanno identificativi fissi (`#intro`, `#play`...). La build gira due volte per lingua: la prima, senza scrivere niente, raccoglie le ancore che la seconda usa per i wikilink.
@@ -180,6 +192,7 @@ Un contatto con `url` che comincia con `mailto:` non compare intero nell'HTML: l
 | Una regola di gioco nei tavoli | `table/rules.js`, poi `check_tables.py` |
 | Un tavolo del manuale | `tables/<id>.json` e il richiamo nel MANUAL |
 | Come si legge un MANUAL | `build-site.py`, parte Markdown, e RNP-SITE nel vault |
+| Un'app (Scene Kairos) | `apps/<id>/` per codice e manifest, `docs/<id>/audio/` per l'audio, `site.json` → `apps` |
 
 Le funzioni di `build-site.py` più toccate: `home`, `setting_page`, `try_page` (le tre pagine), `shell` (la cornice comune: barra, testata, piede), `theme_menu` e `lang_menu` (le tendine), `Creation` (la creazione dell'Eroe e della Squadra).
 

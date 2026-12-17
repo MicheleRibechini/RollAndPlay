@@ -100,6 +100,7 @@ DIRECTIVES = {"compendio"}      # direttive di resa note (RNP-SITE, Formato dei 
 VADEMECUM_SRC = "system/RNP-VADEMECUM.pdf"
 VADEMECUM_OUT = "assets/vademecum.pdf"
 VADEMECUM_NAME = "RollAndPlay-Vademecum.pdf"
+APPS_DIR = HERE / "apps"   # app autonome del sito (RNP-SITE, App): build/apps/<id>/ -> docs/<id>/
 
 
 def clean_markdown(text):
@@ -532,35 +533,52 @@ FONT_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, 
 
 
 def local_fonts(fams):
-    """Scarica una volta da Google Fonts i file woff2 delle famiglie (solo FONT_SUBSETS) e scrive fonts.css con
-    indirizzi locali, tutto in build/fonts/. Le build seguenti riusano la copia finché l'elenco non cambia.
+    """Scarica da Google Fonts i file woff2 delle famiglie (solo FONT_SUBSETS) e scrive fonts.css con
+    indirizzi locali, tutto in build/fonts/. Va in rete solo per le famiglie nuove o cambiate: quelle già
+    presenti tengono i loro file, così aggiungere un font non riscarica (e non cambia) quelli degli altri.
     Ritorna {nome file: byte} dei soli file usati, fonts.css compreso."""
     import urllib.request
     spec = "\n".join(fams) + "\n"
     css_path, spec_path = FONT_CACHE / "fonts.css", FONT_CACHE / "families.txt"
+    face_re = r"/\*\s*([\w-]+)\s*\*/\s*(@font-face\s*\{[^}]*\})"
     if not (spec_path.exists() and spec_path.read_text("utf8") == spec and css_path.exists()):
         def get(url):
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": FONT_UA}), timeout=60) as r:
                 return r.read()
-        q = "&".join("family=" + f.replace(" ", "+") for f in fams)
-        try:
-            src = get(f"https://fonts.googleapis.com/css2?{q}&display=swap").decode("utf8")
-        except Exception as e:
-            sys.exit(f"font: non riesco a scaricare i font da Google Fonts ({e}). Servono la rete o build/fonts/ aggiornata.")
+        def family(face):
+            return re.search(r"font-family:\s*'([^']+)'", face).group(1)
+        # blocchi già in cache, per nome di famiglia, validi se la riga di families.txt non è cambiata
+        old_specs = set(spec_path.read_text("utf8").split("\n")) if spec_path.exists() else set()
+        cached = {}
+        if css_path.exists():
+            for subset, face in re.findall(face_re, css_path.read_text("utf8")):
+                cached.setdefault(family(face), []).append(f"/* {subset} */\n{face}")
         FONT_CACHE.mkdir(exist_ok=True)
-        out = ["/* Font dei temi, ospitati sul sito (RNP-SITE, Privacy). Generato da build-site.py: non si modifica a mano. */"]
-        for subset, face in re.findall(r"/\*\s*([\w-]+)\s*\*/\s*(@font-face\s*\{[^}]*\})", src):
-            if subset not in FONT_SUBSETS:
+        out = ["/* Font dei temi e delle app, ospitati sul sito (RNP-SITE, Privacy). Generato da build-site.py: non si modifica a mano. */"]
+        fetched = []
+        for f in fams:
+            name = f.split(":")[0]
+            if f in old_specs and name in cached:
+                out += cached[name]
                 continue
-            def local(m):
-                name = hashlib.sha1(m.group(1).encode()).hexdigest()[:16] + ".woff2"
-                if not (FONT_CACHE / name).exists():
-                    (FONT_CACHE / name).write_bytes(get(m.group(1)))
-                return f"url({name})"
-            out.append(f"/* {subset} */\n" + re.sub(r"url\((https://[^)]+)\)", local, face))
+            try:
+                src = get(f"https://fonts.googleapis.com/css2?family={f.replace(' ', '+')}&display=swap").decode("utf8")
+            except Exception as e:
+                sys.exit(f"font: non riesco a scaricare {name} da Google Fonts ({e}). Servono la rete o build/fonts/ aggiornata.")
+            for subset, face in re.findall(face_re, src):
+                if subset not in FONT_SUBSETS:
+                    continue
+                def local(m):
+                    fname = hashlib.sha1(m.group(1).encode()).hexdigest()[:16] + ".woff2"
+                    if not (FONT_CACHE / fname).exists():
+                        (FONT_CACHE / fname).write_bytes(get(m.group(1)))
+                    return f"url({fname})"
+                out.append(f"/* {subset} */\n" + re.sub(r"url\((https://[^)]+)\)", local, face))
+            fetched.append(name)
         css_path.write_text("\n".join(out) + "\n", encoding="utf8", newline="\n")
         spec_path.write_text(spec, encoding="utf8", newline="\n")
-        print("font scaricati in build/fonts/")
+        if fetched:
+            print("font scaricati in build/fonts/:", ", ".join(fetched))
     css = css_path.read_text("utf8")
     files = {"fonts.css": css}
     for name in sorted(set(re.findall(r"url\(([0-9a-f]{16}\.woff2)\)", css))):
@@ -774,6 +792,7 @@ class Site:
         self.languages = self.load_languages()
         self.settings = self.find_settings()
         self.theme_groups = self.find_themes()
+        self.apps = self.load_apps()
         self.font_files = self.google_fonts()
         unknown = set(self.overrides) - {s["code"] for s in self.settings}
         if unknown:
@@ -913,11 +932,67 @@ class Site:
         """I font di tutti i temi (righe --font-* dei THEME), ospitati sul sito: {nome file in assets/fonts/: byte},
         con fonts.css. Il visitatore non contatta mai Google, che altrimenti riceverebbe il suo indirizzo IP
         (RNP-SITE, Privacy; LG München I, 20 gennaio 2022). Il browser scarica un font solo quando un tema lo usa."""
-        fams = sorted({f for g in self.theme_groups for t in g["themes"] for f in t["fonts"]})
+        fams = sorted({f for g in self.theme_groups for t in g["themes"] for f in t["fonts"]}
+                      | {f for a in self.apps for f in a.get("fonts", [])})
         if not fams:
             warn("THEME: nessun font di Google Fonts dichiarato, il sito usa i font di sistema.")
             return {}
         return local_fonts(fams)
+
+    # ---------- app autonome (RNP-SITE, App)
+
+    def load_apps(self):
+        """Le app del sito da site.json: [{id, fonts, static}]. Ogni app è una pagina autonoma con il suo HTML,
+        CSS e JS in build/apps/<id>/, pubblicata in docs/<id>/ senza il guscio del sito (niente menu, temi, lingue).
+        fonts: famiglie Google Fonts che usa, ospitate in assets/fonts/ come quelle dei temi.
+        static: sottocartelle pesanti (audio) che stanno solo in docs/<id>/, fuori dalla build, per non tenerle
+        due volte nel repo: la build le controlla ma non le scrive."""
+        apps = []
+        for a in self.config.get("apps", []):
+            if not (APPS_DIR / a["id"]).is_dir():
+                warn(f"site.json: l'app {a['id']} non ha la cartella build/apps/{a['id']}/, ignorata.")
+                continue
+            apps.append(a)
+        return apps
+
+    GOOGLE_FONT_LINK = re.compile(r'<link[^>]+href="https://fonts\.(?:googleapis|gstatic)\.com[^"]*"[^>]*>\s*')
+
+    def app_files(self):
+        """{percorso in docs/: byte} delle app. Nell'index.html i link a Google Fonts diventano il fonts.css
+        del sito (RNP-SITE, Privacy); restano vietati altri indirizzi esterni. I file che manifest.json
+        nomina devono esistere, nella cartella dell'app o nelle sue cartelle static in docs/."""
+        files = {}
+        for a in self.apps:
+            src, static = APPS_DIR / a["id"], set(a.get("static", []))
+            for p in sorted(src.rglob("*")):
+                rel = p.relative_to(src)
+                if not p.is_file() or rel.parts[0] in static:
+                    continue
+                data = p.read_bytes()
+                if p.suffix == ".html":
+                    text = data.decode("utf8")
+                    if self.GOOGLE_FONT_LINK.search(text):
+                        css = f'<link rel="stylesheet" href="{self.asset("../" * len(rel.parts), "fonts/fonts.css")}">\n'
+                        text = self.GOOGLE_FONT_LINK.sub("", text, count=0)
+                        text = text.replace("</head>", css + "</head>", 1)
+                    for url in sorted(set(re.findall(r'(?:src|href)="(https?://[^"]+)"', text))):
+                        warn(f"build/apps/{a['id']}/{rel.as_posix()}: indirizzo esterno {url} (RNP-SITE, Privacy).")
+                    data = text.encode("utf8")
+                files[f"{a['id']}/{rel.as_posix()}"] = data
+            man = src / "manifest.json"
+            if man.is_file():
+                names = re.findall(r'"([^"\s]+\.(?:wav|ogg|mp3|m4a|flac|png|jpe?g|webp|svg))"', man.read_text("utf8"))
+                missing = sorted({n for n in names
+                                  if not (src / n).is_file() and not (self.out / a["id"] / n).is_file()})
+                for n in missing[:10]:
+                    warn(f"app {a['id']}: manifest.json nomina {n}, che non c'è né in build/apps/ né in docs/{a['id']}/.")
+                if len(missing) > 10:
+                    warn(f"app {a['id']}: altri {len(missing) - 10} file mancanti.")
+        return files
+
+    def app_static(self):
+        """Le cartelle static delle app in docs/, che la build non genera ma non sono orfane."""
+        return [Path(a["id"]) / d for a in self.apps for d in a.get("static", [])]
 
     def theme_family(self, code):
         """Il gruppo di temi di una pagina: quello del setting, se il setting ha un THEME, se no la base."""
@@ -1523,6 +1598,7 @@ class Site:
             CTX.update(quiet=False, index=self.next_index)
             files.update(self.render_language(L, base))
             used |= self.used_tables
+        files.update(self.app_files())
         for tid in sorted(set(TABLES.configs) - used):
             warn(f"build/tables/{tid}.json non è richiamato da nessuna pagina.")
         for rel, data in files.items():
@@ -1539,9 +1615,10 @@ class Site:
         if not self.out.exists():
             return
         made = {Path(r) for r in files}
+        static = self.app_static()
         for p in sorted(self.out.rglob("*")):
             rel = p.relative_to(self.out)
-            if p.is_file() and rel not in made:
+            if p.is_file() and rel not in made and not any(rel.is_relative_to(d) for d in static):
                 warn(f"docs/{rel.as_posix()} non è più generato dalla build: resta online finché non si cancella.")
 
 

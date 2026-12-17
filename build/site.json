@@ -1,5 +1,5 @@
 {
-  "version": "0.65",
+  "version": "0.66",
   "languages": [
     {
       "code": "it",
@@ -24,6 +24,18 @@
     {
       "id": "coffee",
       "status": "wip"
+    }
+  ],
+  "apps": [
+    {
+      "id": "scenekairos",
+      "fonts": [
+        "Barlow:wght@400;500;600",
+        "Barlow Condensed:wght@500;600;700"
+      ],
+      "static": [
+        "audio"
+      ]
     }
   ],
   "creation_disabled": [
