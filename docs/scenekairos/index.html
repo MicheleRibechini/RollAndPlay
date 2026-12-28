@@ -171,6 +171,12 @@ dialog .body ul{padding-left:20px}
   <input id="q" type="search" data-i18n-ph="search" data-i18n-aria="search" style="width:100%">
   <div class="row" id="chips"></div>
   <div class="lib" id="lib"></div>
+  <div class="row" id="prov" style="margin-top:14px;align-items:center">
+    <button id="provLoad" data-i18n="provLoad"></button>
+    <button id="provClear" data-i18n="provClear" hidden></button>
+    <input id="provFile" type="file" accept=".zip,application/zip" hidden>
+    <span id="provMsg" class="note" role="status"></span>
+  </div>
 </section>
 </main>
 
@@ -202,7 +208,7 @@ it:{lang:'Lingua',infoOpen:'Istruzioni',close:'Chiudi',timerAria:'Timer di sessi
   hole:'Tocca o trascina qui un dado',silence:'Silenzio',noTune:'Nessun brano in corso',ready:'Pronto:',
   from:(a,b)=>`da ${a} a ${b}`,
   sound:'Suono',reset:'Reset',volume:'Volume',speed:'Velocità',reverb:'Riverbero',echo:'Eco',hi:'Alti',mid:'Medi',lo:'Bassi',
-  lib:'Archivio',others:'Altri brani',search:'Cerca per nome o Tratto',onlyK:(a,b)=>`solo Kairos ${a}-${b}`,none:'Nessun brano con questi criteri.',
+  lib:'Archivio',provLoad:'Carica musiche provvisorie (zip)',provClear:'Rimuovi le musiche provvisorie',provWait:'Carico lo zip...',provOk:n=>`${n} musiche provvisorie caricate e salvate in questo browser.`,provBad:'Zip non valido: serve lo zip delle musiche provvisorie.',provGone:'Musiche provvisorie rimosse da questo browser.',others:'Altri brani',search:'Cerca per nome o Tratto',onlyK:(a,b)=>`solo Kairos ${a}-${b}`,none:'Nessun brano con questi criteri.',
   loading:n=>`Carico ${n}...`,loadingN:(n,i,t)=>`Carico ${n}: ${i} di ${t}`,missing:f=>`File mancante: ${f}`,
   noManifest:'Manifest non caricato: apri la pagina da un server, non da file locale.',
   K:{1:'No, e…',2:'No',3:'No, ma…',4:'Sì, ma…',5:'Sì',6:'Sì, e…'},
@@ -235,7 +241,7 @@ en:{lang:'Language',infoOpen:'Instructions',close:'Close',timerAria:'Session tim
   hole:'Tap or drag a die here',silence:'Silence',noTune:'No track playing',ready:'Ready:',
   from:(a,b)=>`from ${a} to ${b}`,
   sound:'Sound',reset:'Reset',volume:'Volume',speed:'Speed',reverb:'Reverb',echo:'Echo',hi:'Treble',mid:'Mids',lo:'Bass',
-  lib:'Library',others:'Other tracks',search:'Search by name or Trait',onlyK:(a,b)=>`Kairos ${a}-${b} only`,none:'No track matches.',
+  lib:'Library',provLoad:'Load temporary music (zip)',provClear:'Remove temporary music',provWait:'Loading zip...',provOk:n=>`${n} temporary tracks loaded and saved in this browser.`,provBad:'Invalid zip: it must be the temporary music zip.',provGone:'Temporary music removed from this browser.',others:'Other tracks',search:'Search by name or Trait',onlyK:(a,b)=>`Kairos ${a}-${b} only`,none:'No track matches.',
   loading:n=>`Loading ${n}...`,loadingN:(n,i,t)=>`Loading ${n}: ${i} of ${t}`,missing:f=>`Missing file: ${f}`,
   noManifest:'Manifest not loaded: open the page from a server, not a local file.',
   K:{1:'No, and…',2:'No',3:'No, but…',4:'Yes, but…',5:'Yes',6:'Yes, and…'},
@@ -303,10 +309,49 @@ function ensureCtx(){
   }
   if(ctx.state==='suspended') ctx.resume();
 }
+/* ---------- musiche provvisorie caricate dall'utente (zip) ----------
+   Brani di terzi: NON stanno nel repo né sul sito. L'utente carica lo zip e restano in questo browser (IndexedDB). */
+const PROV = {
+  db(){ return new Promise((ok,ko)=>{ const r=indexedDB.open('scenekairos-prov',1); r.onupgradeneeded=()=>r.result.createObjectStore('f'); r.onsuccess=()=>ok(r.result); r.onerror=()=>ko(r.error); }); },
+  async tx(mode,fn){ const db=await this.db(); return new Promise((ok,ko)=>{ const t=db.transaction('f',mode); const q=fn(t.objectStore('f')); t.oncomplete=()=>ok(q&&q.result); t.onerror=()=>ko(t.error); t.onabort=()=>ko(t.error); }); },
+  get(k){ return this.tx('readonly',s=>s.get(k)); },
+  put(k,v){ return this.tx('readwrite',s=>s.put(v,k)); },
+  clear(){ return this.tx('readwrite',s=>s.clear()); }
+};
+async function readZip(ab){
+  const dv=new DataView(ab), u8=new Uint8Array(ab); let e=-1;
+  for(let i=ab.byteLength-22;i>=Math.max(0,ab.byteLength-66000);i--) if(dv.getUint32(i,true)===0x06054b50){ e=i; break; }
+  if(e<0) throw new Error('zip');
+  const n=dv.getUint16(e+10,true); let p=dv.getUint32(e+16,true); const out={};
+  for(let i=0;i<n;i++){
+    if(dv.getUint32(p,true)!==0x02014b50) throw new Error('zip');
+    const meth=dv.getUint16(p+10,true), csz=dv.getUint32(p+20,true), nl=dv.getUint16(p+28,true), el=dv.getUint16(p+30,true), cl=dv.getUint16(p+32,true), off=dv.getUint32(p+42,true);
+    const name=new TextDecoder().decode(u8.subarray(p+46,p+46+nl)); p+=46+nl+el+cl;
+    if(name.endsWith('/')) continue;
+    const ds=off+30+dv.getUint16(off+26,true)+dv.getUint16(off+28,true);
+    let data=u8.subarray(ds,ds+csz);
+    if(meth===8) data=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    else if(meth!==0) throw new Error('zip');
+    out[name.replace(/\\/g,'/')]=data;
+  }
+  return out;
+}
+const decJson = ab => JSON.parse(new TextDecoder().decode(ab));
+async function provStored(){ try{ const m=await PROV.get('manifest.provvisorie.json'); return m?decJson(m):null; }catch(e){ return null; } }
+async function provLoadZip(file){
+  const z=await readZip(await file.arrayBuffer());
+  const mf=z['manifest.provvisorie.json']; if(!mf) throw new Error('zip');
+  const p=decJson(mf); if(!p.tunes) throw new Error('zip');
+  await PROV.clear();
+  for(const [k,v] of Object.entries(z)) await PROV.put(k, v.slice().buffer);
+  return p;
+}
 async function buf(file){
   if(cache.has(file)) return cache.get(file);
-  const r = await fetch(file); if(!r.ok) throw new Error(t_('missing')(file));
-  const ab = await r.arrayBuffer();
+  const st = file.startsWith('audio-provvisorie/') ? await PROV.get(file).catch(()=>null) : null;
+  let ab;
+  if(st) ab = st.slice(0);
+  else { const r = await fetch(file); if(!r.ok) throw new Error(t_('missing')(file)); ab = await r.arrayBuffer(); }
   const b = await new Promise((ok,ko)=>ctx.decodeAudioData(ab,ok,ko));
   cache.set(file,b); return b;
 }
@@ -736,8 +781,25 @@ function setLang(l){
 document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>setLang(b.dataset.lang)));
 
 /* ---------- avvio ---------- */
+const provUi = () => provStored().then(p=>{ $('provClear').hidden = !p; });
+$('provLoad').addEventListener('click',()=>$('provFile').click());
+$('provFile').addEventListener('change',async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f||!M) return; $('provMsg').textContent=t_('provWait');
+  try{ const p=await provLoadZip(f); Object.assign(M.tunes,p.tunes||{}); renderChips(); renderLib(); $('provMsg').textContent=t_('provOk')(Object.keys(p.tunes||{}).length); }
+  catch(err){ $('provMsg').textContent=t_('provBad'); }
+  provUi();
+});
+$('provClear').addEventListener('click',async()=>{
+  await PROV.clear(); if(M) for(const id of Object.keys(M.tunes)) if(M.tunes[id].temporary) delete M.tunes[id];
+  renderChips(); renderLib(); $('provMsg').textContent=t_('provGone'); provUi();
+});
+provUi();
 syncSliders(); setLang(lang);
-fetch('manifest.json').then(r=>r.json()).then(m=>{ M=m; renderChips(); renderLib(); renderDots(); requestAnimationFrame(frame); })
+fetch('manifest.json').then(r=>r.json()).then(async m=>{
+  // Musiche provvisorie (brani di terzi, SOLO locale, mai pubblicate): se manifest.provvisorie.json esiste, le aggiunge in coda.
+  try{ const r=await fetch('manifest.provvisorie.json'); if(!r.ok) throw 0; const p=await r.json(); Object.assign(m.tunes,p.tunes||{}); }
+  catch(e){ const p=await provStored(); if(p) Object.assign(m.tunes,p.tunes||{}); }
+  M=m; renderChips(); renderLib(); renderDots(); requestAnimationFrame(frame); })
   .catch(()=>msg(t_('noManifest')));
 }
 </script>

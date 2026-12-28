@@ -1,2 +1,8 @@
 # cache di Python creata quando si lancia la build
 __pycache__/
+
+# Musiche provvisorie di terzi di Scene Kairos: SOLO locale, mai su GitHub
+docs/scenekairos/audio-provvisorie/
+docs/scenekairos/manifest.provvisorie.json
+build/apps/scenekairos/manifest.provvisorie.json
+docs/scenekairos/Avvia SceneKairos locale.bat
