@@ -339,12 +339,12 @@ async function readZip(ab){
   }
   return out;
 }
-// Un brano provvisorio con lo stesso id sostituisce quello dell'app (es. prova).
+// Con le provvisorie caricate si vedono solo quelle: i brani dell'app tornano quando le rimuovi.
 function provApply(p,idb){
   if(cur||armed) stopMusic();
   sel = null; provIdb = idb;
   for(const f of [...cache.keys()]) if(f.startsWith('audio-provvisorie/')) cache.delete(f);
-  M.tunes = Object.assign({}, baseTunes, (p&&p.tunes)||{});
+  M.tunes = (p&&p.tunes) || baseTunes;
 }
 const decJson = ab => JSON.parse(new TextDecoder().decode(ab));
 async function provStored(){ try{ const m=await PROV.get('manifest.provvisorie.json'); return m?decJson(m):null; }catch(e){ return null; } }
@@ -796,7 +796,7 @@ const provUi = () => provStored().then(p=>{ $('provClear').hidden = !p; });
 $('provLoad').addEventListener('click',()=>$('provFile').click());
 $('provFile').addEventListener('change',async e=>{
   const f=e.target.files[0]; e.target.value=''; if(!f||!M) return; $('provMsg').textContent=t_('provWait');
-  try{ const p=await provLoadZip(f); provApply(p,true); renderChips(); renderLib(); $('provMsg').textContent=t_('provOk')(Object.keys(p.tunes||{}).length); }
+  try{ const p=await provLoadZip(f); provApply(p,true); renderChips(); renderLib(); $('provMsg').textContent=t_("provOk")(Object.values(p.tunes||{}).reduce((n,t)=>n+t.stems.length,0)); }
   catch(err){ $('provMsg').textContent=t_('provBad'); }
   provUi();
 });
@@ -811,7 +811,7 @@ fetch('manifest.json').then(r=>r.json()).then(async m=>{
   baseTunes = m.tunes;
   let net=null; try{ const r=await fetch('manifest.provvisorie.json'); if(r.ok) net=await r.json(); }catch(e){}
   const idb=await provStored(), useIdb=!!idb && (!net || (idb.version||0)>=(net.version||0)), p=useIdb?idb:net;   // vince la più recente
-  if(p){ provIdb=useIdb; m.tunes=Object.assign({},baseTunes,p.tunes||{}); }
+  if(p){ provIdb=useIdb; m.tunes=p.tunes||baseTunes; }
   M=m; renderChips(); renderLib(); renderDots(); requestAnimationFrame(frame); })
   .catch(()=>msg(t_('noManifest')));
 }
