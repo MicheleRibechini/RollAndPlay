@@ -109,6 +109,7 @@ dialog .body ul{padding-left:20px}
 .kl{display:grid;grid-template-columns:28px 1fr;gap:6px 10px;align-items:start}
 .kl i{width:22px;height:22px;border-radius:6px;margin-top:3px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
 </style>
 <link rel="stylesheet" href="../assets/fonts/fonts.css?v=e8c9a118">
 </head>
@@ -167,7 +168,7 @@ dialog .body ul{padding-left:20px}
 <section data-i18n-aria="libAria">
   <h2 data-i18n="lib"></h2>
   <div class="lib" id="pin"></div>
-  <h3 data-i18n="others"></h3>
+  <h3 id="others" data-i18n="others"></h3>
   <input id="q" type="search" data-i18n-ph="search" data-i18n-aria="search" style="width:100%">
   <div class="row" id="chips"></div>
   <div class="lib" id="lib"></div>
@@ -311,6 +312,7 @@ function ensureCtx(){
 }
 /* ---------- musiche provvisorie caricate dall'utente (zip) ----------
    Brani di terzi: NON stanno nel repo né sul sito. L'utente carica lo zip e restano in questo browser (IndexedDB). */
+let baseTunes = {}, provIdb = false;   // brani dell'app senza provvisorie; true se le provvisorie vengono dal browser
 const PROV = {
   db(){ return new Promise((ok,ko)=>{ const r=indexedDB.open('scenekairos-prov',1); r.onupgradeneeded=()=>r.result.createObjectStore('f'); r.onsuccess=()=>ok(r.result); r.onerror=()=>ko(r.error); }); },
   async tx(mode,fn){ const db=await this.db(); return new Promise((ok,ko)=>{ const t=db.transaction('f',mode); const q=fn(t.objectStore('f')); t.oncomplete=()=>ok(q&&q.result); t.onerror=()=>ko(t.error); t.onabort=()=>ko(t.error); }); },
@@ -336,6 +338,13 @@ async function readZip(ab){
   }
   return out;
 }
+// Un brano provvisorio con lo stesso id sostituisce quello dell'app (es. prova).
+function provApply(p,idb){
+  if(cur||armed) stopMusic();
+  sel = null; provIdb = idb;
+  for(const f of [...cache.keys()]) if(f.startsWith('audio-provvisorie/')) cache.delete(f);
+  M.tunes = Object.assign({}, baseTunes, (p&&p.tunes)||{});
+}
 const decJson = ab => JSON.parse(new TextDecoder().decode(ab));
 async function provStored(){ try{ const m=await PROV.get('manifest.provvisorie.json'); return m?decJson(m):null; }catch(e){ return null; } }
 async function provLoadZip(file){
@@ -348,7 +357,7 @@ async function provLoadZip(file){
 }
 async function buf(file){
   if(cache.has(file)) return cache.get(file);
-  const st = file.startsWith('audio-provvisorie/') ? await PROV.get(file).catch(()=>null) : null;
+  const st = provIdb && file.startsWith('audio-provvisorie/') ? await PROV.get(file).catch(()=>null) : null;
   let ab;
   if(st) ab = st.slice(0);
   else { const r = await fetch(file); if(!r.ok) throw new Error(t_('missing')(file)); ab = await r.arrayBuffer(); }
@@ -445,7 +454,7 @@ function setKairos(k,at){
   cur.stems.forEach(s=>{
     const on = active(s.role,k,t);
     s.g.gain.cancelScheduledValues(at);
-    s.g.gain.setTargetAtTime(on?s.gain:0, at, on?0.12:bd/4);
+    s.g.gain.setTargetAtTime(on?s.gain:0, at, t.xfade||(on?0.12:bd/4));   // xfade: brani interi, dissolvenza più lunga
   });
   if(k===6 && !wasSix && t.stinger) oneShot(t.stinger.file,t.stinger.gain,at);
   cur.k = k;
@@ -663,6 +672,7 @@ function renderLib(){
   layout(false);
   const E = Object.entries(M.tunes);
   $('pin').innerHTML = E.filter(([,t])=>t.pinned).map(([id,t])=>card(id,t)).join('');
+  for(const el of ['others','q','chips','lib']) $(el).hidden = !E.some(([,t])=>!t.pinned);   // solo brani in prima riga: niente ricerca
   const q = norm($('q').value.trim());
   const list = E.filter(([id,t0])=>{
     if(t0.pinned) return false;
@@ -785,20 +795,22 @@ const provUi = () => provStored().then(p=>{ $('provClear').hidden = !p; });
 $('provLoad').addEventListener('click',()=>$('provFile').click());
 $('provFile').addEventListener('change',async e=>{
   const f=e.target.files[0]; e.target.value=''; if(!f||!M) return; $('provMsg').textContent=t_('provWait');
-  try{ const p=await provLoadZip(f); Object.assign(M.tunes,p.tunes||{}); renderChips(); renderLib(); $('provMsg').textContent=t_('provOk')(Object.keys(p.tunes||{}).length); }
+  try{ const p=await provLoadZip(f); provApply(p,true); renderChips(); renderLib(); $('provMsg').textContent=t_('provOk')(Object.keys(p.tunes||{}).length); }
   catch(err){ $('provMsg').textContent=t_('provBad'); }
   provUi();
 });
 $('provClear').addEventListener('click',async()=>{
-  await PROV.clear(); if(M) for(const id of Object.keys(M.tunes)) if(M.tunes[id].temporary) delete M.tunes[id];
+  await PROV.clear(); if(M) provApply(null,false);
   renderChips(); renderLib(); $('provMsg').textContent=t_('provGone'); provUi();
 });
 provUi();
 syncSliders(); setLang(lang);
 fetch('manifest.json').then(r=>r.json()).then(async m=>{
   // Musiche provvisorie (brani di terzi, SOLO locale, mai pubblicate): se manifest.provvisorie.json esiste, le aggiunge in coda.
-  try{ const r=await fetch('manifest.provvisorie.json'); if(!r.ok) throw 0; const p=await r.json(); Object.assign(m.tunes,p.tunes||{}); }
-  catch(e){ const p=await provStored(); if(p) Object.assign(m.tunes,p.tunes||{}); }
+  baseTunes = m.tunes;
+  let net=null; try{ const r=await fetch('manifest.provvisorie.json'); if(r.ok) net=await r.json(); }catch(e){}
+  const idb=await provStored(), useIdb=!!idb && (!net || (idb.version||0)>=(net.version||0)), p=useIdb?idb:net;   // vince la più recente
+  if(p){ provIdb=useIdb; m.tunes=Object.assign({},baseTunes,p.tunes||{}); }
   M=m; renderChips(); renderLib(); renderDots(); requestAnimationFrame(frame); })
   .catch(()=>msg(t_('noManifest')));
 }
