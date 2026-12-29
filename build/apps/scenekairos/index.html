@@ -168,6 +168,15 @@ dialog .body ul{padding-left:20px}
   </div>
 </section>
 
+<section id="cal" hidden>
+  <details><summary id="calSum"></summary>
+    <p class="note" id="calNote"></p>
+    <div class="row"><button id="calPrev"></button><button id="calNext"></button><button id="calTap"></button></div>
+    <div class="row" style="margin-top:8px"><button id="calClick" aria-pressed="false"></button><button id="calReset"></button><button id="calCopy"></button></div>
+    <p class="note" id="calVal" role="status" style="overflow-wrap:anywhere"></p>
+  </details>
+</section>
+
 <section data-i18n-aria="libAria">
   <h2 data-i18n="lib"></h2>
   <div class="lib" id="pin"></div>
@@ -435,15 +444,21 @@ function phrase(o,at,m){
   (o.srcs = o.srcs || new Set()).add(src); src.addEventListener('ended',()=>o.srcs.delete(src));
 }
 function stopStem(s,at){ if(s.src) s.src.stop(at); if(s.srcs) s.srcs.forEach(x=>{ try{ x.stop(at); }catch(e){} }); }
+/* taratura a orecchio: per ogni file provvisorio, dove cade l'uno (off, secondi nel file) e quanto dura la battuta (bar) */
+const calKey = s => s.file+'@'+(provVer||0);
+const calAll = () => store.get('sk.cal',{});
+const baseStem = s => cur ? cur.tune.stems.find(x=>x.file===s.file) : null;
+function calApply(o){ const c = calAll()[calKey(o)]; if(!o.bar || !c) return; if(c.bar){ o.bar = c.bar; o.loop = Math.floor(o.loop/c.bar)*c.bar; } o.off = c.off||0; }
 function startTune(id,k,at,fade){
   const t = M.tunes[id];
   const bus = ctx.createGain(); bus.connect(duck);
   bus.gain.setValueAtTime(fade?0:1,at); if(fade) bus.gain.linearRampToValueAtTime(1,at+fade);
   const stems = t.stems.map(s=>{
-    const o = {role:s.role,file:s.file,files:s.files,gain:s.gain,g:ctx.createGain(),last:-1,bar:s.bar,beats:s.beats||4,loop:s.loop,head:s.head,m0:0};
+    const o = {role:s.role,file:s.file,files:s.files,gain:s.gain,g:ctx.createGain(),last:-1,bar:s.bar,beats:s.beats||4,loop:s.loop,off:0,m0:0};
+    calApply(o);
     o.g.gain.value = active(s.role,k,t) ? s.gain : 0; o.g.connect(bus);
     if(s.files && s.files.length>1){ o.phrase = s.bars*barDur(t); phrase(o,at,0); }
-    else o.src = newSrc(o,at,0);
+    else o.src = newSrc(o,at,o.off);
     return o;
   });
   const old = cur;
@@ -461,7 +476,7 @@ function setKairos(k,at,m){
   cur.stems.forEach(s=>{
     const on = active(s.role,k,t);
     if(s.bar && on && !active(s.role,cur.k,t)){   // brano con la sua battuta: rientra sull'uno, non a metà frase
-      const p = m % s.loop, off = s.head ? 0 : Math.round(p/s.bar)*s.bar % s.loop;
+      const p = m % s.loop, off = (s.off + Math.round(p/s.bar)*s.bar) % s.loop;
       s.src.stop(at); s.src = newSrc(s,at,off); s.m0 = m;
       s.g.gain.cancelScheduledValues(at); s.g.gain.setTargetAtTime(s.gain,at,0.015); return;
     }
@@ -808,8 +823,54 @@ function setLang(l){
 }
 document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>setLang(b.dataset.lang)));
 
+/* ---------- taratura a orecchio ---------- */
+const CAL = {it:{sum:'Taratura a orecchio',note:'Vale per il brano che suona. Se il pallino 1 non cade sull\'uno, spostalo; se il timer corre o resta indietro, batti l\'uno per almeno 4 battute. Resta salvato in questo browser.',prev:"L'uno è un quarto prima",next:"L'uno è un quarto dopo",tap:"Batti l'uno",click:'Metronomo',reset:'Annulla taratura',copy:'Copia valori',copied:'Copiati: incollali a Claude.',none:'Nessuna taratura su questo brano.',taps:n=>`Colpi: ${n}. Ne servono almeno 4.`,val:(o,b)=>`Tarato: uno a ${o} s, battuta ${b} s.`},
+  en:{sum:'Tune by ear',note:'Applies to the track now playing. If dot 1 is not on the one, shift it; if the dots run ahead or behind, tap the one for at least 4 bars. Saved in this browser.',prev:'The one is a beat earlier',next:'The one is a beat later',tap:'Tap the one',click:'Metronome',reset:'Reset tuning',copy:'Copy values',copied:'Copied.',none:'No tuning on this track.',taps:n=>`Taps: ${n}. At least 4 needed.`,val:(o,b)=>`Tuned: one at ${o} s, bar ${b} s.`}};
+const mod = (x,n) => ((x%n)+n)%n;
+let calTaps = [], calSeen = null, clickOn = false, clickM = null;
+function calSave(s){ const a = calAll(), b = baseStem(s); a[calKey(s)] = {off:+s.off.toFixed(4), ...(b && Math.abs(b.bar-s.bar)>1e-4 ? {bar:+s.bar.toFixed(5)} : {})}; store.set('sk.cal',a); renderCal(); }
+function renderCal(){
+  const t = CAL[lang==='en'?'en':'it'], s = lead(); $('cal').hidden = !s; if(!s) return;
+  for(const [id,k] of [['calSum','sum'],['calNote','note'],['calPrev','prev'],['calNext','next'],['calTap','tap'],['calClick','click'],['calReset','reset'],['calCopy','copy']]) $(id).textContent = t[k];
+  $('calClick').setAttribute('aria-pressed',clickOn);
+  const c = calAll()[calKey(s)]; $('calVal').textContent = calTaps.length && calTaps.length<4 ? t.taps(calTaps.length) : c ? t.val(s.off.toFixed(2),s.bar.toFixed(3)) : t.none;
+}
+/* sposta l'uno senza toccare l'audio che suona: cambia solo il conto delle battute (d in secondi di musica) */
+function calShift(d){ const s = lead(); if(!s) return; s.m0 += d; s.off = mod(s.off+d,s.bar); armed = null; layout(false); renderDots(); calSave(s); }
+$('calPrev').addEventListener('click',()=>{ const s=lead(); if(s) calShift(-s.bar/s.beats); });
+$('calNext').addEventListener('click',()=>{ const s=lead(); if(s) calShift(s.bar/s.beats); });
+$('calTap').addEventListener('pointerdown',()=>{
+  const s = lead(); if(!s) return;
+  const m = musAt(ctx.currentTime-(ctx.outputLatency||ctx.baseLatency||0));      // si batte su ciò che si sente
+  if(calTaps.length && m-calTaps[calTaps.length-1] > 12) calTaps = [];
+  calTaps.push(m); if(calTaps.length>16) calTaps.shift();
+  const n = calTaps.length; if(n<4){ renderCal(); return; }
+  const mi = (n-1)/2, mm = calTaps.reduce((a,b)=>a+b,0)/n; let bar = calTaps.reduce((a,x,i)=>a+(i-mi)*(x-mm),0)/calTaps.reduce((a,_,i)=>a+(i-mi)**2,0);
+  if(bar<0.6 || bar>9) return;
+  const beat = s.bar/s.beats; let first = mm-mi*bar;
+  if(Math.abs(bar-s.bar)<s.bar*0.02){ bar = s.bar; const d = mod(mm-s.m0+bar/2-mi*bar,bar)-bar/2, q = Math.round(d/beat)*beat; first = s.m0+(Math.abs(d-q)<beat*0.3?q:d); }   // stessa battuta: il tempo resta esatto
+  const loop0 = baseStem(s).loop, d = first-s.m0;
+  s.off = mod(s.off+d,bar); s.m0 = first; if(bar!==s.bar){ s.bar = bar; s.loop = Math.floor(loop0/bar)*bar; s.src.loopEnd = Math.min(s.loop,s.src.buffer.duration); }
+  armed = null; layout(false); renderDots(); calSave(s);
+});
+$('calTap').addEventListener('keydown',e=>{ if((e.key===' '||e.key==='Enter')&&!e.repeat){ e.preventDefault(); $('calTap').dispatchEvent(new Event('pointerdown')); } });
+$('calReset').addEventListener('click',()=>{ const s=lead(); if(!s) return; const b=baseStem(s), a=calAll(); delete a[calKey(s)]; store.set('sk.cal',a);
+  s.m0 = s.m0-s.off; s.off = 0; s.bar = b.bar; s.loop = b.loop; s.src.loopEnd = Math.min(b.loop,s.src.buffer.duration); calTaps = []; renderDots(); renderCal(); });
+$('calCopy').addEventListener('click',async()=>{ const x = JSON.stringify(calAll()); try{ await navigator.clipboard.writeText(x); $('calVal').textContent = CAL[lang==='en'?'en':'it'].copied; }catch(e){ $('calVal').textContent = x; } });
+$('calClick').addEventListener('click',()=>{ clickOn = !clickOn; clickM = null; renderCal(); });
+setInterval(()=>{
+  const s = ctx && M ? lead() : null, id = s ? calKey(s)+'|'+s.m0+'|'+lang : null;
+  if(id!==calSeen){ if(!s || !calSeen || calSeen.split('|')[0]!==calKey(s)) calTaps = []; calSeen = id; renderCal(); }
+  if(!clickOn || !s) return;
+  const beat = s.bar/s.beats, from = musAt(ctx.currentTime+0.02); let i = Math.ceil((Math.max(from,(clickM??-1e9)+beat/2)-s.m0)/beat);
+  for(; ctxAt(s.m0+i*beat) < ctx.currentTime+0.2; i++){
+    const at = ctxAt(s.m0+i*beat), o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = mod(i,s.beats)===0 ? 1760 : 1100;
+    g.gain.setValueAtTime(0.35,at); g.gain.exponentialRampToValueAtTime(0.001,at+0.05); o.connect(g); g.connect(ctx.destination); o.start(at); o.stop(at+0.06); clickM = s.m0+i*beat;
+  }
+},50);
+
 /* ---------- versione: visibile in testata, da aumentare a ogni pubblicazione ---------- */
-const VERSION = '1.1', MUSICHE = 4;   // MUSICHE = versione attesa dello zip provvisorio
+const VERSION = '1.2', MUSICHE = 5;   // MUSICHE = versione attesa dello zip provvisorio
 let provVer = null, online = null;    // provVer: null = musiche di base, 0 = zip senza numero
 function renderVer(){
   const it = lang==='it', newer = online && online!==VERSION, old = provVer!==null && provVer<MUSICHE;
