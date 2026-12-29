@@ -391,11 +391,14 @@ const active = (role,k,t) => ((t.kairos&&t.kairos[role])||M.roles[role]||[]).inc
 /* orologio musicale: con la velocità variabile, il tempo della musica non coincide con quello del contesto audio */
 const musAt = tc => cur.anc.m + (tc-cur.anc.c)*rate;
 const ctxAt = m => cur.anc.c + (m-cur.anc.m)/rate;
+/* griglia in uso: di norma quella del brano; un layer con 'bar' (secondi) e 'beats' porta la sua battuta, contata da quando è entrato (m0) */
+const lead = () => cur && cur.stems.find(s=>s.bar && active(s.role,cur.k,cur.tune));
+const grid = () => { const s = lead(); return s ? {bar:s.bar,beat:s.bar/s.beats,m0:s.m0} : {bar:barDur(cur.tune),beat:pulseDur(cur.tune),step:BEAT(),m0:0}; };
 function boundary(now){   // now: true = tempo successivo, false = fine battuta
   const t = ctx.currentTime + 0.06;
   if(!cur) return {at:t,m:null};
-  const unit = now ? BEAT() : barDur(cur.tune);
-  const m = Math.ceil(musAt(t)/unit)*unit;
+  const g = grid(), unit = now ? (g.step||g.beat) : g.bar;
+  const m = g.m0 + Math.ceil((musAt(t)-g.m0)/unit)*unit;
   return {at:ctxAt(m),m};
 }
 function track(src){ src.playbackRate.value = rate; live.add(src); src.onended = ()=>live.delete(src); return src; }
@@ -415,9 +418,9 @@ function oneShot(file,gain,at){
   const g = ctx.createGain(); g.gain.value = gain; s.connect(g); g.connect(cur.bus); s.start(at);
 }
 function newSrc(s,at,offset){
-  const src = track(ctx.createBufferSource()); src.buffer = cache.get(s.file); src.loop = true;
-  src.loopStart = 0; src.loopEnd = src.buffer.duration;
-  src.connect(s.g); src.start(at, offset % src.buffer.duration); return src;
+  const src = track(ctx.createBufferSource()); src.buffer = cache.get(s.file) || (s.src && s.src.buffer); src.loop = true;
+  src.loopStart = 0; src.loopEnd = Math.min(s.loop||Infinity, src.buffer.duration);
+  src.connect(s.g); src.start(at, offset % src.loopEnd); return src;
 }
 /* frasi alternative: a ogni giro una variante a caso, mai la stessa due volte di fila */
 function phrase(o,at,m){
@@ -435,7 +438,7 @@ function startTune(id,k,at,fade){
   const bus = ctx.createGain(); bus.connect(duck);
   bus.gain.setValueAtTime(fade?0:1,at); if(fade) bus.gain.linearRampToValueAtTime(1,at+fade);
   const stems = t.stems.map(s=>{
-    const o = {role:s.role,file:s.file,files:s.files,gain:s.gain,g:ctx.createGain(),last:-1};
+    const o = {role:s.role,file:s.file,files:s.files,gain:s.gain,g:ctx.createGain(),last:-1,bar:s.bar,beats:s.beats||4,loop:s.loop,head:s.head,m0:0};
     o.g.gain.value = active(s.role,k,t) ? s.gain : 0; o.g.connect(bus);
     if(s.files && s.files.length>1){ o.phrase = s.bars*barDur(t); phrase(o,at,0); }
     else o.src = newSrc(o,at,0);
@@ -445,17 +448,23 @@ function startTune(id,k,at,fade){
   cur = {id,tune:t,k,anc:{c:at,m:0},bus,stems}; nextEvBar = 1;
   if(k===6 && t.stinger) oneShot(t.stinger.file,t.stinger.gain,at);
   if(old){
-    const d = barDur(old.tune)/rate;
+    const d = barDur(old.tune)/rate;     // uscita del vecchio brano
     old.bus.gain.cancelScheduledValues(at); old.bus.gain.setValueAtTime(1,at); old.bus.gain.linearRampToValueAtTime(0,at+d);
     old.stems.forEach(s=>stopStem(s,at+d+0.1));
   }
 }
-function setKairos(k,at){
+function setKairos(k,at,m){
   const t = cur.tune, wasSix = cur.k===6, bd = barDur(t)/rate;
+  const own = cur.stems.some(s=>s.bar && active(s.role,k,t));
   cur.stems.forEach(s=>{
     const on = active(s.role,k,t);
+    if(s.bar && on && !active(s.role,cur.k,t)){   // brano con la sua battuta: rientra sull'uno, non a metà frase
+      const p = m % s.loop, off = s.head ? 0 : Math.round(p/s.bar)*s.bar % s.loop;
+      s.src.stop(at); s.src = newSrc(s,at,off); s.m0 = m;
+      s.g.gain.cancelScheduledValues(at); s.g.gain.setTargetAtTime(s.gain,at,0.015); return;
+    }
     s.g.gain.cancelScheduledValues(at);
-    s.g.gain.setTargetAtTime(on?s.gain:0, at, t.xfade||(on?0.12:bd/4));   // xfade: brani interi, dissolvenza più lunga
+    s.g.gain.setTargetAtTime(on?s.gain:0, at, own?0.35:t.xfade||(on?0.12:bd/4));   // xfade: brani interi, dissolvenza più lunga
   });
   if(k===6 && !wasSix && t.stinger) oneShot(t.stinger.file,t.stinger.gain,at);
   cur.k = k;
@@ -463,7 +472,7 @@ function setKairos(k,at){
 function execute(a){
   armed = null;
   if(!cur || a.id!==cur.id) startTune(a.id,a.k,a.at,cur?barDur(M.tunes[a.id])/rate:0.25);
-  else setKairos(a.k,a.at);
+  else setKairos(a.k,a.at,a.m);
   sel = null; dropUnused();
   const moved = placed!==a.k; placed = a.k;
   layout(moved); renderLib(); renderDots(); msg('');
@@ -627,10 +636,10 @@ function bindDie(d,k){
 
 /* ---------- pallini dei tempi ---------- */
 let lastBeat = -1;
-const beatIdx = () => { if(!cur) return -1; const bd = barDur(cur.tune), m = musAt(ctx.currentTime); return Math.floor(((m%bd)+bd)%bd/pulseDur(cur.tune)); };
+const beatIdx = () => { if(!cur) return -1; const g = grid(), bd = g.bar, m = musAt(ctx.currentTime)-g.m0; return Math.min(Math.round(bd/g.beat)-1, Math.floor(((m%bd)+bd)%bd/g.beat)); };
 function renderDots(){
   const t = cur ? cur.tune : M.tunes[sel||firstId()];
-  const nd = Math.round(t.meter/(t.pulse||1));
+  const nd = cur ? Math.round(grid().bar/grid().beat) : Math.round(t.meter/(t.pulse||1));
   if($('dots').children.length!==nd) $('dots').innerHTML = '<i></i>'.repeat(nd);
   $('dots').style.setProperty('--pc', armed ? KCOL[armed.k] : 'transparent');
   lastBeat = -1;
