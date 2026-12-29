@@ -18,6 +18,8 @@ header{display:flex;align-items:center;gap:10px;margin:4px 0 14px}
 h1{font-size:34px;line-height:1.05;margin:0;flex:1}
 h2{font-size:24px;margin:0 0 10px;font-weight:600}
 h3{font-size:19px;margin:16px 0 8px;font-weight:600;color:var(--mute)}
+header .ver{font-size:13px;line-height:1.3;text-align:left;color:var(--mute);background:none;border:0;padding:2px 0;min-height:0}
+header .ver.old{color:var(--warn)}
 section{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
 button,select,input{font:inherit;font-size:16px;color:inherit}
 button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;transition:background .15s,border-color .15s}
@@ -117,7 +119,7 @@ dialog .body ul{padding-left:20px}
 <body>
 <main>
 <header>
-  <h1>Scene Kairos</h1>
+  <div style="flex:1"><h1>Scene Kairos</h1><button id="ver" class="ver" type="button"></button></div>
   <div class="seg" role="group" data-i18n-aria="lang"><button data-lang="it">IT</button><button data-lang="en">EN</button></div>
   <button class="icon" id="infoBtn" data-i18n-aria="infoOpen">i</button>
 </header>
@@ -478,19 +480,24 @@ function execute(a){
   layout(moved); renderLib(); renderDots(); msg('');
 }
 function stopMusic(){
-  armed = null;
+  armed = null; want = wantK = null; reqN++;
   if(cur){ const at = ctx.currentTime;
     cur.bus.gain.cancelScheduledValues(at); cur.bus.gain.setTargetAtTime(0,at,0.5);
     cur.stems.forEach(s=>stopStem(s,at+3)); sel = cur.id; cur = null; }
   placed = null; layout(true); renderLib(); renderDots(); msg('');
 }
+/* scelta in corso: registro e dado toccati mentre l'altro si carica valgono insieme, e conta l'ultimo tocco */
+let want = null, wantK = null, reqN = 0;
 async function request({k,id,now}){
   ensureCtx();
-  const tid = id || (armed&&armed.id) || (cur&&cur.id) || sel || firstId();
-  let kk = k || (armed&&armed.k) || (cur&&cur.k) || placed;
+  const mine = ++reqN; if(id) want = id; if(k) wantK = k;
+  const tid = id || want || (armed&&armed.id) || (cur&&cur.id) || sel || firstId();
+  let kk = k || wantK || (armed&&armed.k) || (cur&&cur.k) || placed;
   if(kk) kk = clampK(kk, M.tunes[tid]);
-  if(!kk){ sel = tid; renderLib(); try{ await loadTune(tid); }catch(e){ msg(e.message); } return; }
-  try{ await loadTune(tid); }catch(e){ msg(e.message); return; }
+  if(!kk){ sel = tid; want = null; renderLib(); try{ await loadTune(tid); }catch(e){ msg(e.message); } return; }
+  try{ await loadTune(tid); }catch(e){ msg(e.message); if(mine===reqN) want = wantK = null; return; }
+  if(mine!==reqN) return;
+  want = wantK = null;
   if(cur && tid===cur.id && kk===cur.k){ armed=null; layout(false); renderLib(); renderDots(); return; }
   const b = boundary(now);
   armed = {id:tid,k:kk,at:b.at,m:b.m,now,armBeat:cur?beatIdx():0};
@@ -695,7 +702,7 @@ function renderLib(){
 $('q').addEventListener('input',renderLib);
 $('chips').addEventListener('click',e=>{const b=e.target.closest('[data-x]'); if(!b) return; const x=b.dataset.x;
   filt.has(x)?filt.delete(x):filt.add(x); renderChips(); renderLib();});
-for(const el of [$('lib'),$('pin')]) el.addEventListener('click',e=>{const b=e.target.closest('[data-t]'); if(!b) return; const id=b.dataset.t; ensureCtx();
+for(const el of [$('lib'),$('pin')]) el.addEventListener('click',e=>{const b=e.target.closest('[data-t]'); if(!b) return; const id=b.dataset.t; ensureCtx(); want = id;
   tap('t'+id,()=>request({id,now:false}),()=>request({id,now:true}));});
 
 /* ---------- campana ---------- */
@@ -796,21 +803,34 @@ function setLang(l){
   document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.lang===l));
   filt = new Set();
   renderInfo(); renderBlocks(); tick(); applyFx();
+  renderVer();
   if(M){ renderChips(); renderLib(); }
 }
 document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>setLang(b.dataset.lang)));
+
+/* ---------- versione: visibile in testata, da aumentare a ogni pubblicazione ---------- */
+const VERSION = '1.1', MUSICHE = 4;   // MUSICHE = versione attesa dello zip provvisorio
+let provVer = null, online = null;    // provVer: null = musiche di base, 0 = zip senza numero
+function renderVer(){
+  const it = lang==='it', newer = online && online!==VERSION, old = provVer!==null && provVer<MUSICHE;
+  const mus = provVer===null ? (it?'musiche di base':'base music') : (it?'musiche ':'music ')+(provVer?'v'+provVer:(it?'vecchie':'old'));
+  $('ver').innerHTML = `<b>v${VERSION}</b> · ${mus}` + (newer?`<br>${it?'online c\'è la':'online is'} v${esc(online)}: ${it?'aggiorna':'update'}`:'') + (old?`<br>${it?'serve lo zip':'needs zip'} v${MUSICHE}`:'');
+  $('ver').classList.toggle('old', !!(newer||old));
+}
+$('ver').addEventListener('click',()=>{ if(online && online!==VERSION) location.replace(location.pathname+'?v='+online); });
+fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(x=>{ const m=x.match(/const VERSION = '([\d.]+)'/); if(m){ online=m[1]; renderVer(); } }).catch(()=>{});
 
 /* ---------- avvio ---------- */
 const provUi = () => provStored().then(p=>{ $('provClear').hidden = !p; });
 $('provLoad').addEventListener('click',()=>$('provFile').click());
 $('provFile').addEventListener('change',async e=>{
   const f=e.target.files[0]; e.target.value=''; if(!f||!M) return; $('provMsg').textContent=t_('provWait');
-  try{ const p=await provLoadZip(f); provApply(p,true); renderChips(); renderLib(); $('provMsg').textContent=t_("provOk")(Object.values(p.tunes||{}).reduce((n,t)=>n+t.stems.length,0)); }
+  try{ const p=await provLoadZip(f); provApply(p,true); provVer=p.versione||0; renderVer(); renderChips(); renderLib(); $('provMsg').textContent=t_("provOk")(Object.values(p.tunes||{}).reduce((n,t)=>n+t.stems.length,0)); }
   catch(err){ $('provMsg').textContent=t_('provBad'); }
   provUi();
 });
 $('provClear').addEventListener('click',async()=>{
-  await PROV.clear(); if(M) provApply(null,false);
+  await PROV.clear(); if(M) provApply(null,false); provVer=null; renderVer();
   renderChips(); renderLib(); $('provMsg').textContent=t_('provGone'); provUi();
 });
 provUi();
@@ -820,7 +840,7 @@ fetch('manifest.json').then(r=>r.json()).then(async m=>{
   baseTunes = m.tunes;
   let net=null; try{ const r=await fetch('manifest.provvisorie.json'); if(r.ok) net=await r.json(); }catch(e){}
   const idb=await provStored(), useIdb=!!idb && (!net || (idb.version||0)>=(net.version||0)), p=useIdb?idb:net;   // vince la più recente
-  if(p){ provIdb=useIdb; m.tunes=p.tunes||baseTunes; }
+  if(p){ provVer=p.versione||0; renderVer(); provIdb=useIdb; m.tunes=p.tunes||baseTunes; }
   M=m; renderChips(); renderLib(); renderDots(); requestAnimationFrame(frame); })
   .catch(()=>msg(t_('noManifest')));
 }
